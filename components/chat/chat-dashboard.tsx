@@ -544,12 +544,8 @@ export function ChatDashboard({
       </div>
 
       <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">
-            {name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}
-          </h1>
-          <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.welcome}</p>
-        </div>
+        <h1 className="sr-only">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</h1>
+        <p className="sr-only">{copy.welcome}</p>
         <ThemeToggle className={cn(styles.themeToggle, "rounded-full")} labels={{ light: copy.themeLight, dark: copy.themeDark }} />
       </header>
 
