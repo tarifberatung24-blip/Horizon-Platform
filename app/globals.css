@@ -2121,6 +2121,15 @@ a.glass-card:is(:hover, :focus-visible) {
   box-shadow: 0 0 0 1px rgb(142 162 255 / 0.45), var(--glass-card-rim), 0 34px 70px -30px rgb(2 4 20 / 0.95), 0 0 70px -20px rgb(99 102 241 / 0.6);
 }
 a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+/* Account and workspace pages: the same glass card, theme-aware. The base tokens are the dark
+   midnight glass; in the light theme this modifier applies the light values already used by
+   `.home-flow`, so text on the card keeps its AA contrast in both themes. */
+html:not(.dark) .glass-card.glass-card-adaptive {
+  --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(244 247 255 / 0.9));
+  --glass-card-border: rgb(0 63 136 / 0.14);
+  --glass-card-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px var(--glass-card-border), var(--glass-card-rim), 0 24px 50px -32px rgb(0 63 136 / 0.35);
+}
 
 /* Buttons: 3D glass, slightly rounded. A light top highlight, a darker lower
    edge and a soft drop shadow give depth; hover lifts, press sinks. */
