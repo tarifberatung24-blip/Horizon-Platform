@@ -207,7 +207,12 @@ export function LightAppShell({
               >
                 <PanelLeftOpen className="size-5" aria-hidden="true" />
               </button>
-              <p className="truncate text-base font-semibold text-[color:var(--text)] sm:text-lg">{greeting}</p>
+              <div className="min-w-0">
+                <p className="truncate text-base font-semibold text-[color:var(--text)] sm:text-lg">{greeting}</p>
+                {activePath === "/dashboard" ? (
+                  <p className="hidden truncate text-xs text-[color:var(--text-muted)] sm:block">{t.chat.welcome}</p>
+                ) : null}
+              </div>
             </div>
 
             <div className="flex items-center gap-2">

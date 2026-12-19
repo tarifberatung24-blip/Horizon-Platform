@@ -39,7 +39,7 @@ import { AGENCY_VIEW } from "@/lib/welcome-desk/workspace-access"
  *
  * Authorization and data loading stay in the pages; this file is chrome only.
  */
-export function WorkspaceShell({ children, showAdminLink = false }: { children: ReactNode; showAdminLink?: boolean }) {
+export function WorkspaceShell({ children, showAdminLink = false, firstName = null }: { children: ReactNode; showAdminLink?: boolean; firstName?: string | null }) {
   const pathname = usePathname() ?? "/"
   const view = useSearchParams()?.get("view")
   const activePath = stripLocale(pathname)
@@ -56,6 +56,7 @@ export function WorkspaceShell({ children, showAdminLink = false }: { children: 
       <div className="kintex-workspace">
         <SkipToContent />
         <LightAppShell
+          firstName={firstName}
           mainId="workspace-content"
           search={<WorkspaceSearch />}
           headerActions={<HelpMenu />}
