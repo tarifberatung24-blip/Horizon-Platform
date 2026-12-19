@@ -106,6 +106,14 @@ export function detectFillProduct(text: string): FillProduct | null {
   return null
 }
 
+/** One "label: value" line per filled row, in calculator order, for a single paste or a note. */
+export function fillCardCopyText(rows: readonly { labelDe: string; value: string | null }[]): string {
+  return rows
+    .filter((row) => row.value !== null && row.value.trim() !== "")
+    .map((row) => `${row.labelDe}: ${row.value}`)
+    .join("\n")
+}
+
 export function fillProductPath(product: FillProduct): string {
   return `/angebote/${product}#calculator`
 }

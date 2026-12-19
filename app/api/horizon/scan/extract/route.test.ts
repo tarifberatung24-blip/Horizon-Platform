@@ -37,11 +37,13 @@ describe("scan extract endpoint", () => {
     recognize.mockResolvedValue({ text: "Kundennummer: 123456", confidence: 0.9 })
   })
 
-  it("rejects anonymous callers", async () => {
+  it("lets a signed-out visitor scan, but only a few times per IP", async () => {
     getUser.mockResolvedValue({ data: { user: null } })
-    const response = await POST(request(jpeg()))
-    expect(response.status).toBe(401)
-    expect(recognize).not.toHaveBeenCalled()
+    const ip = crypto.randomUUID()
+    for (let i = 0; i < 5; i++) expect((await POST(request(jpeg(), ip))).status).toBe(200)
+    const limited = await POST(request(jpeg(), ip))
+    expect(limited.status).toBe(429)
+    expect(recognize).toHaveBeenCalledTimes(5)
   })
 
   it("rejects a missing or empty file", async () => {

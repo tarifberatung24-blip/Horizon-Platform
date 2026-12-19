@@ -5,6 +5,7 @@ import { ArrowRight, BadgeCheck, CheckCircle2, FileCheck2, FileText, KeyRound, L
 import { Button } from "@/components/ui/button"
 import { KfzCalculator } from "@/components/affiliate/kfz-calculator"
 import { KfzPartnerWidget } from "@/components/affiliate/kfz-partner-widget"
+import { trackFunnel } from "@/lib/affiliate/funnel"
 import { FillPrep } from "@/components/affiliate/fill-prep"
 import { KfzHeroVisual } from "@/components/affiliate/kfz-hero-visual"
 import { insuranceHubCopy, kfzLandingCopy } from "@/components/affiliate/insurance-content"
@@ -246,7 +247,7 @@ export function KfzLanding({
         </h2>
         <p className="mt-4 max-w-3xl text-pretty text-base leading-7 text-muted-foreground"><BrandText text={copy.widget.intro} /></p>
         <div className="mt-8">
-          <KfzPartnerWidget copy={copy.widget} tracking={`horizon_kfz_${locale}`} fallbackHref={isOffered ? "/go/kfz" : undefined} />
+          <KfzPartnerWidget copy={copy.widget} tracking={`horizon_kfz_${locale}`} fallbackHref={isOffered ? "/go/kfz" : undefined} onLoad={() => trackFunnel("widget_load", "kfz", locale)} />
         </div>
         <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
           <Link href={localizedPath("/contact", locale)} className="text-sm font-semibold text-primary hover:underline">

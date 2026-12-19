@@ -14,10 +14,12 @@ export function KfzPartnerWidget({
   copy,
   tracking,
   fallbackHref,
+  onLoad,
 }: {
   copy: PartnerWidgetCopy
   tracking: string
   fallbackHref?: string
+  onLoad?: () => void
 }) {
   return (
     <PartnerWidget
@@ -26,6 +28,7 @@ export function KfzPartnerWidget({
       src={WIDGET_SRC}
       attributes={{ "data-style": "custom_blue", "data-tracking": tracking }}
       fallbackHref={fallbackHref}
+      onLoad={onLoad}
     />
   )
 }

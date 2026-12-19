@@ -7,6 +7,7 @@ import { BrandText } from "@/components/brand/horizon-wordmark"
 import { FillPrep } from "@/components/affiliate/fill-prep"
 import { PartnerWidget } from "@/components/affiliate/partner-widget"
 import { check24Widgets, offerPageCopy } from "@/components/affiliate/partner-offers-content"
+import { trackFunnel } from "@/lib/affiliate/funnel"
 import { affiliateDisclosureFor } from "@/lib/affiliate-disclosure"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -26,7 +27,8 @@ export function PartnerOfferLanding({
   isOffered: boolean
 }) {
   const copy = offerPageCopy[product][locale]
-  const widget = product === "dsl" ? null : check24Widgets[product]
+  const fillProduct = product === "dsl" ? null : product
+  const widget = fillProduct ? check24Widgets[fillProduct] : null
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-10 px-5 py-12 sm:px-8 md:py-16">
@@ -56,9 +58,9 @@ export function PartnerOfferLanding({
         ) : null}
       </header>
 
-      {widget && product !== "dsl" ? (
+      {widget && fillProduct ? (
         <section aria-label={copy.widget.eyebrow}>
-          <FillPrep product={product} locale={locale} />
+          <FillPrep product={fillProduct} locale={locale} />
         </section>
       ) : null}
 
@@ -74,6 +76,7 @@ export function PartnerOfferLanding({
               copy={copy.widget}
               containerId={widget.containerId}
               src={widget.src}
+              onLoad={() => fillProduct && trackFunnel("widget_load", fillProduct, locale)}
               attributes={{ "data-scrollto": "begin", "data-tracking": `horizon_${product}_${locale}` }}
             />
           ) : (

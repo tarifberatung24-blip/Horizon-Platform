@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRef, useState } from "react"
 import { Camera } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,14 +9,14 @@ import { fieldGlossary } from "@/components/affiliate/insurance-content"
 import { fillCardCopy } from "@/components/affiliate/partner-offers-content"
 import { buildFillCard, hasFillValues, type FillProduct, type FillRow } from "@/lib/affiliate/fill-card"
 import type { Locale } from "@/lib/i18n/dictionaries"
-import { localizedPath } from "@/lib/i18n/routing"
+import { trackFunnel } from "@/lib/affiliate/funnel"
 import { analysePage, mergeFieldPages, ScanAnalyseError } from "@/lib/scanner/extract-client"
 
 type ScanState =
   | { phase: "idle" }
   | { phase: "scanning" }
   | { phase: "done"; rows: FillRow[]; found: boolean }
-  | { phase: "error"; login: boolean }
+  | { phase: "error"; limited: boolean }
 
 /**
  * Preparation block above a partner calculator: the field glossary and a scan
@@ -38,9 +37,11 @@ export function FillPrep({ product, locale }: { product: FillProduct; locale: Lo
       const perFile = []
       for (const file of files) perFile.push((await analysePage(file)).fields)
       const rows = buildFillCard(product, mergeFieldPages(perFile))
-      setState({ phase: "done", rows, found: hasFillValues(rows) })
+      const found = hasFillValues(rows)
+      trackFunnel(found ? "scan_done" : "scan_empty", product, locale)
+      setState({ phase: "done", rows, found })
     } catch (error) {
-      setState({ phase: "error", login: error instanceof ScanAnalyseError && error.code === "AUTHENTICATION_REQUIRED" })
+      setState({ phase: "error", limited: error instanceof ScanAnalyseError && error.code === "SCAN_RATE_LIMITED" })
     } finally {
       if (input.current) input.current.value = ""
     }
@@ -84,14 +85,11 @@ export function FillPrep({ product, locale }: { product: FillProduct; locale: Lo
         {state.phase === "scanning" ? <p role="status" className="text-sm text-muted-foreground">{copy.scanning}</p> : null}
         {state.phase === "error" ? (
           <p role="alert" className="text-sm text-foreground">
-            {state.login ? copy.scanLogin : copy.scanFailed}{" "}
-            {state.login ? (
-              <Link href={localizedPath("/auth/login", locale)} className="font-semibold text-primary hover:underline">{copy.scanLoginCta}</Link>
-            ) : null}
+            {state.limited ? copy.scanLimited : copy.scanFailed}
           </p>
         ) : null}
         {state.phase === "done" && !state.found ? <p role="status" className="text-sm text-muted-foreground">{copy.scanNothing}</p> : null}
-        {state.phase === "done" && state.found ? <FillCard rows={state.rows} locale={locale} variant="paper" /> : null}
+        {state.phase === "done" && state.found ? <FillCard rows={state.rows} product={product} locale={locale} variant="paper" /> : null}
       </div>
     </div>
   )
