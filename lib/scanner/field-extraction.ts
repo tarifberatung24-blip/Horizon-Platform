@@ -17,6 +17,20 @@ export type ExtractedFieldKey =
   | "contractNumber"
   | "meterNumber"
   | "maloId"
+  // Kfz (Zulassungsbescheinigung / Versicherungsschein)
+  | "hsn"
+  | "tsn"
+  | "firstRegistration"
+  | "licensePlate"
+  | "holderName"
+  | "sfClass"
+  | "coverageType"
+  // Strom / Gas (Jahresabrechnung)
+  | "postcode"
+  | "annualConsumptionKwh"
+  | "workingPriceCtKwh"
+  | "basePriceEurYear"
+  | "contractEnd"
 
 export type ExtractedField = {
   key: ExtractedFieldKey
@@ -38,9 +52,27 @@ export const EXTRACTED_FIELD_KEYS: readonly ExtractedFieldKey[] = [
   "contractNumber",
   "meterNumber",
   "maloId",
+  "hsn",
+  "tsn",
+  "firstRegistration",
+  "licensePlate",
+  "holderName",
+  "sfClass",
+  "coverageType",
+  "postcode",
+  "annualConsumptionKwh",
+  "workingPriceCtKwh",
+  "basePriceEurYear",
+  "contractEnd",
 ]
 
-type Matcher = { key: ExtractedFieldKey; patterns: RegExp[]; confidence: number }
+type Matcher = {
+  key: ExtractedFieldKey
+  patterns: RegExp[]
+  confidence: number
+  /** Optional clean-up of the captured text (never adds information). */
+  normalize?: (value: string) => string
+}
 
 const LINE_SPLIT = /\r?\n+/
 const WHITESPACE = /\s+/g
@@ -88,6 +120,90 @@ const MATCHERS: Matcher[] = [
       /(?:Energieversorger|Versorger|Lieferant|Anbieter|Grundversorger|доставчик)\s*[:\-]?\s*([A-ZÄÖÜ][\wÄÖÜäöüß&.\- ]{2,59})/,
     ],
   },
+  {
+    key: "hsn",
+    confidence: 0.85,
+    patterns: [
+      /HSN\s*[\/&]\s*TSN\s*[:\-]?\s*(\d{4})\s*[\/ ]\s*[A-Z0-9]{3}\b/i,
+      /(?:HSN|Herstellerschl[üu]ssel(?:nummer)?|ключ на производителя)\s*[:\-]?\s*(\d{4})\b/i,
+    ],
+  },
+  {
+    key: "tsn",
+    confidence: 0.85,
+    patterns: [
+      /HSN\s*[\/&]\s*TSN\s*[:\-]?\s*\d{4}\s*[\/ ]\s*([A-Z0-9]{3})\b/i,
+      /(?:TSN|Typschl[üu]ssel(?:nummer)?|ключ на типа)\s*[:\-]?\s*([A-Z0-9]{3})\b/i,
+    ],
+    normalize: (value) => value.toUpperCase(),
+  },
+  {
+    key: "firstRegistration",
+    confidence: 0.8,
+    patterns: [
+      /(?:Datum der Erstzulassung|Erstzulassung(?:sdatum)?|Tag der ersten Zulassung|дата на първа регистрация|първа регистрация)\s*[:\-]?\s*(\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2}))\b/i,
+    ],
+  },
+  {
+    key: "licensePlate",
+    confidence: 0.75,
+    patterns: [
+      /(?:Amtliches Kennzeichen|Amtl\.?\s*Kennzeichen|Kennzeichen|регистрационен номер|рег\.?\s*номер)\s*[:\-]?\s*([A-ZÄÖÜ]{1,3}[ \-]{1,2}[A-Z]{1,2}[ \-]{0,2}\d{1,4}[EH]?)\b/,
+    ],
+    normalize: (value) => value.replace(/\s+/g, " ").trim(),
+  },
+  {
+    key: "holderName",
+    confidence: 0.6,
+    patterns: [
+      /(?:Fahrzeughalter(?:in)?|Versicherungsnehmer(?:in)?|Halter(?:in)?|Притежател|Собственик)\s*[:\-]?\s*([A-ZÄÖÜА-Я][\wÄÖÜäöüßа-яА-Я.\-]+(?:\s+[A-ZÄÖÜА-Я][\wÄÖÜäöüßа-яА-Я.\-]+){1,3})/,
+    ],
+  },
+  {
+    key: "sfClass",
+    confidence: 0.8,
+    patterns: [
+      /(?:Schadenfreiheitsklasse|Schadenfreiheits-Klasse|SF-?\s?Klasse|SF-Rabatt|SFR|клас SF|SF клас)(?:\s*(?:Kasko|KH|VK|TK|Haftpflicht))?\s*[:\-]?\s*(SF\s?(?:\d{1,2}(?:\/2)?|[0½])|\d{1,2}(?:\/2)?|S|M)(?![\wÄÖÜäöüß])/i,
+    ],
+  },
+  {
+    key: "coverageType",
+    confidence: 0.7,
+    patterns: [
+      /(?:Versicherungsumfang|Deckungsumfang|Kaskoart|Kasko-Art|Versicherungsart|вид покритие|покритие)\s*[:\-]?\s*((?:Vollkasko|Teilkasko|Kfz-Haftpflicht|Haftpflicht)[\wÄÖÜäöüß+,&/ \-]{0,40})/i,
+      /\b(Vollkasko|Teilkasko)\b/i,
+    ],
+    normalize: (value) => value.replace(/\s+/g, " ").replace(/[,;\s]+$/, ""),
+  },
+  {
+    key: "annualConsumptionKwh",
+    confidence: 0.8,
+    patterns: [
+      /(?:Jahresverbrauch|Gesamtverbrauch|Jahresarbeit|Verbrauch|годишно потребление|потребление)[^\d\n]{0,30}?(\d{1,3}(?:\.\d{3})+|\d{3,6})(?:,\d+)?\s*kWh/i,
+    ],
+    normalize: (value) => value.replace(/\./g, ""),
+  },
+  {
+    key: "workingPriceCtKwh",
+    confidence: 0.8,
+    patterns: [
+      /(?:Arbeitspreis|Verbrauchspreis|Energiepreis|работна цена|цена за kWh)[^\d\n]{0,25}(\d{1,2}(?:,\d{1,4})?)\s*(?:ct|Cent)\s*\/?\s*kWh/i,
+    ],
+  },
+  {
+    key: "basePriceEurYear",
+    confidence: 0.8,
+    patterns: [
+      /(?:Grundpreis|Grundgeb[üu]hr|Jahresgrundpreis|базова цена|базова такса)[^\d\n]{0,25}(\d{1,4}(?:,\d{1,2})?)\s*(?:€|EUR|Euro)\s*\/?\s*(?:Jahr|a\b|год)/i,
+    ],
+  },
+  {
+    key: "contractEnd",
+    confidence: 0.8,
+    patterns: [
+      /(?:Vertragsende|Laufzeitende|Erstlaufzeit bis|Mindestvertragslaufzeit bis|Laufzeit bis|Vertrag l[äa]uft bis|край на договора|валиден до)\s*[:\-]?\s*(\d{1,2}\.\d{1,2}\.(?:\d{4}|\d{2}))\b/i,
+    ],
+  },
 ]
 
 /** German/Bulgarian postal-address line: "Musterstraße 12, 10115 Berlin". */
@@ -102,7 +218,8 @@ function findLabelField(pages: OcrPage[], matcher: Matcher): ExtractedField {
       for (const pattern of matcher.patterns) {
         const match = pattern.exec(line)
         if (match && match[1]) {
-          return { key: matcher.key, value: match[1].trim(), confidence: matcher.confidence, page: page.pageNo, evidence: line }
+          const value = matcher.normalize ? matcher.normalize(match[1].trim()) : match[1].trim()
+          if (value) return { key: matcher.key, value, confidence: matcher.confidence, page: page.pageNo, evidence: line }
         }
       }
     }
@@ -141,6 +258,13 @@ function findName(pages: OcrPage[]): { first: ExtractedField; last: ExtractedFie
   return { first: empty("firstName"), last: empty("lastName") }
 }
 
+/** The postcode is read from the address line already found; nothing is guessed. */
+function derivePostcode(address: ExtractedField): ExtractedField {
+  const plz = address.value ? /\b(\d{5})\b/.exec(address.value)?.[1] : undefined
+  if (!plz) return { key: "postcode", value: null, confidence: 0, page: null, evidence: null }
+  return { key: "postcode", value: plz, confidence: 0.8, page: address.page, evidence: address.evidence }
+}
+
 /**
  * Extracts every field from the OCR pages. Order in the result follows
  * `EXTRACTED_FIELD_KEYS`. Fields absent from the document come back as
@@ -149,15 +273,14 @@ function findName(pages: OcrPage[]): { first: ExtractedField; last: ExtractedFie
 export function extractFields(pages: OcrPage[]): ExtractedField[] {
   const usable = pages.filter((page) => page.text.trim().length > 0)
   const name = findName(usable)
-  const byKey: Record<ExtractedFieldKey, ExtractedField> = {
-    firstName: name.first,
-    lastName: name.last,
-    address: findAddress(usable),
-    providerName: findLabelField(usable, MATCHERS[4]),
-    customerNumber: findLabelField(usable, MATCHERS[0]),
-    contractNumber: findLabelField(usable, MATCHERS[1]),
-    meterNumber: findLabelField(usable, MATCHERS[2]),
-    maloId: findLabelField(usable, MATCHERS[3]),
-  }
-  return EXTRACTED_FIELD_KEYS.map((key) => byKey[key])
+  const address = findAddress(usable)
+  const byKey = new Map<ExtractedFieldKey, ExtractedField>([
+    ["firstName", name.first],
+    ["lastName", name.last],
+    ["address", address],
+    ["postcode", derivePostcode(address)],
+  ])
+  for (const matcher of MATCHERS) byKey.set(matcher.key, findLabelField(usable, matcher))
+  const empty = (key: ExtractedFieldKey): ExtractedField => ({ key, value: null, confidence: 0, page: null, evidence: null })
+  return EXTRACTED_FIELD_KEYS.map((key) => byKey.get(key) ?? empty(key))
 }

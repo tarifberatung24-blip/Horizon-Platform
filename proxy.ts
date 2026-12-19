@@ -34,7 +34,7 @@ function isKnownLocalizedPath(pathname: string) {
   if (!isLocale(locale)) return true
   const path = `/${segments.join("/")}`
   if (localizedStaticPaths.has(path)) return true
-  if (segments[0] === "angebote" && segments.length === 2) return isAffiliateOfferId(segments[1])
+  if (segments[0] === "angebote" && segments.length === 2) return isAffiliateOfferId(segments[1]) || segments[1] === "strom" || segments[1] === "gas"
   if (segments[0] === "go" && segments.length === 2) return isAffiliateOfferId(segments[1])
   // Only a well-formed slug can be a published page. An invalid slug is rejected
   // here, before the layout starts streaming, so it answers as a real 404.

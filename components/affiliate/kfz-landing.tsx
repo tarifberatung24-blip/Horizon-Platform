@@ -5,6 +5,7 @@ import { ArrowRight, BadgeCheck, CheckCircle2, FileCheck2, FileText, KeyRound, L
 import { Button } from "@/components/ui/button"
 import { KfzCalculator } from "@/components/affiliate/kfz-calculator"
 import { KfzPartnerWidget } from "@/components/affiliate/kfz-partner-widget"
+import { FillPrep } from "@/components/affiliate/fill-prep"
 import { KfzHeroVisual } from "@/components/affiliate/kfz-hero-visual"
 import { insuranceHubCopy, kfzLandingCopy } from "@/components/affiliate/insurance-content"
 import { affiliateDisclosureFor } from "@/lib/affiliate-disclosure"
@@ -229,11 +230,16 @@ export function KfzLanding({
         </ol>
       </section>
 
+      <section aria-label={locale === "bg" ? "Подготовка на данните" : "Angaben vorbereiten"} className="kfz-section mx-auto max-w-5xl px-5 pt-14 lg:px-8 md:pt-20">
+        <FillPrep product="kfz" locale={locale} />
+      </section>
+
       <section id="kfz-vorbereitung" className="kfz-section mx-auto max-w-5xl scroll-mt-24 px-5 pt-14 lg:px-8 md:pt-20">
         <KfzCalculator locale={locale} isOffered={isOffered} />
       </section>
 
       <section id="kfz-calculator" className="kfz-section mx-auto max-w-5xl scroll-mt-24 px-5 py-14 lg:px-8 md:py-20" aria-labelledby="kfz-widget">
+        <span id="calculator" className="block scroll-mt-24" />
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary"><BrandText text={copy.widget.eyebrow} /></p>
         <h2 id="kfz-widget" className="mt-4 text-balance text-3xl font-black tracking-[-0.04em] text-foreground md:text-4xl">
           <BrandText text={copy.widget.title} />

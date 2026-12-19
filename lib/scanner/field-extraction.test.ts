@@ -52,3 +52,78 @@ describe("extractFields", () => {
     expect(fields.find((f) => f.key === "contractNumber")?.value).toBe("900800")
   })
 })
+
+describe("extractFields — Kfz documents", () => {
+  const get = (fields: ReturnType<typeof extractFields>, key: string) => fields.find((f) => f.key === key)
+
+  it("reads HSN and TSN from separate labels", () => {
+    const fields = extractFields([page("HSN: 0603\nTSN: AKP")])
+    expect(get(fields, "hsn")).toMatchObject({ value: "0603", confidence: 0.85 })
+    expect(get(fields, "tsn")?.value).toBe("AKP")
+  })
+
+  it("reads HSN/TSN from the combined label", () => {
+    const fields = extractFields([page("HSN/TSN: 7100 / BAB")])
+    expect(get(fields, "hsn")?.value).toBe("7100")
+    expect(get(fields, "tsn")?.value).toBe("BAB")
+  })
+
+  it("reads first registration, plate, holder, SF class and coverage", () => {
+    const fields = extractFields([
+      page(
+        [
+          "Datum der Erstzulassung: 14.03.2019",
+          "Amtliches Kennzeichen: B AB 1234",
+          "Fahrzeughalter: Max Mustermann",
+          "Schadenfreiheitsklasse: SF 12",
+          "Versicherungsumfang: Vollkasko mit 500 EUR SB",
+        ].join("\n"),
+      ),
+    ])
+    expect(get(fields, "firstRegistration")?.value).toBe("14.03.2019")
+    expect(get(fields, "licensePlate")?.value).toBe("B AB 1234")
+    expect(get(fields, "holderName")?.value).toBe("Max Mustermann")
+    expect(get(fields, "sfClass")?.value).toBe("SF 12")
+    expect(get(fields, "coverageType")?.value).toMatch(/^Vollkasko/)
+  })
+
+  it("leaves Kfz fields null when the document has none", () => {
+    const fields = extractFields([page("Stadtwerke Musterstadt GmbH")])
+    for (const key of ["hsn", "tsn", "firstRegistration", "licensePlate", "holderName", "sfClass", "coverageType"]) {
+      expect(get(fields, key)?.value).toBeNull()
+    }
+  })
+})
+
+describe("extractFields — Strom/Gas bills", () => {
+  const get = (fields: ReturnType<typeof extractFields>, key: string) => fields.find((f) => f.key === key)
+
+  it("reads consumption, working price, base price, contract end and postcode", () => {
+    const fields = extractFields([
+      page(
+        [
+          "Musterstraße 12, 10115 Berlin",
+          "Jahresverbrauch: 3.500 kWh",
+          "Arbeitspreis: 32,45 ct/kWh",
+          "Grundpreis: 118,80 € / Jahr",
+          "Vertragsende: 31.12.2027",
+        ].join("\n"),
+      ),
+    ])
+    expect(get(fields, "postcode")?.value).toBe("10115")
+    expect(get(fields, "annualConsumptionKwh")?.value).toBe("3500")
+    expect(get(fields, "workingPriceCtKwh")?.value).toBe("32,45")
+    expect(get(fields, "basePriceEurYear")?.value).toBe("118,80")
+    expect(get(fields, "contractEnd")?.value).toBe("31.12.2027")
+  })
+
+  it("does not convert a monthly base price into a yearly one", () => {
+    const fields = extractFields([page("Grundpreis: 9,90 € / Monat")])
+    expect(get(fields, "basePriceEurYear")?.value).toBeNull()
+  })
+
+  it("reads Bulgarian labels for the yearly consumption", () => {
+    const fields = extractFields([page("Годишно потребление: 2.800 kWh")])
+    expect(get(fields, "annualConsumptionKwh")?.value).toBe("2800")
+  })
+})
