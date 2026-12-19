@@ -25,6 +25,7 @@
 | Durable AI work with approval | the Agent Runs Engine | `lib/horizon/agent-runs/*`, `app/api/horizon/agent-runs/*` |
 | Call a language model | the OpenAI-compatible provider chain | `lib/horizon/agent-runs/chat-model.ts` |
 | Conversation, cases, facts, documents of a user | the canonical case engine (`cases`, `case_messages`, facts, drafts) | `lib/horizon/case/*` (`createCaseEngine()`) |
+| Partner calculators (Kfz, Strom, Gas) and the scan "fill card" | `PartnerWidget` (two-click load), `FillCard`/`FillPrep`, pure `buildFillCard` + `detectFillProduct`, scanner fields; DSL only via `/go/dsl` (`AFFILIATE_DSL_URL`) | `components/affiliate/{partner-widget,fill-card,fill-prep,partner-offers-content}`, `lib/affiliate/fill-card.ts`, `lib/scanner/field-extraction.ts`, `lib/chat/document-router.ts` |
 | Rate limits | memory limiter / durable limiter | `lib/rate-limit.ts`, `lib/rate-limit-durable.ts` |
 | Users, households, organizations | existing Supabase auth + RLS helpers | `lib/supabase/*`, `lib/horizon/organizations` |
 

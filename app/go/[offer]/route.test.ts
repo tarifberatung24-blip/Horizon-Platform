@@ -56,6 +56,17 @@ describe("affiliate go redirect", () => {
     })
   })
 
+  it("redirects /go/dsl to the configured DSL deeplink and records the click", async () => {
+    const deeplink = "https://partner.example/dsl?pid=1&deep=dsl"
+    vi.stubEnv("AFFILIATE_DSL_URL", deeplink)
+
+    const response = await GET(new Request("http://localhost/bg/go/dsl"), { params: params("dsl") })
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get("location")).toBe(deeplink)
+    expect(recordAffiliateClick.mock.calls[0][1]).toMatchObject({ offerId: "dsl", locale: "bg", path: "/bg/go/dsl" })
+  })
+
   it("does not record a click when the partner link is not configured", async () => {
     const response = await GET(new Request("http://localhost/go/business-insurance"), {
       params: params("business-insurance"),

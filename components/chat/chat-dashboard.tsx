@@ -21,6 +21,7 @@ import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency }
 import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
+import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -1068,7 +1069,7 @@ function DocumentCard({
   onContractSaved: (fields: EditableContractFields) => void
   onReroute: (id: string, kind: DocumentKind) => void
 }) {
-  const { t } = useLanguage()
+  const { locale, t } = useLanguage()
   const copy = t.chat.documentRouter
   const [pickerOpen, setPickerOpen] = useState(false)
   const [holderAcknowledged, setHolderAcknowledged] = useState(false)
@@ -1130,7 +1131,10 @@ function DocumentCard({
               gmailConnected={gmailConnected}
               suggestedRecipient={item.result.suggestedRecipient}
             />
+          ) : item.result.type === "fill" ? (
+            <FillOfferCard offer={item.result.fill} locale={locale} />
           ) : item.result.type === "contract" ? (
+            <>
             <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
               <ContractWorkflowCard
                 key={item.documentId ?? item.id}
@@ -1147,6 +1151,8 @@ function DocumentCard({
                 onContractSaved={onContractSaved}
               />
             </GlassCard>
+            {item.result.fill ? <FillOfferCard offer={item.result.fill} locale={locale} /> : null}
+            </>
           ) : item.result.type === "schufa" ? (
             <SchufaPlanCard plan={item.result.plan} />
           ) : null}

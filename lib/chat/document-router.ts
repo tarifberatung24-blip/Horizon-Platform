@@ -1,6 +1,8 @@
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
 import type { SchufaPlan } from "@/lib/schufa/plan"
+import { buildFillCard, detectFillProduct, hasFillValues, type FillProduct, type FillRow } from "@/lib/affiliate/fill-card"
+import { extractFields } from "@/lib/scanner/field-extraction"
 import { classifyDocumentText, type DocumentKind } from "./document-kind"
 import { classifyExplainResponse, type LetterFailure } from "./letter-turn"
 
@@ -16,9 +18,13 @@ export type AttachChatDocument = (input: {
   locale: "bg" | "de"
 }) => Promise<{ ok: boolean; error?: string | null; caseId?: string }>
 
+/** Scanned values for a partner calculator (Kfz, Strom, Gas); read with local rules, no model call. */
+export type FillOffer = { product: FillProduct; rows: FillRow[] }
+
 export type RoutedDocumentData =
   | { type: "letter"; explanation: StoredLetterExplanation; suggestedRecipient: string | null }
-  | { type: "contract"; fields: ContractExtractedData; holderName: string | null; holderDiffers: boolean }
+  | { type: "contract"; fields: ContractExtractedData; holderName: string | null; holderDiffers: boolean; fill?: FillOffer }
+  | { type: "fill"; fill: FillOffer }
   | { type: "schufa"; plan: SchufaPlan }
 
 export type DocumentRouteOutcome =
@@ -50,8 +56,20 @@ export async function routeDocument(input: {
     }
   }
 
-  const kind = input.kind ?? classifyDocumentText(await previewText(input.documentId))
-  if (kind === "contract") return routeContract(input.documentId, localeOf(input.locale), caseId)
+  const preview = input.kind ? null : await previewText(input.documentId)
+  const kind = input.kind ?? classifyDocumentText(preview?.text ?? "")
+  // A Kfz registration / policy or an energy bill is not a letter to explain: show the
+  // fill card for the partner calculator instead. An explicit kind (the customer chose
+  // "not this") always wins and skips this path.
+  const fill = preview ? buildFillOffer(preview) : null
+  if (fill && (kind === "other" || kind === "invoice")) {
+    return { ok: true, kind, caseId, data: { type: "fill", fill } }
+  }
+  if (kind === "contract") {
+    const outcome = await routeContract(input.documentId, localeOf(input.locale), caseId)
+    if (outcome.ok && fill && outcome.data.type === "contract") outcome.data.fill = fill
+    return outcome
+  }
   if (kind === "schufa") return routeSchufa(input.file, caseId)
   return routeExplain(input.documentId, localeOf(input.locale), kind, caseId)
 }
@@ -60,7 +78,17 @@ function localeOf(locale: "bg" | "de"): "bg" | "de" {
   return locale === "de" ? "de" : "bg"
 }
 
-async function previewText(documentId: string): Promise<string> {
+type Preview = { text: string; ocrConfidence: number | null }
+
+function buildFillOffer(preview: Preview): FillOffer | null {
+  const product = detectFillProduct(preview.text)
+  if (!product) return null
+  const fields = extractFields([{ pageNo: 1, text: preview.text, confidence: preview.ocrConfidence ?? 1 }])
+  const rows = buildFillCard(product, fields, preview.ocrConfidence ?? undefined)
+  return hasFillValues(rows) ? { product, rows } : null
+}
+
+async function previewText(documentId: string): Promise<Preview> {
   try {
     const response = await fetch("/api/documents/extract", {
       method: "POST",
@@ -68,9 +96,10 @@ async function previewText(documentId: string): Promise<string> {
       body: JSON.stringify({ documentId, preview: true }),
     })
     const payload = asJson(await response.json().catch(() => null))
-    return response.ok && payload.status === "extracted" && typeof payload.text === "string" ? payload.text : ""
+    if (!response.ok || payload.status !== "extracted" || typeof payload.text !== "string") return { text: "", ocrConfidence: null }
+    return { text: payload.text, ocrConfidence: typeof payload.ocrConfidence === "number" ? payload.ocrConfidence : null }
   } catch {
-    return ""
+    return { text: "", ocrConfidence: null }
   }
 }
 

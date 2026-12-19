@@ -111,6 +111,47 @@ describe("routeDocument", () => {
     }
   })
 
+  it("shows a fill card for a Kfz registration instead of explaining it as a letter", async () => {
+    const fetchMock = mockFetch((url) => {
+      if (url === "/api/documents/extract") {
+        return json({ status: "extracted", text: "Zulassungsbescheinigung Teil I\nHSN: 0603\nTSN: AKP", ocrConfidence: 0.9 })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+
+    const outcome = await routeDocument({ file: file(), documentId: DOC_ID, locale: "bg", attach: okAttach() })
+
+    expect(outcome).toMatchObject({ ok: true, data: { type: "fill", fill: { product: "kfz" } } })
+    if (!outcome.ok || outcome.data.type !== "fill") throw new Error("expected fill")
+    expect(outcome.data.fill.rows.find((row) => row.key === "hsn")).toMatchObject({ value: "0603", needsCheck: false })
+    expect(outcome.data.fill.rows.find((row) => row.key === "sfClass")).toMatchObject({ value: null, needsCheck: true })
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(["/api/documents/extract"])
+  })
+
+  it("flags every value for checking when the OCR confidence is low", async () => {
+    mockFetch((url) => {
+      if (url === "/api/documents/extract") {
+        return json({ status: "extracted", text: "Stromrechnung\nJahresverbrauch: 3.500 kWh\nArbeitspreis: 32,45 ct/kWh", ocrConfidence: 0.5 })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const outcome = await routeDocument({ file: file(), documentId: DOC_ID, locale: "de", attach: okAttach() })
+    if (!outcome.ok || outcome.data.type !== "fill") throw new Error("expected fill")
+    expect(outcome.data.fill.product).toBe("strom")
+    expect(outcome.data.fill.rows.filter((row) => row.value !== null).every((row) => row.needsCheck)).toBe(true)
+  })
+
+  it("keeps explaining a document when the customer picked a kind", async () => {
+    const fetchMock = mockFetch((url) => {
+      if (url === "/api/documents/explain") return json({ status: "ready", result: letterResult, suggestedRecipient: null })
+      if (url === "/api/horizon/chat/letter") return json({ caseId: CASE_ID, messageId: "m-1" }, 201)
+      throw new Error(`unexpected ${url}`)
+    })
+    const outcome = await routeDocument({ file: file(), documentId: DOC_ID, locale: "de", kind: "letter" })
+    expect(outcome).toMatchObject({ ok: true, data: { type: "letter" } })
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain("/api/documents/extract")
+  })
+
   it("routes contract text through the existing contract extraction in the same case", async () => {
     const fetchMock = mockFetch((url) => {
       if (url === "/api/documents/extract") return json({ status: "extracted", text: "Vertragsnummer 7 Kündigungsfrist 3 Monate Laufzeit" })

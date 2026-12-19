@@ -34,6 +34,14 @@ describe("affiliate offer registry", () => {
     })
   })
 
+  it("exposes dsl as an active internet offer read from AFFILIATE_DSL_URL", () => {
+    expect(isAffiliateOfferId("dsl")).toBe(true)
+    expect(getAffiliateOffer("dsl")).toMatchObject({ envName: "AFFILIATE_DSL_URL", category: "internet", isOffered: false })
+    vi.stubEnv("AFFILIATE_DSL_URL", "https://partner.example/dsl")
+    expect(getAffiliateOffer("dsl").isOffered).toBe(true)
+    expect(listAffiliateOffersByCategory("internet").map((offer) => offer.id)).toEqual(["dsl"])
+  })
+
   it("never presents schufa as an active or offered product", () => {
     vi.stubEnv("AFFILIATE_SCHUFA_URL", "https://partner.example/schufa")
 
