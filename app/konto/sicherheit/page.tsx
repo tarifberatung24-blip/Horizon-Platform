@@ -2,7 +2,7 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import { MfaSettings } from "@/components/auth/mfa-settings"
-import { WorkspacePage } from "@/components/layout/workspace-page-header"
+import { WorkspacePage, WorkspacePageHeader } from "@/components/layout/workspace-page-header"
 import { createClient } from "@/lib/supabase/server"
 import { requestLocale } from "@/lib/i18n/server-locale"
 
@@ -25,11 +25,14 @@ export default async function AccountSecurityPage() {
 
   return (
     <WorkspacePage>
-      <div className="mx-auto max-w-2xl">
-        <Link href="/dashboard" className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-primary"><ArrowLeft className="size-4" /> {de ? "Zum Dashboard" : "Към таблото"}</Link>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-foreground">{de ? "Kontosicherheit" : "Сигурност на профила"}</h1>
-        <p className="mt-3 leading-7 text-muted-foreground">{de ? "Verwalte den zusätzlichen Schutz beim Login. Die Einrichtung ist freiwillig und empfohlen." : "Управлявай допълнителната защита при вход. Настройката е доброволна и препоръчителна."}</p>
-        <section className="paper mt-8 p-6" aria-labelledby="mfa-title">
+      <div className="mx-auto w-full min-w-0 max-w-2xl">
+        <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><ArrowLeft className="size-4" aria-hidden="true" /> {de ? "Zum Dashboard" : "Към таблото"}</Link>
+        <WorkspacePageHeader
+          eyebrow={de ? "HORIZON · Konto" : "HORIZON · Профил"}
+          title={de ? "Kontosicherheit" : "Сигурност на профила"}
+          description={de ? "Verwalte den zusätzlichen Schutz beim Login. Die Einrichtung ist freiwillig und empfohlen." : "Управлявай допълнителната защита при вход. Настройката е доброволна и препоръчителна."}
+        />
+        <section className="glass-card glass-card-adaptive mt-6 p-5 text-foreground sm:p-6" aria-labelledby="mfa-title">
           <h2 id="mfa-title" className="text-xl font-semibold text-foreground">{de ? "Zwei-Faktor-Authentifizierung (2FA)" : "Двуфакторна автентикация (2FA)"}</h2>
           <MfaSettings />
         </section>
