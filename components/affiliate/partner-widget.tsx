@@ -23,12 +23,15 @@ export function PartnerWidget({
   src,
   attributes,
   fallbackHref,
+  onLoad,
 }: {
   copy: PartnerWidgetCopy
   containerId: string
   src: string
   attributes?: Record<`data-${string}`, string>
   fallbackHref?: string
+  /** Called once when the visitor presses the load button (the partner script is requested then). */
+  onLoad?: () => void
 }) {
   const [loaded, setLoaded] = useState(false)
   const container = useRef<HTMLDivElement>(null)
@@ -47,7 +50,10 @@ export function PartnerWidget({
       <div className="paper paper-inset flex flex-col items-start gap-4 p-6">
         <p className="text-sm leading-7 text-muted-foreground"><BrandText text={copy.privacy} /></p>
         <div className="flex flex-wrap items-center gap-3">
-          <Button size="lg" onClick={() => setLoaded(true)}>
+          <Button size="lg" onClick={() => {
+              setLoaded(true)
+              onLoad?.()
+            }}>
             <Calculator data-icon="inline-start" />
             <BrandText text={copy.loadCta} />
           </Button>

@@ -19,8 +19,10 @@ export const fillCardCopy: Record<
     scanCta: string
     scanning: string
     scanFailed: string
-    scanLogin: string
-    scanLoginCta: string
+    scanLimited: string
+    edit: string
+    copyAll: string
+    copiedAll: string
     scanNothing: string
     offerTitle: string
     offerNote: string
@@ -35,12 +37,14 @@ export const fillCardCopy: Record<
     copy: "Копирай",
     copied: "Копирано",
     scanTitle: "Сканирай документ и получи готови стойности",
-    scanHint: "Снимай или качи талон, стара полица или сметка. Стойностите се четат за момента и не се запазват.",
+    scanHint: "Снимай или качи талон, стара полица или сметка. Без вход в профила. Стойностите се четат за момента и не се запазват.",
     scanCta: "Снимай или качи документ",
     scanning: "Чета документа…",
     scanFailed: "Документът не можа да бъде прочетен. Опитай с по-ясна снимка.",
-    scanLogin: "За сканиране е нужен вход в профила.",
-    scanLoginCta: "Към входа",
+    scanLimited: "Много сканирания за кратко време. Опитай след няколко минути или попълни ръчно.",
+    edit: "Поправи стойността",
+    copyAll: "Копирай всичко",
+    copiedAll: "Всичко е копирано",
     scanNothing: "В документа не намерих нужните данни. Можеш да попълниш калкулатора ръчно.",
     offerTitle: "Сравни и сключи",
     offerNote: "Договорът се сключва при партньора, не при HORIZON.",
@@ -54,12 +58,14 @@ export const fillCardCopy: Record<
     copy: "Kopieren",
     copied: "Kopiert",
     scanTitle: "Dokument scannen und fertige Werte erhalten",
-    scanHint: "Foto oder Datei von Zulassungsbescheinigung, alter Police oder Rechnung. Die Werte werden nur kurz gelesen und nicht gespeichert.",
+    scanHint: "Foto oder Datei von Zulassungsbescheinigung, alter Police oder Rechnung. Ohne Anmeldung möglich. Die Werte werden nur kurz gelesen und nicht gespeichert.",
     scanCta: "Dokument fotografieren oder hochladen",
     scanning: "Dokument wird gelesen …",
     scanFailed: "Das Dokument konnte nicht gelesen werden. Versuche ein schärferes Foto.",
-    scanLogin: "Zum Scannen ist eine Anmeldung nötig.",
-    scanLoginCta: "Zur Anmeldung",
+    scanLimited: "Zu viele Scans in kurzer Zeit. Versuche es in einigen Minuten erneut oder fülle von Hand aus.",
+    edit: "Wert korrigieren",
+    copyAll: "Alles kopieren",
+    copiedAll: "Alles kopiert",
     scanNothing: "Im Dokument habe ich die nötigen Angaben nicht gefunden. Du kannst den Rechner von Hand ausfüllen.",
     offerTitle: "Vergleichen und abschließen",
     offerNote: "Der Vertrag wird beim Partner geschlossen, nicht bei HORIZON.",

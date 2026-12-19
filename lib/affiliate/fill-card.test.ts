@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ExtractedField, ExtractedFieldKey } from "../scanner/field-extraction"
-import { buildFillCard, detectFillProduct, fillProductPath, hasFillValues } from "./fill-card"
+import { buildFillCard, detectFillProduct, fillCardCopyText, fillProductPath, hasFillValues } from "./fill-card"
 
 const field = (key: ExtractedFieldKey, value: string | null, confidence = 0.8): ExtractedField => ({
   key,
@@ -68,5 +68,13 @@ describe("detectFillProduct", () => {
 describe("fillProductPath", () => {
   it("points to the calculator anchor", () => {
     expect(fillProductPath("kfz")).toBe("/angebote/kfz#calculator")
+  })
+})
+
+describe("fillCardCopyText", () => {
+  it("lists only filled rows in order and skips empty ones", () => {
+    const rows = buildFillCard("kfz", [field("hsn", "0603"), field("tsn", "AKP")])
+    expect(fillCardCopyText(rows)).toBe("HSN: 0603\nTSN: AKP")
+    expect(fillCardCopyText(buildFillCard("kfz", []))).toBe("")
   })
 })
