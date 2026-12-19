@@ -63,6 +63,8 @@ export type ChatDashboardProps = {
   initialCase?: { id: string; title: string } | null
   /** The service chosen first in onboarding (`?start=`), validated by the server. */
   startServiceId?: string | null
+  /** Prefills the message box (never sends it); used by deep links such as Control Tower cards. */
+  initialDraft?: string | null
   /** Profile values used to prefill chat forms; never tokens. */
   costProfile?: CostProfilePrefill | null
   recentCases: Array<{ id: string; title: string }>
@@ -106,6 +108,7 @@ export function ChatDashboard({
   initialCase = null,
   initialItems,
   startServiceId = null,
+  initialDraft = null,
   costProfile = null,
   recentCases,
   recentLetters,
@@ -139,7 +142,7 @@ export function ChatDashboard({
     }
     return { items: [taskItem] }
   })
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState(initialDraft ?? "")
   const [sending, setSending] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [currentCaseId, setCurrentCaseId] = useState<string | null>(initialCase?.id ?? null)
@@ -663,9 +666,9 @@ export function ChatDashboard({
             placeholder={copy.placeholder}
             maxLength={CHAT_MESSAGE_MAX}
             rows={2}
-            className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-white/60 bg-white/70 px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+            className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text)] focus-visible:outline-none"
           />
-          <PillButton type="submit" variant="accent" icon={SendHorizontal} disabled={busy || !draft.trim()} className="shrink-0 px-4" aria-label={copy.send}>
+          <PillButton type="submit" variant="accent" icon={SendHorizontal} disabled={busy || !draft.trim()} className="shrink-0 border border-[color:var(--field-border)] px-4 disabled:bg-[var(--field)] disabled:text-[color:var(--text-muted)] disabled:opacity-100" aria-label={copy.send}>
             <span className="max-sm:sr-only">{copy.send}</span>
           </PillButton>
         </div>
@@ -948,7 +951,7 @@ function TaskCard({
         <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {item.neededData.map((entry) => (
-            <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+            <li key={entry} className="rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-2.5 py-1 text-xs text-[color:var(--text)]">
               {entry}
             </li>
           ))}
@@ -1029,7 +1032,7 @@ function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: Fi
         <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {item.neededData.map((entry) => (
-            <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+            <li key={entry} className="rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-2.5 py-1 text-xs text-[color:var(--text)]">
               {entry}
             </li>
           ))}
@@ -1176,7 +1179,7 @@ function SchufaPlanCard({ plan }: { plan: SchufaPlan }) {
             <p className="text-xs font-semibold text-[color:var(--text-muted)]">{copy.schufaFound}</p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {(Object.keys(counts) as SchufaCategory[]).map((category) => (
-                <li key={category} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+                <li key={category} className="rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-2.5 py-1 text-xs text-[color:var(--text)]">
                   {SCHUFA_CATEGORY_LABEL[category][locale]} · {counts[category]}
                 </li>
               ))}
@@ -1186,7 +1189,7 @@ function SchufaPlanCard({ plan }: { plan: SchufaPlan }) {
             <p className="text-xs font-semibold text-[color:var(--text-muted)]">{copy.schufaActions}</p>
             <ol className="mt-1 space-y-2">
               {plan.actions.map((action, index) => (
-                <li key={action.id} className="rounded-2xl border border-white/60 bg-white/50 p-3">
+                <li key={action.id} className="rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] p-3">
                   <p className="text-sm font-semibold text-[color:var(--text)]">{index + 1}. {action.title[locale]}</p>
                   <p className="mt-1 text-sm text-[color:var(--text)]">{action.detail[locale]}</p>
                   {action.horizon ? (
@@ -1275,7 +1278,7 @@ function EmailConnectTask({
           <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
           <ul className="mt-1 flex flex-wrap gap-1.5">
             {item.neededData.map((entry) => (
-              <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+              <li key={entry} className="rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-2.5 py-1 text-xs text-[color:var(--text)]">
                 {entry}
               </li>
             ))}
@@ -1298,7 +1301,7 @@ function EmailConnectTask({
               </PillButton>
             </div>
             {confirmDisconnect ? (
-              <div role="group" aria-label={link.disconnectQuestion} className="space-y-2 rounded-2xl border border-white/60 bg-white/50 p-3">
+              <div role="group" aria-label={link.disconnectQuestion} className="space-y-2 rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] p-3">
                 <p className="text-sm text-[color:var(--text-muted)]">{link.disconnectQuestion}</p>
                 <div className="flex flex-wrap gap-2">
                   <PillButton variant="accent" disabled={busy} onClick={() => void disconnect()}>{link.confirmDisconnect}</PillButton>
@@ -1450,7 +1453,7 @@ function EmailGeneratorTask({
           <p className="text-xs font-semibold text-[color:var(--text-muted)]">{ui.neededLabel}</p>
           <ul className="mt-1 flex flex-wrap gap-1.5">
             {item.neededData.map((entry) => (
-              <li key={entry} className="rounded-full border border-white/60 bg-white/50 px-2.5 py-1 text-xs text-[color:var(--text)]">
+              <li key={entry} className="rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-2.5 py-1 text-xs text-[color:var(--text)]">
                 {entry}
               </li>
             ))}
@@ -1485,7 +1488,7 @@ function EmailGeneratorTask({
               maxLength={4000}
               disabled={loading}
               placeholder={eg.descriptionPlaceholder}
-              className="min-h-28 w-full resize-none rounded-2xl border border-white/60 bg-white/70 px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+              className="min-h-28 w-full resize-none rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text)] focus-visible:outline-none"
             />
           </label>
           {loading ? (
@@ -1501,11 +1504,11 @@ function EmailGeneratorTask({
         <GlassCard hover={false} className="space-y-3 rounded-bl-md p-4">
           <div>
             <h3 className="text-sm font-semibold text-[color:var(--text)]">{eg.germanVersion}</h3>
-            <pre lang="de" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-white/60 bg-white/50 px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.german}</pre>
+            <pre lang="de" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.german}</pre>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-[color:var(--text)]">{eg.bulgarianVersion}</h3>
-            <pre lang="bg" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-white/60 bg-white/50 px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.bulgarian}</pre>
+            <pre lang="bg" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.bulgarian}</pre>
           </div>
           <div className="flex flex-wrap gap-2">
             <PillButton variant="glass" onClick={() => void copyGerman()}>{copied ? eg.copied : eg.copy}</PillButton>
@@ -1555,7 +1558,7 @@ function MissingFields({
             onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
             maxLength={200}
             disabled={item.busy}
-            className="min-h-11 w-full rounded-2xl border border-white/60 bg-white/70 px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+            className="min-h-11 w-full rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
           />
         </label>
       ))}
@@ -1626,7 +1629,7 @@ function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }
         </div>
       ) : null}
       {e.replyDraftDe ? (
-        <details className="rounded-2xl border border-white/60 bg-white/50 px-3 py-2">
+        <details className="rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--text)]">{copy.reply.heading}</summary>
           <pre lang="de" className="max-h-72 overflow-auto font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{e.replyDraftDe}</pre>
           <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -1654,11 +1657,11 @@ function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }
 function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCases"]; letters: ChatDashboardProps["recentLetters"] }) {
   const { locale, t } = useLanguage()
   const copy = t.chat.recent
-  const link = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-[color:var(--text)] transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
+  const link = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-[color:var(--text)] transition-colors hover:bg-[var(--chip-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
   return (
     <GlassCard hover={false} className="p-0">
       {cases.length > 0 || letters.length > 0 ? (
-        <div className="divide-y divide-white/40">
+        <div className="divide-y divide-[color:var(--glass-border)]">
           <h2 className="px-4 pt-3 pb-1 text-xs font-medium tracking-[0.14em] text-[color:var(--text-muted)] uppercase">{copy.title}</h2>
           {cases.map((item) => (
             <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?case=${item.id}`} className={link}>
@@ -1675,7 +1678,7 @@ function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCase
           ))}
         </div>
       ) : null}
-      <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-white/40" : "")}>
+      <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-[color:var(--glass-border)]" : "")}>
         <Link href={`${localizedPath("/dashboard", locale)}?view=overview`} className={cn(link, "flex-1")}>
           <ArrowRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
           {copy.overview}

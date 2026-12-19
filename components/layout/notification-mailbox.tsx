@@ -121,7 +121,7 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+          className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)]"
         >
           <Bell className="size-5" aria-hidden="true" />
           {unread > 0 ? (

@@ -21,6 +21,7 @@ import {
   Home,
   type LucideIcon,
 } from "lucide-react"
+import { ThemeToggle } from "@/components/theme-toggle"
 import styles from "./control-tower.module.css"
 
 /**
@@ -43,6 +44,8 @@ export type GlassNavItem = { id: string; href: string; label: string; icon: Glas
 export type GlassSection = { id: GlassSectionIcon; label: string; icon: GlassSectionIcon; content: ReactNode }
 
 export type GlassLabels = {
+  themeLight: string
+  themeDark: string
   open: string
   close: string
   navLabel: string
@@ -86,9 +89,10 @@ export function GlassStage({
   header: ReactNode
   sections: GlassSection[]
 }) {
-  // Starts closed so the server and the first client render agree; the effect below
-  // opens it (the first load in a session) or keeps it closed (the visitor closed it).
-  const [open, setOpen] = useState(false)
+  // Starts open, so the server render, the first paint and a visitor without a stored choice
+  // all show the dashboard instead of a bare photo. Only a panel the visitor closed in this
+  // session (stored "0") is closed again, by the effect below.
+  const [open, setOpen] = useState(true)
   const [active, setActive] = useState<GlassSectionIcon>(sections[0].id)
   const [phase, setPhase] = useState<"idle" | "out" | "in">("idle")
   const [menuOpen, setMenuOpen] = useState(false)
@@ -108,15 +112,7 @@ export function GlassStage({
     } catch {
       stored = null
     }
-    if (stored === "0") return
-    let second = 0
-    const first = window.requestAnimationFrame(() => {
-      second = window.requestAnimationFrame(() => setOpen(true))
-    })
-    return () => {
-      window.cancelAnimationFrame(first)
-      window.cancelAnimationFrame(second)
-    }
+    if (stored === "0") setOpen(false)
   }, [])
 
   useEffect(() => {
@@ -269,6 +265,10 @@ export function GlassStage({
             </ul>
           </div>
         ) : null}
+        <ThemeToggle
+          labels={{ light: labels.themeLight, dark: labels.themeDark }}
+          className="ml-1 size-11 rounded-full border-0 bg-transparent text-[color:var(--ct-text)] hover:bg-[color:var(--ct-hover)] max-sm:size-11"
+        />
       </nav>
 
       <button
@@ -280,8 +280,11 @@ export function GlassStage({
         aria-label={open ? labels.close : labels.open}
         onClick={() => setOpenState(!open, open ? "toggle" : "panel")}
       >
-        <LayoutGrid className={`${styles.toggleIcon} ${styles.iconGrid}`} strokeWidth={1.75} aria-hidden="true" />
-        <X className={`${styles.toggleIcon} ${styles.iconClose}`} strokeWidth={1.75} aria-hidden="true" />
+        <span className={styles.toggleIcons} aria-hidden="true">
+          <LayoutGrid className={`${styles.toggleIcon} ${styles.iconGrid}`} strokeWidth={1.75} />
+          <X className={`${styles.toggleIcon} ${styles.iconClose}`} strokeWidth={1.75} />
+        </span>
+        <span className={styles.toggleLabel}>{open ? labels.close : labels.open}</span>
       </button>
 
       <section id="ct-panel" ref={panelRef} role="region" aria-label={labels.panel} tabIndex={-1} inert={!open} className={styles.panel}>

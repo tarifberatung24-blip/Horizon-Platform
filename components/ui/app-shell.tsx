@@ -115,7 +115,7 @@ export function LightAppShell({
       {search ?? (
         <div
           role="search"
-          className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 backdrop-blur-[20px]"
+          className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 backdrop-blur-[20px]"
         >
           <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
           <input
@@ -148,7 +148,7 @@ export function LightAppShell({
                         "transition-colors duration-200",
                         active
                           ? "bg-[var(--accent)] text-white"
-                          : "text-[color:var(--text)] hover:bg-white/60 focus-visible:bg-white/60",
+                          : "text-[color:var(--text)] hover:bg-[var(--chip-hover)] focus-visible:bg-[var(--chip-hover)]",
                       )}
                     >
                       <Icon className="size-[18px] shrink-0" aria-hidden="true" />
@@ -163,12 +163,12 @@ export function LightAppShell({
         {navExtra}
       </nav>
 
-      <div className="space-y-2 border-t border-white/50 pt-3">
+      <div className="space-y-2 border-t border-[color:var(--glass-border)] pt-3">
         {sidebarFooter}
         <form action="/auth/logout" method="post">
           <button
             type="submit"
-            className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+            className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
           >
             <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
             <span className="truncate">{t.nav.logout}</span>
@@ -203,7 +203,7 @@ export function LightAppShell({
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label={t.appShell.openNavigation}
-                className="grid size-10 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70 md:hidden"
+                className="grid size-10 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)] md:hidden"
               >
                 <PanelLeftOpen className="size-5" aria-hidden="true" />
               </button>
@@ -222,7 +222,7 @@ export function LightAppShell({
                   type="button"
                   onClick={onNotificationsClick}
                   aria-label={t.appShell.notifications}
-                  className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+                  className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)]"
                 >
                   <Bell className="size-5" aria-hidden="true" />
                   {unread > 0 ? (

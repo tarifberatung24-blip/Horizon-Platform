@@ -27,10 +27,19 @@ export type ModuleCount = { key: ModuleCountKey; value: number; urgent: boolean 
 
 export type ModulePreview = { id: string; title: string; status: string }
 
+/** Chat questions a card can prefill; the text lives in the copy so it follows the locale. */
+export const MODULE_ASKS = ["letters", "deadlines", "cases"] as const
+export type ModuleAsk = (typeof MODULE_ASKS)[number]
+
 export type TowerModule = {
   id: ModuleId
-  /** Locale-free deep link for the card's single next-step button. */
+  /**
+   * Locale-free deep link for the card's single next-step button. Always a page that exists:
+   * `/documents` and `/guide` redirect to the chat, so the cards never point there.
+   */
   href: string
+  /** When set, the button opens the chat with this question prefilled (`?q=`), not sent. */
+  ask?: ModuleAsk
   state: SectionState
   /** Non-zero counts only, most urgent first. */
   counts: ModuleCount[]
@@ -87,7 +96,9 @@ export function buildModules(model: ControlTowerViewModel, today: string): Tower
   const modules: TowerModule[] = [
     {
       id: "letters",
-      href: "/dashboard",
+      // An explained letter opens its answer; with none yet the chat starts the explanation.
+      href: letterDeadlines[0]?.href ?? "/dashboard",
+      ask: letterDeadlines[0]?.href ? undefined : "letters",
       state: stateOf(model.deadlines.state, letterDeadlines.length > 0),
       counts: counts([
         ["dueSoon", letterDeadlines.filter((item) => withinDays(item.dueAt, today, 7)).length, true],
@@ -99,6 +110,7 @@ export function buildModules(model: ControlTowerViewModel, today: string): Tower
     {
       id: "deadlines",
       href: "/dashboard",
+      ask: "deadlines",
       state: stateOf(model.deadlines.state, reminderDeadlines.length > 0),
       counts: counts([
         ["dueSoon", reminderDeadlines.filter((item) => withinDays(item.dueAt, today, 7)).length, true],
@@ -109,7 +121,8 @@ export function buildModules(model: ControlTowerViewModel, today: string): Tower
     },
     {
       id: "documents",
-      href: "/documents",
+      // The dashboard overview lists the uploads; `/documents` redirects to the chat.
+      href: "/dashboard?view=overview",
       state: stateOf(model.documents.state, model.documents.items.length > 0),
       counts: counts([
         ["needsReview", model.documents.items.filter((item) => item.processingStatus === "needs_review").length, true],
@@ -120,7 +133,9 @@ export function buildModules(model: ControlTowerViewModel, today: string): Tower
     },
     {
       id: "cases",
-      href: "/guide",
+      // A running case continues in the chat; without one the chat starts it. `/guide` redirects there.
+      href: openPersonal[0] ? `/dashboard?case=${encodeURIComponent(openPersonal[0].id)}` : "/dashboard",
+      ask: openPersonal[0] ? undefined : "cases",
       state: stateOf(model.personalCases.state, model.personalCases.items.length > 0),
       counts: counts([["open", openPersonal.length, false]]),
       previews: openPersonal.slice(0, 3).map((item) => ({ id: item.id, title: item.title, status: item.status })),

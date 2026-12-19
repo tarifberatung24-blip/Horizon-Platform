@@ -234,9 +234,34 @@
   --text-muted: #7a6563;
   --radius: 24px;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  /* Small translucent fills of the shell (search pill, icon buttons, hovers, form fields). */
+  --chip: rgba(255, 255, 255, 0.5);
+  --chip-hover: rgba(255, 255, 255, 0.7);
+  --field: rgba(255, 255, 255, 0.7);
+  --field-border: rgba(255, 255, 255, 0.6);
   color: var(--text);
   background: var(--bg-gradient);
   background-attachment: fixed;
+}
+
+/* Dark theme: the shell follows the page theme instead of staying blush-light next to dark
+   content. Pages that paint their own stage (the chat, the Control Tower) set their own tokens
+   and are left alone. Text on these surfaces: --text #eef1ff and --text-muted #a7b0d4 on the
+   navy surface are >= 7:1; white on the --accent blue is >= 4.9:1. */
+.dark .horizon-light:not(:has(.stage)) {
+  --bg-gradient: linear-gradient(135deg, #05060f 0%, #0b1030 55%, #121a44 130%);
+  --glass: rgba(11, 16, 48, 0.72);
+  --glass-border: rgba(165, 180, 255, 0.18);
+  --accent: #3b5bff;
+  --accent-soft: #1c2350;
+  --text: #eef1ff;
+  --text-muted: #a7b0d4;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  --chip: rgba(255, 255, 255, 0.07);
+  --chip-hover: rgba(255, 255, 255, 0.14);
+  --field: rgba(255, 255, 255, 0.08);
+  --field-border: rgba(165, 180, 255, 0.28);
+  color-scheme: dark;
 }
 
 @layer base {

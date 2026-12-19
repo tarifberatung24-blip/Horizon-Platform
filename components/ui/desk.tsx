@@ -73,7 +73,7 @@ export function DeskActionCard({
       className={cn(
         "group flex min-h-[5.5rem] items-center gap-3 p-4 transition-colors",
         surface === "glass"
-          ? cn(glassSurface, "rounded-[var(--radius)] hover:bg-white/60")
+          ? cn(glassSurface, "rounded-[var(--radius)] hover:bg-[var(--chip-hover)]")
           : cn(
               deskCard,
               "hover:border-slate-300 hover:bg-slate-50",
@@ -205,7 +205,7 @@ export type BadgeTone = "accent" | "neutral" | "positive" | "negative"
 
 const badgeToneClasses: Record<BadgeTone, string> = {
   accent: "bg-[var(--accent)] text-white",
-  neutral: "border border-white/60 bg-white/50 text-[color:var(--text-muted)]",
+  neutral: "border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text-muted)]",
   positive: "bg-emerald-100 text-emerald-800",
   negative: "bg-red-100 text-red-800",
 }
@@ -268,9 +268,9 @@ export function StatCard({
 }
 
 const pillVariants: Record<"accent" | "glass" | "light", string> = {
-  accent: "bg-[var(--accent)] text-white hover:bg-[#5A2325]",
+  accent: "bg-[var(--accent)] text-white hover:brightness-90",
   glass:
-    "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-white/60",
+    "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-[var(--chip-hover)]",
   /** For use on the maroon AccentCard, where a glass pill loses its contrast. */
   light: "bg-white text-[color:var(--accent)] shadow-[var(--shadow)] hover:bg-white/90",
 }

@@ -37,7 +37,7 @@ function getActionState(contract: Contract, locale: "bg" | "de") {
 const categoryValues: ContractCategory[] = ["electricity", "gas", "internet", "mobile", "insurance", "housing", "subscription", "other"]
 const emptyFacts: ReviewFacts = { title: "", category: "other", provider: "", contractNumber: "", monthlyAmount: null, startDate: "", endDate: "", cancellationDeadline: "", confidence: null, evidence: [], recommendedNextSteps: [], missingInformation: [], riskFlags: [] }
 
-export function ContractsWorkspace({ householdId, initialContracts, loadError }: { householdId: string; initialContracts: Contract[]; loadError?: string | null }) {
+export function ContractsWorkspace({ initialContracts, loadError }: { householdId: string; initialContracts: Contract[]; loadError?: string | null }) {
   const { t, locale } = useLanguage()
   const copy = t.contractWorkspace
   const p17 = getContractsCopy(locale)
@@ -166,7 +166,6 @@ export function ContractsWorkspace({ householdId, initialContracts, loadError }:
      <div id="contract-action-board" className="mt-6">{selectedContract ? <ContractActionBoard contract={selectedContract} onUpdated={(updated) => setContracts((current) => current.map((item) => item.id === updated.id ? { ...item, ...updated } : item))} onDeleted={(id) => { setContracts((current) => current.filter((item) => item.id !== id)); setSelectedId(null) }} /> : <p className="paper paper-inset p-4 text-sm text-muted-foreground"><BrandText text={t.contractBoard.boardEmpty} /></p>}</div>
      <div className="paper paper-note flex items-start gap-3 p-4 text-sm text-muted-foreground"><Radar className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><p><BrandText text={copy.radarNote} /></p></div>
     {missingCost > 0 && <div className="paper paper-inset flex items-start gap-3 p-4 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" /><p>{missingCost} {copy.missingCostNote}</p></div>}
-    <p className="text-xs text-muted-foreground">{copy.household} {householdId.slice(0, 8)}… · {copy.rls}</p>
     <p className="text-xs text-muted-foreground"><BrandText text={p17.neutralAnalysis} /></p>
   </section>
 }

@@ -92,7 +92,7 @@ function SkipToContent() {
  */
 function WorkspaceSearch() {
   return (
-    <AiSearch className="h-11 w-full justify-start gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 text-sm font-medium text-[color:var(--text-muted)] shadow-none backdrop-blur-[20px] hover:bg-white/70 hover:text-[color:var(--text)]" />
+    <AiSearch className="h-11 w-full justify-start gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 text-sm font-medium text-[color:var(--text-muted)] shadow-none backdrop-blur-[20px] hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]" />
   )
 }
 
@@ -104,12 +104,12 @@ function WorkspaceSettings() {
   return (
     <div className="space-y-1">
       <div className="px-1 pb-1">
-        <LanguageSwitcher className="border-[color:var(--glass-border)] bg-white/50" />
+        <LanguageSwitcher className="border-[color:var(--glass-border)] bg-[var(--chip)]" />
       </div>
       <button
         type="button"
         onClick={openCookieSettings}
-        className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+        className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
       >
         <Cookie className="size-[18px] shrink-0" aria-hidden="true" />
         <span className="truncate">{cookieLabel}</span>
@@ -124,7 +124,7 @@ function AdminConsoleLink() {
   return (
     <Link
       href={localizedPath("/admin", locale)}
-      className="mt-2 flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+      className="mt-2 flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
     >
       <ShieldCheck className="size-[18px] shrink-0" aria-hidden="true" />
       <span className="truncate">{t.appShell.adminConsole}</span>
@@ -150,7 +150,7 @@ function HelpMenu() {
       <button
         type="button"
         aria-label={t.help.title}
-        className="grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+        className="grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)]"
         onClick={() => setOpen(true)}
       >
         <span className="text-[13px] font-bold" aria-hidden="true">
