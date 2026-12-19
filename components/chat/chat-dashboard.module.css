@@ -35,6 +35,12 @@
   --text-muted: rgba(255, 255, 255, 0.78);
   --glass: rgba(12, 16, 24, 0.5);
   --glass-border: rgba(255, 255, 255, 0.16);
+  /* Input and small fills: a dark field under white text (placeholder rgba(255,255,255,.78)
+     on <= #1c2028 is >= 9:1), never a white field under white text. */
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.18);
+  --field: rgba(6, 10, 18, 0.62);
+  --field-border: rgba(255, 255, 255, 0.3);
 }
 :global(html:not(.dark)) :global(.horizon-light):has(.stage) {
   --accent: #0f172a;
@@ -43,6 +49,10 @@
   --text-muted: #334155;
   --glass: rgba(255, 255, 255, 0.5);
   --glass-border: rgba(255, 255, 255, 0.55);
+  --chip: rgba(255, 255, 255, 0.5);
+  --chip-hover: rgba(255, 255, 255, 0.7);
+  --field: rgba(255, 255, 255, 0.82);
+  --field-border: rgba(15, 23, 42, 0.28);
 }
 
 /* Full-bleed Berlin photo behind the whole workspace, as on the Control Tower. */

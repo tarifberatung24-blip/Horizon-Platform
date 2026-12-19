@@ -62,12 +62,16 @@ describe("HORIZON navigation model", () => {
     expect(mobilePrimaryIds).not.toContain("email")
   })
 
-  it("keeps the chat as the only consumer entry point (chat-first dashboard)", () => {
+  it("keeps the chat first and lists the working tools in the sidebar", () => {
     expect(navDestinations[0]?.href).toBe("/dashboard")
     const hrefs = navDestinations.map((item) => item.href)
-    // Former consumer screens for functions the chat now covers are no longer navigation entries.
-    for (const removed of ["/guide", "/documents", "/pruefung", "/schufa", "/vertraege", "/steuer", "/forum"]) {
+    // Pages that redirect to the chat, and the hidden business area, are not navigation entries.
+    for (const removed of ["/guide", "/documents", "/business"]) {
       expect(hrefs).not.toContain(removed)
+    }
+    // The tools that work are reachable without the Control Tower.
+    for (const listed of ["/vertraege", "/steuer", "/schufa", "/pruefung", "/forum"]) {
+      expect(hrefs).toContain(listed)
     }
     // Control Tower stays as the admin/B2B layer.
     expect(hrefs).toContain("/control-tower")

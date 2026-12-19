@@ -45,11 +45,11 @@ export type NavGroup = {
 }
 
 /**
- * Chat-first consumer dashboard: the chat (`/dashboard`) is the only consumer entry point.
- * Former consumer destinations for the same functions (Помощник/guide, documents, Inkasso,
- * SCHUFA, contracts, taxes, forum) are no longer listed; their routes still exist (or redirect
- * to the chat, see `lib/navigation/chat-first.ts`). Control Tower stays as the admin/B2B layer;
- * account and service settings stay reachable.
+ * Chat-first consumer dashboard: the chat (`/dashboard`) is the entry point. The guide and the
+ * document list stay out (their routes redirect to the chat, see `lib/navigation/chat-first.ts`).
+ * The working finance tools (contracts, taxes, SCHUFA, check) and the forum are listed again so
+ * they are reachable from every logged-in page without the Control Tower.
+ * `/business` is deliberately not listed.
  */
 export const navGroups: readonly NavGroup[] = [
   {
@@ -58,6 +58,16 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
       { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
+    ],
+  },
+  {
+    id: "finance",
+    labelKey: "finance",
+    items: [
+      { id: "contracts", href: "/vertraege", labelKey: "contracts" },
+      { id: "taxes", href: "/steuer", labelKey: "taxes" },
+      { id: "schufa", href: "/schufa", labelKey: "schufa" },
+      { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
     ],
   },
   {
@@ -74,6 +84,7 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
       { id: "vollmacht", href: "/konto/vollmacht", labelKey: "vollmacht" },
+      { id: "forum", href: "/forum", labelKey: "forum" },
     ],
   },
 ]

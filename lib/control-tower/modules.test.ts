@@ -43,6 +43,17 @@ describe("buildModules", () => {
     expect(modules.contracts.href).toBe("/vertraege")
   })
 
+  it("never points a card at a page that only redirects to the chat", () => {
+    const modules = byId(base)
+    for (const card of Object.values(modules)) {
+      expect(card.href.startsWith("/documents")).toBe(false)
+      expect(card.href.startsWith("/guide")).toBe(false)
+    }
+    expect(modules.documents.href).toBe("/dashboard?view=overview")
+    // No explained letter and no open case: the chat starts it with a prefilled question.
+    expect(modules.deadlines.ask).toBe("deadlines")
+  })
+
   it("hides Welcome Desk without access and turns business into a set-up card without a profile", () => {
     const modules = byId(base)
     expect(modules.welcomeDesk).toBeUndefined()

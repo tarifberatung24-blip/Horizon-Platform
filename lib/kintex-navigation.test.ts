@@ -102,4 +102,10 @@ describe("self-chromed routes", () => {
       expect(isProtectedAppPath(path)).toBe(false)
     }
   })
+
+  it("gives every sidebar destination and the account pages the same workspace shell", () => {
+    for (const path of ["/bg/konto/sicherheit", "/de/konto/sicherheit", "/bg/profil", "/bg/vertraege", "/bg/steuer", "/bg/schufa", "/bg/pruefung", "/bg/forum"]) {
+      expect(isKintexWorkspacePath(path)).toBe(true)
+    }
+  })
 })

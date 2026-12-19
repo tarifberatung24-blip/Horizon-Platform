@@ -24,7 +24,8 @@ import {
 import { localizedPath } from "@/lib/i18n/routing"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
-import type { AttentionItem, ControlTowerViewModel } from "@/lib/control-tower/view-model"
+import { visibleAttention, type AttentionItem, type ControlTowerViewModel } from "@/lib/control-tower/view-model"
+import { formatDateOnly } from "@/lib/control-tower/format"
 import { buildModules, type ModuleId, type TowerModule } from "@/lib/control-tower/modules"
 import { GERMANY_BENCHMARKS, formatEurRange } from "@/lib/roi/germany-benchmarks"
 import { renderNotification } from "@/lib/notifications/copy"
@@ -74,7 +75,14 @@ const GRID_COLUMNS = ["1", "2", "3", "4", "5", "6"]
 const GRID_ROWS = ["A", "B", "C", "D", "E", "F"]
 
 function statusLabel(status: string, copy: ControlTowerCopy): string {
-  return copy.statusLabels[status] ?? status
+  return copy.statusLabels[status] ?? formatDateOnly(status)
+}
+
+/** The localized link of a module card; a card with a question opens the chat with it prefilled. */
+function moduleHref(module: TowerModule, copy: ControlTowerCopy, l: (path: string) => string): string {
+  const path = l(module.href)
+  if (!module.ask) return path
+  return `${path}${path.includes("?") ? "&" : "?"}q=${encodeURIComponent(copy.chatPrompts[module.ask])}`
 }
 
 function formatTimestamp(value: string, locale: "bg" | "de"): string {
@@ -134,7 +142,7 @@ function ModuleCard({ module, model, copy, l }: { module: TowerModule; model: Co
           <h3 className="text-base font-bold tracking-tight">{text.title}</h3>
         </div>
         <p className={`mt-3 text-sm leading-6 ${styles.muted}`}>{copy.businessSetupText}</p>
-        <Link href={l(module.href)} className={`${styles.link} mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm`}>
+        <Link href={moduleHref(module, copy, l)} className={`${styles.link} mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm`}>
           {copy.businessSetupAction}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -191,7 +199,7 @@ function ModuleCard({ module, model, copy, l }: { module: TowerModule; model: Co
       ) : null}
 
       <div className="mt-auto pt-4">
-        <Link href={l(module.href)} className={`${empty ? styles.btnGhost : styles.btn} w-full justify-between`}>
+        <Link href={moduleHref(module, copy, l)} className={`${empty ? styles.btnGhost : styles.btn} w-full justify-between`}>
           {empty ? text.emptyAction : text.action}
           <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
@@ -201,13 +209,14 @@ function ModuleCard({ module, model, copy, l }: { module: TowerModule; model: Co
 }
 
 function PillarTile({ href, label, icons }: { href: string; label: string; icons: LucideIcon[] }) {
+  const Tag = href.startsWith("#") ? "a" : Link
   return (
-    <a href={href} className={styles.tile}>
+    <Tag href={href} className={styles.tile}>
       <span className="flex items-center gap-2">
         {icons.map((Icon, index) => <IconBox key={index} icon={Icon} />)}
       </span>
       <span>{label}</span>
-    </a>
+    </Tag>
   )
 }
 
@@ -222,22 +231,25 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
   const locale = model.locale as "bg" | "de"
   const modules = buildModules(model, berlinDateOnly(new Date()))
   const hasApprovals = model.approvals.state === "ready"
-  const attention = model.attention.slice(0, ATTENTION_LIMIT)
-  const hiddenAttention = model.attention.length - attention.length
+  // Approvals have their own box right below; the same item is not listed twice.
+  const attentionAll = visibleAttention(model.attention, hasApprovals)
+  const attention = attentionAll.slice(0, ATTENTION_LIMIT)
+  const hiddenAttention = attentionAll.length - attention.length
   const notifications = model.notifications.items
     .map((item) => ({ item, rendered: renderNotification(item.kind as NotificationKind, item.payload, locale) as ReturnType<typeof renderNotification> | undefined }))
     .filter((entry): entry is { item: typeof entry.item; rendered: ReturnType<typeof renderNotification> } => entry.rendered !== undefined)
   const unread = notifications.filter((entry) => entry.item.readAt === null)
   const history = model.history.items
+  // Two different targets: the review tile jumps to the decisions, the AI tile opens the assistant.
   const reviewHref = hasApprovals ? "#approvals" : "#ct-today"
-  const aiHref = hasApprovals ? "#approvals" : "#ct-modules"
+  const aiHref = l("/dashboard")
 
   const attentionEmpty =
     model.deadlines.state === "unavailable" || model.documents.state === "unavailable" || model.approvals.state === "unavailable"
       ? copy.attentionUnavailable
       : copy.todayEmpty
 
-  const navItems: GlassNavItem[] = modules.map((module) => ({ id: module.id, href: l(module.href), label: copy.modules[module.id].title, icon: module.id }))
+  const navItems: GlassNavItem[] = modules.map((module) => ({ id: module.id, href: moduleHref(module, copy, l), label: copy.modules[module.id].title, icon: module.id }))
   const isMain = (id: string) => (MAIN_NAV as readonly string[]).includes(id)
   const mainNav = navItems.filter((item) => isMain(item.id))
   const moreNav: GlassNavItem[] = [
@@ -273,7 +285,7 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
         <div className="flex items-center gap-2">
           <AlertTriangle className="size-5 shrink-0 text-orange-300" aria-hidden="true" />
           <h2 id="ct-today" className="scroll-mt-4 text-lg font-bold tracking-tight">{copy.todayHeading}</h2>
-          {model.attention.length > 0 ? <Badge tone="warning">{model.attention.length}</Badge> : null}
+          {attentionAll.length > 0 ? <Badge tone="warning">{attentionAll.length}</Badge> : null}
         </div>
         {attention.length === 0 ? (
           <p className={`mt-3 text-sm ${styles.muted}`}>{attentionEmpty}</p>
@@ -286,7 +298,7 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{item.title}</span>
                     <span className={`text-xs ${styles.muted}`}>
-                      {item.kind === "approval" ? copy.awaitingBadge : item.kind === "deadline" ? `${copy.statusLabels.due}${item.sortKey ? ` · ${item.sortKey.slice(0, 10)}` : ""}` : copy.reviewBadge}
+                      {item.kind === "approval" ? copy.awaitingBadge : item.kind === "deadline" ? `${copy.statusLabels.due}${item.sortKey ? ` · ${formatDateOnly(item.sortKey.slice(0, 10))}` : ""}` : copy.reviewBadge}
                     </span>
                   </span>
                 </span>
@@ -461,7 +473,7 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
 
   return (
     <GlassStage
-      labels={{ open: copy.glass.open, close: copy.glass.close, navLabel: copy.glass.navLabel, more: copy.glass.more, panel: copy.glass.panel }}
+      labels={{ themeLight: copy.glass.themeLight, themeDark: copy.glass.themeDark, open: copy.glass.open, close: copy.glass.close, navLabel: copy.glass.navLabel, more: copy.glass.more, panel: copy.glass.panel }}
       nav={mainNav}
       more={moreNav}
       header={header}

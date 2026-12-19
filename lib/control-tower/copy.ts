@@ -97,7 +97,11 @@ export type ControlTowerCopy = {
   subtitle: string
   mapLabel: string
   pillars: Record<"cases" | "deadlines" | "ai" | "review" | "history", string>
+  /** Questions a module card puts into the chat box (the user sends them). */
+  chatPrompts: Record<"letters" | "deadlines" | "cases", string>
   glass: {
+    themeLight: string
+    themeDark: string
     open: string
     close: string
     navLabel: string
@@ -243,7 +247,12 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     subtitle: "Целият ти дигитален живот в Германия. Под един покрив.",
     mapLabel: "Карта на Control Tower",
     pillars: { cases: "Случаи и документи", deadlines: "Срокове и известия", ai: "AI анализи и задачи", review: "Преглед и потвърждение", history: "История и напредък" },
-    glass: { open: "Отвори таблото", close: "Затвори таблото", navLabel: "Модули на Control Tower", more: "Още модули", panel: "Табло на Control Tower", sections: { overview: "Преглед", modules: "Модули", history: "История", tools: "Инструменти" } },
+    chatPrompts: {
+      letters: "Имам писмо и искам да го разбера. Какво пише и какво трябва да направя?",
+      deadlines: "Какви срокове и напомняния имам и кое е най-спешно?",
+      cases: "Искам да започна ново дело. Как да продължа?",
+    },
+    glass: { themeLight: "Светла тема", themeDark: "Тъмна тема", open: "Отвори таблото", close: "Затвори таблото", navLabel: "Модули на Control Tower", more: "Още модули", panel: "Табло на Control Tower", sections: { overview: "Преглед", modules: "Модули", history: "История", tools: "Инструменти" } },
     statusLabels: {
       draft: "Чернова",
       active: "Активен",
@@ -257,6 +266,9 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
       done: "Приключен",
       needs_review: "За преглед",
       processed: "Обработен",
+      uploaded: "Качен",
+      ready: "Готов",
+      pending_upload: "Качва се",
       pending: "Чака",
       queued: "В опашка",
       running: "Изпълнява се",
@@ -399,7 +411,12 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     subtitle: "Dein ganzes digitales Leben in Deutschland. Unter einem Dach.",
     mapLabel: "Übersichtskarte der Steuerzentrale",
     pillars: { cases: "Fälle und Dokumente", deadlines: "Fristen und Hinweise", ai: "KI-Analysen und Aufgaben", review: "Prüfen und bestätigen", history: "Verlauf und Fortschritt" },
-    glass: { open: "Dashboard öffnen", close: "Dashboard schließen", navLabel: "Module der Steuerzentrale", more: "Weitere Module", panel: "Dashboard der Steuerzentrale", sections: { overview: "Übersicht", modules: "Module", history: "Verlauf", tools: "Werkzeuge" } },
+    chatPrompts: {
+      letters: "Ich habe einen Brief und möchte ihn verstehen. Was steht drin und was muss ich tun?",
+      deadlines: "Welche Fristen und Erinnerungen habe ich und was ist am dringendsten?",
+      cases: "Ich möchte einen neuen Vorgang starten. Wie gehe ich vor?",
+    },
+    glass: { themeLight: "Helles Design", themeDark: "Dunkles Design", open: "Dashboard öffnen", close: "Dashboard schließen", navLabel: "Module der Steuerzentrale", more: "Weitere Module", panel: "Dashboard der Steuerzentrale", sections: { overview: "Übersicht", modules: "Module", history: "Verlauf", tools: "Werkzeuge" } },
     statusLabels: {
       draft: "Entwurf",
       active: "Aktiv",
@@ -413,6 +430,9 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
       done: "Erledigt",
       needs_review: "Prüfung nötig",
       processed: "Verarbeitet",
+      uploaded: "Hochgeladen",
+      ready: "Bereit",
+      pending_upload: "Wird hochgeladen",
       pending: "Wartet",
       queued: "In Warteschlange",
       running: "Läuft",

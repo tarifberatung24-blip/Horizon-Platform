@@ -178,10 +178,28 @@ export function buildAttentionList(input: ControlTowerInput): AttentionItem[] {
   }
   for (const document of input.documents ?? []) {
     if (document.processingStatus !== "needs_review") continue
-    items.push({ kind: "document_review", id: document.id, title: document.filename, sortKey: document.createdAt, href: `/${input.locale}${document.href ?? "/documents"}` })
+    items.push({ kind: "document_review", id: document.id, title: document.filename, sortKey: document.createdAt, href: `/${input.locale}${document.href ?? "/dashboard?view=overview"}` })
   }
   const rank: Record<AttentionKind, number> = { approval: 0, deadline: 1, document_review: 2 }
   return items.sort((a, b) => rank[a.kind] - rank[b.kind] || (a.sortKey || "9999").localeCompare(b.sortKey || "9999") || a.id.localeCompare(b.id))
+}
+
+/**
+ * What the "needs your attention" box shows. Approvals appear in their own box right below it
+ * when that box is on screen, so they are left out here; a document that is already listed as
+ * a deadline (same title) is shown once, as the deadline.
+ */
+export function visibleAttention(attention: AttentionItem[], approvalsListed: boolean): AttentionItem[] {
+  const deadlineTitles = new Set(attention.filter((item) => item.kind === "deadline").map((item) => item.title.trim().toLowerCase()))
+  const seen = new Set<string>()
+  return attention.filter((item) => {
+    if (approvalsListed && item.kind === "approval") return false
+    if (item.kind === "document_review" && deadlineTitles.has(item.title.trim().toLowerCase())) return false
+    const key = `${item.kind}:${item.id}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 /** Assembles the tower from the caller's loaded pieces. Pure and total. */

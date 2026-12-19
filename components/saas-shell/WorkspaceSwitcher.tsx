@@ -39,7 +39,7 @@ export function WorkspaceSwitcher({ agencyActive }: { agencyActive: boolean }) {
   if (!target) return null
 
   return (
-    <div className="mt-2 grid grid-cols-2 gap-1 rounded-full border border-[color:var(--glass-border)] bg-white/40 p-1 backdrop-blur-[20px]">
+    <div className="mt-2 grid grid-cols-2 gap-1 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] p-1 backdrop-blur-[20px]">
       <Link href={localizedPath("/dashboard", locale)} className={tab(!agencyActive)}>{t.agency.tabs.personal}</Link>
       <Link href={localizedPath(target, locale)} className={tab(agencyActive)}>{t.agency.tabs.agency}</Link>
     </div>
