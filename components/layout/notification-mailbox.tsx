@@ -30,7 +30,9 @@ export type NotificationMailboxProps = {
    * "menu" is the labelled sidebar row; "icon" is the round header bell of the
    * light workspace shell. Both open the same inbox.
    */
-  variant?: "menu" | "icon"
+  variant?: "menu" | "icon" | "inline"
+  /** Classes of the "inline" trigger button (Control Tower card). */
+  triggerClassName?: string
 }
 
 const icons: Record<NotificationKind, typeof Bell> = {
@@ -51,7 +53,7 @@ type InboxResponse = {
 }
 
 /** Compact workspace mailbox. Messages stay collapsed until the user asks to read one. */
-export function NotificationMailbox({ label, variant = "menu" }: NotificationMailboxProps = {}) {
+export function NotificationMailbox({ label, variant = "menu", triggerClassName }: NotificationMailboxProps = {}) {
   const { locale } = useLanguage()
   const copy = inboxCopy[locale]
   const de = locale === "de"
@@ -114,7 +116,22 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
 
   return (
     <>
-      {variant === "icon" ? (
+      {variant === "inline" ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className={triggerClassName}
+          data-testid="notification-mailbox-trigger"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Bell className="size-4" aria-hidden="true" />
+            {buttonLabel}
+          </span>
+          {unread > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span> : null}
+        </button>
+      ) : variant === "icon" ? (
         <button
           type="button"
           aria-label={buttonLabel}

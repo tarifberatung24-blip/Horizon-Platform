@@ -2737,3 +2737,8 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
   .fc-frame, .fc-frame *, .fc-flip, .fc-flip * { transition: none !important; animation: none !important; }
 }
 @media (max-width: 480px) { .fc-frame__label { font-size: 0.875rem; letter-spacing: 0; overflow-wrap: anywhere; } }
+
+/* Stage pages (chat, Control Tower) carry their own theme toggle: the shell's one hides there so each page shows exactly one. */
+.horizon-light:has(.stage) .shell-theme-toggle {
+  display: none;
+}

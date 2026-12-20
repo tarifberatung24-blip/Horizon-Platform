@@ -66,7 +66,7 @@ export function DashboardMore({
                       className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
                     >
                       {t.navItems[item.labelKey]}
-                      <ChevronRight className="size-4 text-slate-400" aria-hidden="true" />
+                      <ChevronRight className="size-4 text-slate-500" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}
@@ -77,7 +77,7 @@ export function DashboardMore({
 
         {yourValue ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
 
-        <p className="px-1 text-xs text-slate-400">{t.dashboardMore.disclaimer}</p>
+        <p className="px-1 text-xs text-[color:var(--text-muted)]">{t.dashboardMore.disclaimer}</p>
       </div>
     </div>
   )

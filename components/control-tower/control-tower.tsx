@@ -28,6 +28,7 @@ import { visibleAttention, type AttentionItem, type ControlTowerViewModel } from
 import { formatDateOnly } from "@/lib/control-tower/format"
 import { buildModules, type ModuleId, type TowerModule } from "@/lib/control-tower/modules"
 import { GERMANY_BENCHMARKS, formatEurRange } from "@/lib/roi/germany-benchmarks"
+import { NotificationMailbox } from "@/components/layout/notification-mailbox"
 import { renderNotification } from "@/lib/notifications/copy"
 import type { NotificationKind } from "@/lib/notifications/rules"
 import { berlinDateOnly } from "@/lib/welcome-desk/deadline-rules"
@@ -371,14 +372,15 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
                 ))}
               </ul>
             )}
-            {unread[0] ? (
-              <div className="mt-auto pt-4">
+            <div className="mt-auto flex flex-col gap-2 pt-4">
+              {unread[0] ? (
                 <Link href={unread[0].rendered.href} className={`${styles.btn} w-full justify-between`}>
                   {copy.notificationsAction}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
-              </div>
-            ) : null}
+              ) : null}
+              <NotificationMailbox variant="inline" label={copy.notificationsOpenAll} triggerClassName={`${styles.btnGhost} w-full justify-between`} />
+            </div>
           </article>
         </div>
       </section>

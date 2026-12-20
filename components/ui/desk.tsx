@@ -82,12 +82,19 @@ export function DeskActionCard({
         className,
       )}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-slate-900 group-hover:text-white">
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-lg transition-colors",
+          surface === "glass"
+            ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
+            : "bg-slate-100 text-slate-600 group-hover:bg-slate-900 group-hover:text-white",
+        )}
+      >
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{label}</span>
-        {hint ? <span className="mt-0.5 block text-xs text-slate-500">{hint}</span> : null}
+        <span className={cn("block text-sm font-semibold", surface === "glass" ? "text-[color:var(--text)]" : "text-slate-900")}>{label}</span>
+        {hint ? <span className={cn("mt-0.5 block text-xs", surface === "glass" ? "text-[color:var(--text-muted)]" : "text-slate-500")}>{hint}</span> : null}
       </span>
     </Link>
   )
@@ -129,20 +136,24 @@ export function DeskSectionHeader({
   title,
   count,
   action,
+  surface = "desk",
   className,
 }: {
   title: string
   count?: number
   action?: React.ReactNode
+  /** "glass" reads the workspace tokens, so the header stays readable in the dark theme. */
+  surface?: "desk" | "glass"
   /** Border override for a non-white surface (the light theme's glass cards). */
   className?: string
 }) {
+  const glass = surface === "glass"
   return (
-    <div className={cn("flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3", className)}>
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+    <div className={cn("flex items-center justify-between gap-3 border-b px-4 py-3", glass ? "border-[color:var(--glass-border)]" : "border-slate-100", className)}>
+      <h2 className={cn("flex items-center gap-2 text-sm font-semibold", glass ? "text-[color:var(--text)]" : "text-slate-900")}>
         {title}
         {typeof count === "number" ? (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] font-semibold tabular-nums text-slate-600">
+          <span className={cn("flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums", glass ? "bg-[var(--chip)] text-[color:var(--text-muted)]" : "bg-slate-100 text-slate-600")}>
             {count}
           </span>
         ) : null}
@@ -153,7 +164,7 @@ export function DeskSectionHeader({
 }
 
 export function DeskEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 py-6 text-center text-sm text-slate-400">{children}</p>
+  return <p className="px-4 py-6 text-center text-sm text-slate-500">{children}</p>
 }
 
 /* ── Light theme system ─────────────────────────────────────────────────────
