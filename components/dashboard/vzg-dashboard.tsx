@@ -140,7 +140,7 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
         <AccentCard className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-semibold tracking-[0.16em] text-white/70 uppercase">
+              <p className="text-xs font-semibold tracking-[0.16em] text-white uppercase">
                 {t.dashboard.nextAction.eyebrow}
               </p>
               {reviewCount > 0 ? (
@@ -150,7 +150,7 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
               ) : null}
             </div>
             <h2 className="mt-1 text-lg font-semibold sm:text-xl">{nextAction.title}</h2>
-            <p className="mt-1 text-sm text-white/80">{nextAction.body}</p>
+            <p className="mt-1 text-sm text-white">{nextAction.body}</p>
           </div>
           <PillButton variant="light" href={nextAction.href} icon={ArrowRight} className="shrink-0">
             {nextAction.cta}
@@ -174,14 +174,14 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
               <DeskSectionHeader
                 title={t.dashboard.letters}
                 count={documents.length}
-                className="border-white/40"
+                surface="glass"
               />
-              <ul className="divide-y divide-white/40">
+              <ul className="divide-y divide-[color:var(--glass-border)]">
                 {documents.slice(0, 3).map((document) => (
                   <li key={document.id}>
                     <Link
                       href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${document.id}`}
-                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/40"
+                      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--chip-hover)]"
                     >
                       <FileText className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-[color:var(--text)]">
@@ -201,7 +201,7 @@ export function VzgDashboard({ firstName, profile, contracts, allCases, claimReq
         <GlassCard hover={false} className="p-0">
           <Link
             href={`${localizedPath("/dashboard", locale)}?view=mehr`}
-            className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-[color:var(--text)] transition-colors hover:bg-white/40 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
+            className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-[color:var(--text)] transition-colors hover:bg-[var(--chip-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
           >
             <span className="flex items-center gap-2">
               <Settings2 className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />

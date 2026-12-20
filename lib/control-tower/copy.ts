@@ -90,6 +90,7 @@ export type ControlTowerCopy = {
   businessSetupText: string
   businessSetupAction: string
   notificationsAction: string
+  notificationsOpenAll: string
   historyShowAll: string
   historyCompactEmpty: string
   moreToolsHeading: string
@@ -240,6 +241,7 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     businessSetupText: "Още нямаш бизнес профил. Създай го за 2 минути, за да управляваш бизнес делата си тук.",
     businessSetupAction: "Създай бизнес профил",
     notificationsAction: "Отвори известието",
+    notificationsOpenAll: "Всички известия",
     historyShowAll: "Покажи цялата история",
     historyCompactEmpty: "Тук ще виждаш какво е направено, щом започнеш.",
     moreToolsHeading: "Още инструменти",
@@ -404,6 +406,7 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     businessSetupText: "Du hast noch kein Business-Profil. Lege es in 2 Minuten an, um deine geschäftlichen Vorgänge hier zu steuern.",
     businessSetupAction: "Business-Profil anlegen",
     notificationsAction: "Benachrichtigung öffnen",
+    notificationsOpenAll: "Alle Benachrichtigungen",
     historyShowAll: "Ganzen Verlauf anzeigen",
     historyCompactEmpty: "Hier siehst du, was erledigt wurde, sobald du loslegst.",
     moreToolsHeading: "Weitere Werkzeuge",
