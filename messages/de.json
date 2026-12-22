@@ -1324,7 +1324,7 @@
     "another": "Neuer Brief",
     "savedHorizon": "In Horizon gespeichert.",
     "saveFailed": "Nicht in Horizon gespeichert.",
-    "connectGmail": "Gmail verbinden",
+    "connectGmail": "E-Mail verbinden",
     "errors": {
       "generic": "Das hat nicht geklappt. Bitte erneut versuchen.",
       "AUTHENTICATION_REQUIRED": "Bitte erneut anmelden und noch einmal versuchen.",

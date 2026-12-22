@@ -1324,7 +1324,7 @@
     "another": "Ново писмо",
     "savedHorizon": "Запазено в Horizon.",
     "saveFailed": "Не се запази в Horizon.",
-    "connectGmail": "Свържи Gmail",
+    "connectGmail": "Свържи имейл",
     "errors": {
       "generic": "Не стана. Опитай пак.",
       "AUTHENTICATION_REQUIRED": "Влез отново и опитай пак.",

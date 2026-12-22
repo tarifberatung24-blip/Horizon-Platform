@@ -7,10 +7,10 @@ import { sendGmail } from "./google-oauth"
 afterEach(() => vi.unstubAllGlobals())
 
 function capture() {
-  const fetchMock = vi.fn(async (_url: string, init: { body: string }) => ({ ok: true, json: async () => ({ id: "gm-1" }) }))
+  const fetchMock = vi.fn(async (..._args: unknown[]) => ({ ok: true, json: async () => ({ id: "gm-1" }) }))
   vi.stubGlobal("fetch", fetchMock)
   return () => {
-    const { raw } = JSON.parse(fetchMock.mock.calls[0][1].body) as { raw: string }
+    const { raw } = JSON.parse((fetchMock.mock.calls[0][1] as { body: string }).body) as { raw: string }
     return Buffer.from(raw, "base64url").toString("utf8")
   }
 }

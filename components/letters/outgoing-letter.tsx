@@ -5,7 +5,8 @@ import { Camera, Check, FileText, Languages, Send, Upload, X } from "lucide-reac
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { GlassCard, PillButton, pillClassName } from "@/components/ui/desk"
+import { GlassCard, PillButton } from "@/components/ui/desk"
+import { GoogleConnectButton } from "@/components/brand/google-connect-button"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
 import { cameraSupport } from "@/lib/scanner/camera"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
@@ -27,7 +28,7 @@ type Phase = "edit" | "translating" | "review" | "sending" | "sent"
  * from the user's own Gmail. Reuses the live scanner, the letter generator
  * (`/api/generate-letter`), the Horizon document upload and the per-user Gmail.
  */
-export function OutgoingLetter() {
+export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnected: boolean; gmailAvailable: boolean }) {
   const { locale, t } = useLanguage()
   const copy = t.outgoingLetter
   const scanCopy = { ...scannerCopy[locale], cameraTitle: copy.scan }
@@ -46,6 +47,8 @@ export function OutgoingLetter() {
   const [saveDevice, setSaveDevice] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [needsGmail, setNeedsGmail] = useState(false)
+  const showConnect = gmailAvailable && (!gmailConnected || needsGmail)
+  const connectHref = `/api/integrations/google/connect?returnTo=${encodeURIComponent(localizedPath("/email-generator", locale))}`
   const [notes, setNotes] = useState<string[]>([])
 
   const errorText = (code?: string) => (code && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : copy.errors.generic)
@@ -164,6 +167,7 @@ export function OutgoingLetter() {
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <GlassCard hover={false} className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">{copy.title}</h1>
+        {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} /> : null}
 
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[color:var(--text)]">{copy.documentTitle}</p>
@@ -330,11 +334,7 @@ export function OutgoingLetter() {
           </div>
 
           {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-          {needsGmail ? (
-            <a href={localizedPath("/konto/integrationen/email", locale)} className={pillClassName("glass", "w-full sm:w-auto")}>
-              {copy.connectGmail}
-            </a>
-          ) : null}
+          {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} /> : null}
           <div className="sticky bottom-3 z-10 pt-1">
             <PillButton variant="accent" icon={Send} disabled={!canSend} onClick={() => void send()} className="min-h-14 w-full text-base">
               {phase === "sending" ? copy.sending : copy.send}
