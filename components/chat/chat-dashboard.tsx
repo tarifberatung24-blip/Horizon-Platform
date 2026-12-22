@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, SendHorizontal, Settings2, X } from "lucide-react"
+import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, ScanLine, SendHorizontal, Settings2, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -567,6 +567,22 @@ export function ChatDashboard({
         <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-4 py-3 text-sm text-[color:var(--text)]")}>
           {claimStatus}
         </p>
+      ) : null}
+
+      {state.items.length === 0 ? (
+        <Link
+          href={localizedPath("/email-generator", locale)}
+          className={cn(glassSurface, styles.panel, "flex min-h-24 items-center gap-4 rounded-[var(--radius)] p-4 text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        >
+          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-white" aria-hidden="true">
+            <ScanLine className="size-7" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{copy.scannerHero.label}</span>
+            <span className="block text-base font-medium leading-snug text-balance">{copy.scannerHero.headline}</span>
+          </span>
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
+        </Link>
       ) : null}
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">

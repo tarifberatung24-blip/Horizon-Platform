@@ -83,6 +83,8 @@ const featureIcons: Record<HomeFeatureId, LucideIcon> = {
 /** The user's own Gmail connection (send-only OAuth). */
 const EMAIL_CONNECT_PATH = "/konto/integrationen/email"
 const CONTROL_TOWER_PATH = "/control-tower"
+/** The leading feature: scan or attach, write in Bulgarian, German version, send from the own Gmail. */
+const SEND_LETTER_PATH = "/email-generator"
 const CASE_START_PATH = "/guide"
 
 const platformIcons: Record<PlatformNodeId, LucideIcon> = {
@@ -139,7 +141,25 @@ export function HomeDoors() {
           <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-muted-foreground"><BrandText text={copy.featuresIntro} /></p>
         </header>
 
-        <ul className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+        <section aria-labelledby="home-flagship-title" className="glass-card mt-10 flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="quick-action-orb size-14 shrink-0" aria-hidden="true">
+              <ScanLine className="size-7" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold tracking-tight text-foreground"><BrandText text={copy.flagship.label} /></p>
+              <h3 id="home-flagship-title" className="mt-1 text-balance text-xl font-medium leading-snug tracking-[-0.01em] text-foreground sm:text-2xl">
+                {copy.flagship.headline}
+              </h3>
+            </div>
+          </div>
+          <Link href={localizedPath(SEND_LETTER_PATH, locale)} className="btn-brand w-full shrink-0 justify-center sm:w-auto">
+            {copy.flagship.cta}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </section>
+
+        <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {copy.features.map((feature) => {
             const Icon = featureIcons[feature.id]
             const headingId = `home-feature-${feature.id}`
