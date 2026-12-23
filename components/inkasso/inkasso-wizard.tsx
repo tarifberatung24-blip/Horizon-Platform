@@ -510,7 +510,7 @@ export function InkassoWizard() {
               <KeyFact label={c.creditor} value={facts.parties.creditor} />
               <KeyFact label={c.caseNo} value={facts.parties.case_no} />
               <KeyFact label={c.total} value={money(facts.claim.total)} />
-              <KeyFact label={c.serviceDate} value={facts.dates.service_date ?? ""} />
+              <KeyFact label={c.serviceDate} value={(facts.dates.service_date ?? "").split("-").reverse().join(".")} />
             </dl>
             <button type="button" onClick={() => setStep(1)} disabled={busy}
               className="mt-3 min-h-11 rounded-lg border border-border px-4 text-xs font-semibold disabled:opacity-50">
