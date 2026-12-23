@@ -490,6 +490,18 @@ export function InkassoWizard() {
 
       {(step === 3 || step === 4) && (
         <section className="mt-8 flex flex-col gap-6">
+          <div className="paper p-4">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <KeyFact label={c.creditor} value={facts.parties.creditor} />
+              <KeyFact label={c.caseNo} value={facts.parties.case_no} />
+              <KeyFact label={c.total} value={money(facts.claim.total)} />
+              <KeyFact label={c.serviceDate} value={facts.dates.service_date ?? ""} />
+            </dl>
+            <button type="button" onClick={() => setStep(1)} disabled={busy}
+              className="mt-3 min-h-11 rounded-lg border border-border px-4 text-xs font-semibold disabled:opacity-50">
+              {locale === "de" ? "Angaben korrigieren" : "Поправи данните"}
+            </button>
+          </div>
           {drafts.map((d) => (
             <article key={d.action} className="paper p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -523,6 +535,15 @@ export function InkassoWizard() {
           )}
         </section>
       )}
+    </div>
+  )
+}
+
+function KeyFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value || "–"}</dd>
     </div>
   )
 }
