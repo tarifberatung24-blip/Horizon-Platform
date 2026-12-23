@@ -9,7 +9,9 @@ import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from ".
  * The provider that explains a letter. The letter text is personal data, so the
  * provider is chosen by configuration and never switched silently at run time:
  *
- * - `MISTRAL_API_KEY` set: Mistral through its EU endpoint (`api.eu.mistral.ai`).
+ * - `OVH_AI_ENDPOINTS_ACCESS_TOKEN` set: OVHcloud AI Endpoints (EU), model `Qwen3.8-27B`.
+ *   Same rule: no re-send to another provider on failure.
+ * - otherwise `MISTRAL_API_KEY` set: Mistral through its EU endpoint (`api.eu.mistral.ai`).
  *   If Mistral fails, the caller shows the fallback; the text is NOT re-sent to
  *   another provider.
  * - otherwise `GROQ_API_KEY` set: Groq, the previous provider (kept for
@@ -22,20 +24,31 @@ import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from ".
 export const MISTRAL_ENDPOINT = "https://api.eu.mistral.ai/v1/chat/completions"
 export const MISTRAL_MODEL = "mistral-small-latest"
 export const GROQ_MODEL = "openai/gpt-oss-20b"
-const MISTRAL_TIMEOUT_MS = 45_000
+/** OVHcloud AI Endpoints (EU, OpenAI-compatible). Qwen3.8 thinks first, so it needs room and time. */
+export const OVH_ENDPOINT = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
+export const OVH_MODEL = "Qwen3.8-27B"
 
-export type LetterExplainerProvider = "mistral" | "groq"
+export type LetterExplainerProvider = "ovh" | "mistral" | "groq"
 type ProviderEnv = Readonly<Record<string, string | undefined>>
 
 export function letterExplainerProvider(env: ProviderEnv = process.env): LetterExplainerProvider | null {
+  if (env.OVH_AI_ENDPOINTS_ACCESS_TOKEN?.trim()) return "ovh"
   if (env.MISTRAL_API_KEY?.trim()) return "mistral"
   if (env.GROQ_API_KEY?.trim()) return "groq"
   return null
 }
 
+/** One OpenAI-compatible chat endpoint; the key is read from the environment at call time. */
+type ChatConfig = { endpoint: string; keyEnv: string; model: string; timeoutMs: number; explainMaxTokens: number; draftMaxTokens: number }
+const CHAT_PROVIDERS: Record<"ovh" | "mistral", ChatConfig> = {
+  ovh: { endpoint: OVH_ENDPOINT, keyEnv: "OVH_AI_ENDPOINTS_ACCESS_TOKEN", model: OVH_MODEL, timeoutMs: 120_000, explainMaxTokens: 8000, draftMaxTokens: 4000 },
+  mistral: { endpoint: MISTRAL_ENDPOINT, keyEnv: "MISTRAL_API_KEY", model: MISTRAL_MODEL, timeoutMs: 45_000, explainMaxTokens: 2600, draftMaxTokens: 1600 },
+}
+
 /** Stored with every explanation, e.g. `mistral:mistral-small-latest`. */
 export function letterExplainerProviderLabel(env: ProviderEnv = process.env): string {
   const provider = letterExplainerProvider(env)
+  if (provider === "ovh") return `ovh:${OVH_MODEL}`
   if (provider === "mistral") return `mistral:${MISTRAL_MODEL}`
   if (provider === "groq") return `groq:${GROQ_MODEL}`
   return "none"
@@ -74,21 +87,21 @@ function mistralJsonInstruction() {
   ].join("\n")
 }
 
-async function explainWithMistral(text: string, system: string): Promise<unknown> {
-  const response = await fetch(MISTRAL_ENDPOINT, {
+async function explainWithChat(cfg: ChatConfig, text: string, system: string): Promise<unknown> {
+  const response = await fetch(cfg.endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.MISTRAL_API_KEY}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env[cfg.keyEnv]}` },
     body: JSON.stringify({
-      model: MISTRAL_MODEL,
+      model: cfg.model,
       temperature: 0.1,
-      max_tokens: 2600,
+      max_tokens: cfg.explainMaxTokens,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: `${system}\n${mistralJsonInstruction()}` },
         { role: "user", content: `LETTER TEXT:\n${text.slice(0, 20000)}` },
       ],
     }),
-    signal: AbortSignal.timeout(MISTRAL_TIMEOUT_MS),
+    signal: AbortSignal.timeout(cfg.timeoutMs),
     cache: "no-store",
   })
   // Never include the response body or the letter in an error: ids and codes only.
@@ -134,21 +147,21 @@ export function replyDraftPrompt(locale: LetterLocale): string {
   ].join("\n")
 }
 
-async function draftWithMistral(text: string, locale: LetterLocale): Promise<unknown> {
-  const response = await fetch(MISTRAL_ENDPOINT, {
+async function draftWithChat(cfg: ChatConfig, text: string, locale: LetterLocale): Promise<unknown> {
+  const response = await fetch(cfg.endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.MISTRAL_API_KEY}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env[cfg.keyEnv]}` },
     body: JSON.stringify({
-      model: MISTRAL_MODEL,
+      model: cfg.model,
       temperature: 0.2,
-      max_tokens: 1600,
+      max_tokens: cfg.draftMaxTokens,
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: replyDraftPrompt(locale) },
         { role: "user", content: `LETTER TEXT:\n${text.slice(0, 20000)}` },
       ],
     }),
-    signal: AbortSignal.timeout(MISTRAL_TIMEOUT_MS),
+    signal: AbortSignal.timeout(cfg.timeoutMs),
     cache: "no-store",
   })
   if (!response.ok) throw new Error(`AI_FAILED_${response.status}`)
@@ -178,7 +191,7 @@ export async function draftReplyWithAi(text: string, locale: LetterLocale): Prom
   const provider = letterExplainerProvider()
   if (!provider) return null
   try {
-    const raw = provider === "mistral" ? await draftWithMistral(text, locale) : await draftWithGroq(text, locale)
+    const raw = provider === "groq" ? await draftWithGroq(text, locale) : await draftWithChat(CHAT_PROVIDERS[provider], text, locale)
     // A draft without its meaning is still a usable draft.
     const parsed = replyDraftSchema.safeParse(raw && typeof raw === "object" ? { replyMeaning: "", ...raw } : raw)
     const draft = parsed.success ? parsed.data.replyDraftDe.trim() : ""
@@ -193,7 +206,7 @@ export async function explainLetterWithAi(text: string, locale: LetterLocale, to
   if (!provider) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
   const system = letterExplainerPrompt(locale, today.toISOString().slice(0, 10))
   // The small Groq model now and then returns broken JSON; one more try nearly always works.
-  const answer = provider === "mistral" ? await explainWithMistral(text, system) : await explainWithGroq(text, system).catch(() => explainWithGroq(text, system))
+  const answer = provider === "groq" ? await explainWithGroq(text, system).catch(() => explainWithGroq(text, system)) : await explainWithChat(CHAT_PROVIDERS[provider], text, system)
   // The model often sets replyNeeded=false and leaves the draft empty. The draft is part of
   // the answer, so a second small call writes it when the first one did not.
   if (answer && typeof answer === "object" && !Array.isArray(answer)) {
