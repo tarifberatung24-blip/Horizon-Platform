@@ -752,14 +752,14 @@
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
             "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Die Anwendung übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
-            "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
+            "Fly.io hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Fly.io verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
         {
           "title": "10. Empfänger und Auftragsverarbeiter",
           "paragraphs": [
-            "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Render und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
-            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Render hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Render-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
+            "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Fly.io und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
+            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Fly.io-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
             "Fehlerüberwachung: Zur Erkennung technischer Fehler kann HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region einsetzen. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Der Dienst ist nur aktiv, wenn ein Sentry-Schlüssel konfiguriert ist. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
             "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider gemäß der tatsächlich aktiven Konfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
           ]
@@ -956,10 +956,10 @@
             "Supabase-DPA; bei erforderlichen Drittlandübermittlungen Standardvertragsklauseln (Module 2 bzw. 3) und ergänzende Maßnahmen nach dem konkreten Datenfluss. Region Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
           ],
           [
-            "Render – Render Services, Inc.",
-            "USA als Vertragspartei; Anwendungshosting in Frankfurt, Deutschland",
-            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Render kann im Rahmen seiner Plattform weitere Unterauftragnehmer einsetzen.",
-            "Render-DPA. Render nennt eine Zertifizierung nach dem EU-US Data Privacy Framework; Anwendbarkeit für den konkreten Empfänger und Datenfluss sowie ggf. Standardvertragsklauseln und ergänzende Maßnahmen vor Freigabe prüfen."
+            "Fly.io – Fly.io, Inc.",
+            "USA als Vertragspartei; Anwendungshosting in der Region Frankfurt (fra), Deutschland",
+            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Fly.io kann im Rahmen seiner Plattform weitere Unterauftragnehmer einsetzen.",
+            "Fly.io-DPA: Abschluss und Inhalt vor Freigabe prüfen; ob Fly.io am EU-US Data Privacy Framework teilnimmt, ist nicht bestätigt. Ggf. Standardvertragsklauseln und ergänzende Maßnahmen für den konkreten Datenfluss ergänzen."
           ],
           [
             "SMTP-Dienst – [BITTE AUSFÜLLEN: vollständiger Anbietername]",
@@ -974,6 +974,18 @@
             "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
           ],
           [
+            "KI-Dienst Briefe – OVHcloud AI Endpoints (OVH SAS); ersatzweise Mistral AI (Mistral AI SAS)",
+            "Frankreich; Verarbeitung in der EU (OVH AI Endpoints bzw. EU-Endpunkt von Mistral)",
+            "Nur wenn ein Brief ausdrücklich erklärt wird: Brieftext (ggf. per Texterkennung gelesen) zur Erzeugung der Erklärung und eines Antwortentwurfs. Modell Qwen3.8 bei OVH; Mistral nur als Ersatz, wenn OVH nicht antwortet und dort ein Zugang eingerichtet ist. Der Text geht je Anfrage an einen der beiden Anbieter.",
+            "OVH-Auftragsverarbeitungsvertrag (AVV) angenommen. Für Mistral: DPA und Zero Data Retention vor Aktivierung für echte Briefe bestätigen. Beide Anbieter mit Sitz in der EU; Angaben vor einer B2B-Freigabe anhand der Verträge prüfen."
+          ],
+          [
+            "Sentry – Functional Software, Inc.",
+            "USA als Vertragspartei; Datenverarbeitung in der EU-Region (de.sentry.io)",
+            "Technische Fehlerüberwachung: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und Dateien werden vor dem Versand entfernt; keine Sitzungsaufzeichnung. Nur aktiv, wenn ein Sentry-Schlüssel konfiguriert ist.",
+            "Sentry-DPA nach Angabe des Betreibers bestätigt; Vertragsunterlagen und Transfergrundlage (SCC bzw. Data Privacy Framework) vor B2B-Freigabe prüfen."
+          ],
+          [
             "Impact.com – optionale Partner-/Affiliate-Messung",
             "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
             "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
@@ -985,7 +997,7 @@
         {
           "title": "Hinweise zur Liste",
           "paragraphs": [
-            "Supabase und Render sind in der Anwendung bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der E-Mail-Anbieter wird bei Bedarf vom Betreiber eingerichtet. Der KI-Anbieter richtet sich nach der tatsächlich aktivierten Konfiguration.",
+            "Supabase und Fly.io sind in der Anwendung bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der E-Mail-Anbieter wird bei Bedarf vom Betreiber eingerichtet. Der KI-Anbieter richtet sich nach der tatsächlich aktivierten Konfiguration.",
             "PDF-Textauslesung und OCR über Tesseract werden in der Anwendung ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
             "Vor einer B2B-Freigabe müssen die vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge und Transfergarantien anhand der tatsächlich abgeschlossenen Anbietervereinbarungen bestätigt werden. Änderungen der Liste sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
           ]
