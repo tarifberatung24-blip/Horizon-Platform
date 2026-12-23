@@ -1404,7 +1404,8 @@
       "dateLabel": "Datum der Frist",
       "save": "Speichern",
       "cancel": "Abbrechen",
-      "saveFailed": "Speichern hat nicht geklappt. Versuch es noch einmal."
+      "saveFailed": "Speichern hat nicht geklappt. Versuch es noch einmal.",
+      "quote": "Im Brief steht: „{text}“"
     },
     "reply": {
       "heading": "Antwort auf Deutsch",

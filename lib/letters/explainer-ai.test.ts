@@ -7,6 +7,7 @@ vi.mock("@ai-sdk/groq", () => ({ groq: (model: string) => ({ model }) }))
 
 import {
   explainLetterWithAi,
+  letterExplainerPrompt,
   letterExplainerProvider,
   letterExplainerProviderLabel,
   MISTRAL_ENDPOINT,
@@ -126,5 +127,13 @@ describe("explainLetterWithAi", () => {
     const raw = await explainLetterWithAi("text", "de")
     expect(raw).toEqual(answer)
     expect(generateObject).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("letterExplainerPrompt", () => {
+  it("keeps the answer in the user's language and never in English", () => {
+    expect(letterExplainerPrompt("bg", "2026-12-23")).toContain("Write every field except replyDraftDe in Bulgarian")
+    expect(letterExplainerPrompt("de", "2026-12-23")).toContain("Write every field except replyDraftDe in simple German")
+    expect(letterExplainerPrompt("bg", "2026-12-23")).toContain("Never answer in English")
   })
 })

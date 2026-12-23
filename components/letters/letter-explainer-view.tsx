@@ -195,6 +195,10 @@ export function LetterExplainerView({
             ) : null}
           </div>
 
+          {deadline && !deadlineState.overrideDate && e.deadlineEvidence ? (
+            <p className="text-xs text-slate-500">{copy.deadline.quote.replace("{text}", e.deadlineEvidence)}</p>
+          ) : null}
+
           {editingDate ? (
             <form
               className="flex flex-col gap-2 sm:flex-row sm:items-end"
