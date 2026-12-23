@@ -61,16 +61,13 @@ const icons: Record<NavDestinationId, LucideIcon> = {
 const COLLAPSED_KEY = "horizon-sidebar-collapsed"
 
 /**
- * Floating maroon glass rail (a pill of icons that opens into a labelled panel).
- * The local token overrides make every control reused inside it (search trigger,
- * workspace switcher, language and privacy rows) readable on the dark glass in
- * both themes without touching their own markup.
+ * Floating glass rail (a pill of icons that opens into a labelled panel). The
+ * colours come from the theme tokens: white glass with black text in the light
+ * theme, the navy glass of the dark theme otherwise.
  */
 const sidebarSkin = cn(
-  "border border-white/20 text-white shadow-[var(--shadow)] backdrop-blur-[20px]",
-  "bg-[linear-gradient(165deg,color-mix(in_srgb,var(--accent)_88%,white)_0%,color-mix(in_srgb,var(--accent)_72%,black)_100%)]",
-  "[--text:white] [--text-muted:rgb(255_255_255/0.78)] [--glass-border:rgb(255_255_255/0.22)]",
-  "[--chip:rgb(255_255_255/0.12)] [--chip-hover:rgb(255_255_255/0.22)]",
+  "border border-[color:var(--glass-border)] bg-white/85 text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px]",
+  "dark:bg-[var(--glass)]",
 )
 
 export type LightAppShellProps = {
@@ -148,8 +145,8 @@ export function LightAppShell({
         "flex min-h-11 items-center rounded-full text-sm font-semibold transition-colors duration-200",
         iconOnly ? "size-11 justify-center" : "gap-3 px-3.5",
         active
-          ? "border border-white/30 bg-white/25 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.25)]"
-          : "border border-transparent text-white/90 hover:bg-white/15 focus-visible:bg-white/15",
+          ? "border border-transparent bg-[var(--accent)] text-white"
+          : "border border-transparent text-[color:var(--text)] hover:bg-[var(--chip-hover)] focus-visible:bg-[var(--chip-hover)]",
       )
 
     return (
@@ -161,18 +158,18 @@ export function LightAppShell({
               onClick={toggleCollapsed}
               aria-label={toggleLabel}
               aria-expanded={false}
-              className="grid size-8 place-items-center rounded-full border border-white/30 bg-white text-[color:var(--accent)] shadow-md transition-transform active:translate-y-px"
+              className="grid size-8 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white text-neutral-900 shadow-md transition-transform active:translate-y-px"
             >
               <ToggleIcon className="size-4" aria-hidden="true" />
             </button>
           ) : null}
           <Link
             href={localizedPath("/dashboard", locale)}
-            className="inline-flex items-center text-white"
+            className="inline-flex items-center text-[color:var(--text)]"
             aria-label={t.brand.name}
           >
             {iconOnly ? (
-              <span className="grid size-11 place-items-center rounded-full border border-white/30 bg-white/15 text-base font-bold">
+              <span className="grid size-11 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-base font-bold">
                 H
               </span>
             ) : (
@@ -185,7 +182,7 @@ export function LightAppShell({
               onClick={toggleCollapsed}
               aria-label={toggleLabel}
               aria-expanded
-              className="grid size-8 shrink-0 place-items-center rounded-full border border-white/30 bg-white text-[color:var(--accent)] shadow-md transition-transform active:translate-y-px"
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white text-neutral-900 shadow-md transition-transform active:translate-y-px"
             >
               <ToggleIcon className="size-4" aria-hidden="true" />
             </button>
@@ -214,7 +211,7 @@ export function LightAppShell({
           {navGroups.map((group, index) => (
             <div key={group.id} className={cn(iconOnly ? "flex flex-col items-center" : "mb-3")}>
               {iconOnly ? (
-                index > 0 ? <span aria-hidden="true" className="my-2 h-px w-7 bg-white/25" /> : null
+                index > 0 ? <span aria-hidden="true" className="my-2 h-px w-7 bg-[var(--glass-border)]" /> : null
               ) : (
                 <p className="px-3 pt-2 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-[color:var(--text-muted)] uppercase">
                   {t.navGroups[group.labelKey]}
@@ -247,7 +244,7 @@ export function LightAppShell({
           {iconOnly ? null : navExtra}
         </nav>
 
-        <div className={cn("w-full space-y-2 border-t border-white/20 pt-3", iconOnly && "flex flex-col items-center")}>
+        <div className={cn("w-full space-y-2 border-t border-[color:var(--glass-border)] pt-3", iconOnly && "flex flex-col items-center")}>
           {iconOnly ? null : sidebarFooter}
           <div className={cn("flex items-center", iconOnly ? "flex-col gap-2" : "gap-3 px-1")}>
             <Link
@@ -256,11 +253,11 @@ export function LightAppShell({
               title={iconOnly ? t.navItems.profile : undefined}
               className={cn("flex min-w-0 items-center gap-3", iconOnly ? "" : "flex-1")}
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-full border border-white/30 bg-white/20 text-xs font-bold text-white">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-xs font-bold text-white">
                 {initials || <UserRound className="size-5" aria-hidden="true" />}
               </span>
               {iconOnly ? null : (
-                <span className="truncate text-sm font-semibold text-white">{name ?? t.navItems.profile}</span>
+                <span className="truncate text-sm font-semibold text-[color:var(--text)]">{name ?? t.navItems.profile}</span>
               )}
             </Link>
             <form action="/auth/logout" method="post">
@@ -268,7 +265,7 @@ export function LightAppShell({
                 type="submit"
                 aria-label={t.nav.logout}
                 title={t.nav.logout}
-                className="grid size-10 place-items-center rounded-full text-white/85 transition-colors duration-200 hover:bg-white/15 hover:text-white"
+                className="grid size-10 place-items-center rounded-full text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
               >
                 <LogOut className="size-[18px]" aria-hidden="true" />
               </button>

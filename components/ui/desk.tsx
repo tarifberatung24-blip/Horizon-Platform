@@ -199,7 +199,7 @@ export function GlassCard({
   )
 }
 
-/** The solid maroon card, for the one message that must stand out. */
+/** The solid accent card, for the one message that must stand out. */
 export function AccentCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -282,7 +282,7 @@ const pillVariants: Record<"accent" | "glass" | "light", string> = {
   accent: "bg-[var(--accent)] text-white hover:brightness-90",
   glass:
     "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-[var(--chip-hover)]",
-  /** For use on the maroon AccentCard, where a glass pill loses its contrast. */
+  /** For use on the solid AccentCard, where a glass pill loses its contrast. */
   light: "bg-white text-[color:var(--accent)] shadow-[var(--shadow)] hover:bg-white/90",
 }
 

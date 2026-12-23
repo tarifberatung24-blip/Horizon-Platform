@@ -35,8 +35,10 @@ describe("light theme foundation", () => {
     ]) {
       expect(css).toContain(token)
     }
-    expect(css.toLowerCase()).toContain("#f2e3db")
-    expect(css.toLowerCase()).toContain("#6e2b2d")
+    // Light theme is black and white (owner, 2026-12-23): no blush or maroon.
+    expect(css.toLowerCase()).toContain("--accent: #111111")
+    expect(css.toLowerCase()).not.toContain("#f2e3db")
+    expect(css.toLowerCase()).not.toContain("#6e2b2d")
     expect(read(path.join("components", "ui", "desk.tsx"))).toContain("backdrop-blur-[20px]")
   })
 
