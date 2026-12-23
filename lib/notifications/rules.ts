@@ -81,6 +81,19 @@ export type Report = {
   upcomingDeadlines: number
 }
 
+/**
+ * The only kinds that are also e-mailed: a letter or contract deadline. Reports
+ * and nudges stay in the in-app mailbox (owner decision, 2026-12-23).
+ */
+export const EMAILED_KINDS: readonly NotificationKind[] = [
+  "deadline_30",
+  "deadline_7",
+  "letter_deadline_7",
+  "letter_deadline_2",
+  "letter_deadline_0",
+  "letter_deadline_missed",
+]
+
 export type NotificationDraft = {
   kind: NotificationKind
   dedupeKey: string
