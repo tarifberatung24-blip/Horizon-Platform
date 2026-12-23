@@ -1420,7 +1420,11 @@
       "invalidRecipient": "Bitte eine gültige E-Mail-Adresse des Empfängers eintragen.",
       "connectGmail": "Gmail verbinden",
       "mailto": "Mit E-Mail-Programm öffnen",
-      "noGmail": "Kein Gmail verbunden. Du kannst Gmail verbinden oder den Entwurf mit deinem E-Mail-Programm senden."
+      "noGmail": "Kein Gmail verbunden. Du kannst Gmail verbinden oder den Entwurf mit deinem E-Mail-Programm senden.",
+      "meaning": "Das steht in der vorgeschlagenen Antwort",
+      "textLabel": "Text auf Deutsch (änderbar)",
+      "fillIn": "Bitte noch ausfüllen",
+      "recipientMissing": "Im Brief steht keine E-Mail-Adresse. Bitte beim Absender nachsehen."
     },
     "senderTypes": {
       "authority": "Behörde",

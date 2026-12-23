@@ -100,6 +100,8 @@ describe("explainLetterWithAi", () => {
     expect(raw.replyDraftDe).toContain("ich reiche die Unterlagen nach")
     expect(raw.replyNeeded).toBe(true)
     expect(normalizeLetterExplanation(raw)?.replyDraftDe).toContain("Unterlagen")
+    // This model gave no meaning: the draft still counts.
+    expect(normalizeLetterExplanation(raw)?.replyMeaning).toBe("")
   })
 
   it("writes the draft with Mistral too, and a failing second call keeps the explanation", async () => {

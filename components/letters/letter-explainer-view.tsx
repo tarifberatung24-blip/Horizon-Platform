@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, BellRing, Check, Copy, HelpCircle, Loader2, TriangleAlert } from "lucide-react"
+import { ArrowLeft, BellRing, Check, HelpCircle, Loader2, TriangleAlert } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -55,7 +55,6 @@ export function LetterExplainerView({
   const copy = t.letterExplainer
   const [state, setState] = useState<State>(initial ? { kind: "ready", result: initial, suggestedRecipient: initialSuggestedRecipient } : { kind: "loading" })
   const [done, setDone] = useState<Record<number, boolean>>({})
-  const [copied, setCopied] = useState(false)
   const [deadlineState, setDeadlineState] = useState<LetterDeadlineState>(initialDeadline)
   const [editingDate, setEditingDate] = useState(false)
   const [dateInput, setDateInput] = useState("")
@@ -161,17 +160,6 @@ export function LetterExplainerView({
     : days < 0 ? copy.deadline.overdue.replace("{days}", String(-days))
       : days === 0 ? copy.deadline.today
         : copy.deadline.daysLeft.replace("{days}", String(days))
-
-  async function copyReply() {
-    if (!e.replyDraftDe) return
-    try {
-      await navigator.clipboard.writeText(e.replyDraftDe)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      setCopied(false)
-    }
-  }
 
   return (
     <div className={deskPage}>
@@ -293,17 +281,8 @@ export function LetterExplainerView({
 
         {e.replyDraftDe ? (
           <DeskCard>
-            <DeskSectionHeader
-              title={copy.reply.heading}
-              action={(
-                <button type="button" onClick={() => void copyReply()} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
-                  {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                  {copied ? copy.reply.copied : copy.reply.copy}
-                </button>
-              )}
-            />
-            <pre lang="de" className="max-h-80 overflow-auto whitespace-pre-wrap px-4 py-4 font-sans text-sm leading-6 text-slate-800">{e.replyDraftDe}</pre>
-            <div className="border-t border-slate-100 px-4 py-3">
+            <DeskSectionHeader title={copy.reply.heading} />
+            <div className="px-4 py-3">
               <ReplyDraftSend
                 documentId={documentId}
                 explanation={e}

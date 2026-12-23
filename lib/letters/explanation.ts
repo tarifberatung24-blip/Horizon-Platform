@@ -62,6 +62,8 @@ export const letterExplanationModelSchema = z.object({
   nextSteps: z.array(z.string()),
   replyNeeded: z.boolean(),
   replyDraftDe: z.string(),
+  /** What the German draft says, in the reader's language, so they know what they send. */
+  replyMeaning: z.string(),
   confidence: z.number(),
 }).strict()
 
@@ -82,6 +84,8 @@ export type LetterExplanation = {
   options: string[]
   nextSteps: string[]
   replyDraftDe: string | null
+  /** What the draft says, in the reader's language. Older stored rows have none. */
+  replyMeaning?: string
   confidence: number
 }
 
@@ -156,8 +160,8 @@ export function resolveUrgency(modelUrgency: Urgency, days: number | null): Urge
  * the fallback instead of half a result.
  */
 export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(), letterText = ""): LetterExplanation | null {
-  // Answers written before `legalBasis` and `options` existed still count.
-  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { legalBasis: "", options: [], ...raw } : raw
+  // Answers without `legalBasis`, `options` or `replyMeaning` still count.
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { legalBasis: "", options: [], replyMeaning: "", ...raw } : raw
   const parsed = letterExplanationModelSchema.safeParse(source)
   if (!parsed.success) return null
   const value = parsed.data
@@ -180,6 +184,7 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
     options: value.options.map((option) => clip(option, 280)).filter(Boolean).slice(0, 4),
     nextSteps,
     replyDraftDe: reply || null,
+    replyMeaning: reply ? clipMultiline(value.replyMeaning, 800) : "",
     confidence: Math.min(1, Math.max(0, Number.isFinite(value.confidence) ? value.confidence : 0)),
   }
 }
@@ -202,6 +207,7 @@ export function readStoredLetterExplanation(result: unknown): StoredLetterExplan
       ...e,
       deadline: parseIsoDate(e.deadline),
       legalBasis: typeof e.legalBasis === "string" ? repairLawBookNumerals(e.legalBasis) : "",
+      replyMeaning: typeof e.replyMeaning === "string" ? e.replyMeaning : "",
       options: Array.isArray(e.options) ? e.options.filter((option): option is string => typeof option === "string") : [],
     },
     ...(typeof row.readingConfidence === "number" && row.readingConfidence >= 0 && row.readingConfidence <= 1
