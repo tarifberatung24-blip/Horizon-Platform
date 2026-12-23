@@ -57,7 +57,7 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Няма нови известия.",
     install: "Добави на началния екран",
     installIos: "iPhone: Сподели → „Добави към началния екран“.",
-    profileTitle: "Има ли писмо, което не разбираш?",
+    profileTitle: "Има ли писмо, което не разбирате?",
     profileHint: "Качете снимка и получете обяснение на български. Това е Вашият личен профил: работодателят не вижда нищо от него.",
     profileCta: "Към моя профил",
   },
