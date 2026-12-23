@@ -974,6 +974,12 @@
             "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
           ],
           [
+            "KI-Dienst Briefe – OVHcloud AI Endpoints (OVH SAS); ersatzweise Mistral AI (Mistral AI SAS)",
+            "Frankreich; Verarbeitung in der EU (OVH AI Endpoints bzw. EU-Endpunkt von Mistral)",
+            "Nur wenn ein Brief ausdrücklich erklärt wird: Brieftext (ggf. per Texterkennung gelesen) zur Erzeugung der Erklärung und eines Antwortentwurfs. Modell Qwen3.8 bei OVH; Mistral nur als Ersatz, wenn OVH nicht antwortet und dort ein Zugang eingerichtet ist. Der Text geht je Anfrage an einen der beiden Anbieter.",
+            "OVH-Auftragsverarbeitungsvertrag (AVV) angenommen. Für Mistral: DPA und Zero Data Retention vor Aktivierung für echte Briefe bestätigen. Beide Anbieter mit Sitz in der EU; Angaben vor einer B2B-Freigabe anhand der Verträge prüfen."
+          ],
+          [
             "Impact.com – optionale Partner-/Affiliate-Messung",
             "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
             "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
