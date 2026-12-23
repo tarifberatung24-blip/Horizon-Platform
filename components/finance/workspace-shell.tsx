@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { PendingLetterClaim } from "@/components/letters/pending-letter-claim"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { openCookieSettings } from "@/lib/cookies/consent"
 import { isKintexWorkspacePath } from "@/lib/kintex-navigation"
@@ -55,6 +56,7 @@ export function WorkspaceShell({ children, showAdminLink = false, firstName = nu
   return (
     <TooltipProvider delay={0}>
       <div className="kintex-workspace">
+        <PendingLetterClaim />
         <SkipToContent />
         <LightAppShell
           firstName={firstName}
