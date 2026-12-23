@@ -62,3 +62,14 @@ describe("light theme foundation", () => {
     }
   })
 })
+
+describe("phone workspace palette", () => {
+  it("forces the dark palette on phones only in the dark theme", () => {
+    const css = fs.readFileSync(path.join(process.cwd(), "app", "globals.css"), "utf8")
+    const start = css.indexOf("/* Mobile HORIZON workspace")
+    const block = css.slice(start, css.indexOf(".mobile-workspace-sheet {\n    background", start))
+    expect(block).toContain(".dark .kintex-workspace {")
+    // Radius-only rules may stay unscoped; anything that sets the dark scheme must not.
+    expect(block).not.toMatch(/^ {2}\.kintex-workspace[^{]*\{\s*color-scheme: dark/m)
+  })
+})
