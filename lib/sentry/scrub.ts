@@ -1,4 +1,4 @@
-import type { ErrorEvent, EventHint } from "@sentry/nextjs"
+import type { ErrorEvent } from "@sentry/nextjs"
 
 /**
  * Privacy filter for everything that leaves for Sentry. HORIZON handles private
@@ -27,7 +27,7 @@ function stripQuery(url: string): string {
   return cut === -1 ? url : url.slice(0, cut)
 }
 
-export function scrubEvent<T extends ErrorEvent>(event: T, _hint?: EventHint): T {
+export function scrubEvent<T extends ErrorEvent>(event: T): T {
   delete event.user
   delete event.extra
   delete event.server_name
