@@ -36,7 +36,6 @@ export async function loadEmails(admin: AdminIdentity): Promise<EmailsResult> {
   const googleConfigured = Boolean(
     process.env.HORIZON_GOOGLE_CLIENT_ID &&
       process.env.HORIZON_GOOGLE_CLIENT_SECRET &&
-      process.env.HORIZON_GOOGLE_REDIRECT_URI &&
       process.env.HORIZON_EMAIL_TOKEN_ENCRYPTION_KEY,
   )
 
