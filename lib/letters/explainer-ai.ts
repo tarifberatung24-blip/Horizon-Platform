@@ -59,6 +59,7 @@ export function letterExplainerPrompt(locale: LetterLocale, todayIso: string) {
     "replyNeeded: true only if a written reply makes sense. replyDraftDe: a short polite reply letter in German the worker can copy and send themselves, with placeholders in square brackets for unknown data (name, address, reference number), never inventing facts. ALWAYS write replyDraftDe, even when no reply is strictly required (then a short polite acknowledgement or a request for more time or for clarification); never leave it empty. If it has a subject line, start it with \"Betreff:\".",
     `replyMeaning: what replyDraftDe says, in ${LANGUAGE[locale]}, 1-3 short sentences, so the worker knows exactly what they would send. Name every request, promise or admission the draft makes.`,
     "confidence: 0-1, how sure you are that the text was read correctly.",
+    `Write every field except replyDraftDe in ${LANGUAGE[locale]}. Never answer in English or in another language, even if the letter or these instructions are in English.`,
     "This is orientation, not legal or tax advice.",
   ].join("\n")
 }
