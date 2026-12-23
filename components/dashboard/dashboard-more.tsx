@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { ArrowLeft, ChevronRight } from "lucide-react"
 
 import { AttentionList } from "@/components/one/attention-list"
 import { YourValueCard } from "@/components/dashboard/your-value-card"
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { navGroups } from "@/lib/navigation/horizon-nav"
-import { DeskCard, DeskPageHeader, deskPage, deskRail } from "@/components/ui/desk"
+import { GlassCard, PillButton, deskRail } from "@/components/ui/desk"
 import type { YourValue } from "@/lib/value/your-value"
 import type { GrundversorgungMatch } from "@/lib/value/grundversorgung"
 
@@ -36,9 +36,17 @@ export function DashboardMore({
   const { locale, t } = useLanguage()
 
   return (
-    <div className={deskPage}>
+    <div className="min-h-full px-4 py-6 text-[color:var(--text)] sm:px-6 lg:px-8">
       <div className={cn(deskRail, "space-y-4")}>
-        <DeskPageHeader title={t.dashboardMore.title} description={t.dashboardMore.description} />
+        <header className="space-y-3">
+          <PillButton variant="glass" icon={ArrowLeft} href={localizedPath("/dashboard", locale)} className="w-fit">
+            {t.dashboardMore.backToChat}
+          </PillButton>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">{t.dashboardMore.title}</h1>
+            <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.dashboardMore.description}</p>
+          </div>
+        </header>
 
         <AttentionList
           reminders={reminders ?? []}
@@ -54,24 +62,24 @@ export function DashboardMore({
 
         <div className="grid gap-4 sm:grid-cols-2">
           {navGroups.map((group) => (
-            <DeskCard key={group.id}>
-              <p className="border-b border-slate-100 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
+            <GlassCard key={group.id} hover={false} className="p-0">
+              <p className="border-b border-[color:var(--glass-border)] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[color:var(--text-muted)]">
                 {t.navGroups[group.labelKey]}
               </p>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-[color:var(--glass-border)]">
                 {group.items.filter((item) => item.id !== "dashboard").map((item) => (
                   <li key={item.id}>
                     <Link
                       href={localizedPath(item.href, locale)}
-                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
+                      className="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium text-[color:var(--text)] transition-colors hover:bg-[var(--chip-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                     >
                       {t.navItems[item.labelKey]}
-                      <ChevronRight className="size-4 text-slate-500" aria-hidden="true" />
+                      <ChevronRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
                     </Link>
                   </li>
                 ))}
               </ul>
-            </DeskCard>
+            </GlassCard>
           ))}
         </div>
 

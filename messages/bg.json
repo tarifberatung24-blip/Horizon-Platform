@@ -196,6 +196,7 @@
   },
   "dashboardMore": {
     "title": "Още",
+    "backToChat": "Към чата",
     "description": "Всички области.",
     "disclaimer": "HORIZON подготвя информация и документи – не е правен или данъчен съвет."
   },
