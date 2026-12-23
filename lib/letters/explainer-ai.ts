@@ -64,7 +64,7 @@ export function letterExplainerPrompt(locale: LetterLocale, todayIso: string) {
     `Write senderName, subject, meaning, consequences and nextSteps in ${LANGUAGE[locale]}, in short plain sentences, no legal jargon.`,
     "meaning: what the letter says and wants, 2-5 sentences.",
     "senderType: the closest category of the sender.",
-    `deadline: the date by which the worker must act, as YYYY-MM-DD, only if the letter states it or it is certain (today is ${todayIso}); otherwise an empty string. Never invent a date. deadlineEvidence: the exact wording from the letter that supports it, or an empty string.`,
+    `deadline: the date by which the worker must act, as YYYY-MM-DD, only if the letter states it or it is certain (today is ${todayIso}); otherwise an empty string. Never invent a date. deadlineEvidence: the exact wording from the letter that supports it: only the one sentence or clause that contains the date, at most 150 characters, never a whole paragraph; or an empty string.`,
     "urgency: high if money, a benefit, the job, the home or a court is at stake soon; medium if a reply or payment is needed but not soon; low if it is information only.",
     "consequences: what can realistically happen if the worker ignores the letter. Say plainly if nothing happens.",
     "legalBasis: the law or paragraph (e.g. SGB II § 31, AO § 355) ONLY if the letter itself cites it, quoted as cited and always with the full book (SGB I, SGB II, SGB X, never a bare SGB; OCR may show the Roman numeral I as | or l, read it as I); otherwise an empty string. Never invent or guess a paragraph.",

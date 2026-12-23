@@ -17,6 +17,13 @@ describe("extractLetterText", () => {
     expect(await extractLetterText(bytes, "image/png", { ocr: ocr(LETTER) })).toMatchObject({ status: "extracted" })
   })
 
+  it("refuses a photo whose OCR confidence is mostly noise, so no garbage goes to the AI", async () => {
+    const noisy = { recognize: async () => ({ text: LETTER, confidence: 0.29 }) }
+    expect(await extractLetterText(bytes, "image/jpeg", { ocr: noisy })).toEqual({ status: "no_text" })
+    const fair = { recognize: async () => ({ text: LETTER, confidence: 0.45 }) }
+    expect(await extractLetterText(bytes, "image/jpeg", { ocr: fair })).toMatchObject({ status: "extracted", ocrConfidence: 0.45 })
+  })
+
   it("reports no text for a photo OCR cannot read", async () => {
     expect(await extractLetterText(bytes, "image/jpeg", { ocr: ocr("~ ~") })).toEqual({ status: "no_text" })
   })

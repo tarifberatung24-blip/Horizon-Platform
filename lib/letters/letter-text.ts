@@ -47,6 +47,14 @@ const SCAN_TEXT_THRESHOLD = 200
 /** Below this OCR confidence the explanation is shown as "check the details". */
 export const LOW_OCR_CONFIDENCE = 0.6
 
+/**
+ * Below this a photo is not read at all: the reading is mostly noise (a test with
+ * blurred, dark phone photos gave 0.29, readable ones 0.89-0.94). The reader is asked
+ * for a new photo instead of getting an explanation of garbage, and the garbage text
+ * is not sent to the AI provider.
+ */
+export const MIN_OCR_CONFIDENCE = 0.4
+
 type Deps = {
   ocr?: OcrProvider
   readPdfPages?: typeof extractPdfPages
@@ -59,7 +67,7 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   if (mimeType === "image/jpeg" || mimeType === "image/png") {
     const result = await (deps.ocr ?? new TesseractOcrProvider()).recognize(bytes)
     const text = clean(result.text)
-    return text.length >= MIN_LETTER_CHARS
+    return text.length >= MIN_LETTER_CHARS && result.confidence >= MIN_OCR_CONFIDENCE
       ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true }
       : { status: "no_text" }
   }
