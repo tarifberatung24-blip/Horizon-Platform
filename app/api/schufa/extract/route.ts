@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { extractDocumentText } from "@/lib/documents/extraction"
+import { extractLetterText, LOW_OCR_CONFIDENCE } from "@/lib/letters/letter-text"
 
 export const runtime = "nodejs"
 export const maxDuration = 60
 
 const MAX_BYTES = 10 * 1024 * 1024
-const ALLOWED_TYPES = new Set(["application/pdf"])
+const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"])
 
 /**
  * Reads the text out of an uploaded SCHUFA data copy.
@@ -17,6 +17,10 @@ const ALLOWED_TYPES = new Set(["application/pdf"])
  * carries no text layer returns `ocr_required`, and the page asks the user to
  * paste the text instead — the alternative, guessing at an image, would produce a
  * plan about a document nobody read.
+ *
+ * Photos and scanned pages are read with the same local OCR the letter explainer
+ * uses (it runs on our server, nothing goes to an external service), so a phone
+ * photo of the printout works like a PDF.
  */
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -45,8 +49,11 @@ export async function POST(request: Request) {
   if (!ALLOWED_TYPES.has(file.type)) return NextResponse.json({ code: "FILE_TYPE_UNSUPPORTED" }, { status: 415 })
 
   try {
-    const result = await extractDocumentText(file, file.type)
-    return NextResponse.json(result)
+    const result = await extractLetterText(new Uint8Array(await file.arrayBuffer()), file.type)
+    if (result.status === "extracted") {
+      return NextResponse.json({ status: "extracted", text: result.text, lowConfidence: result.ocrConfidence < LOW_OCR_CONFIDENCE })
+    }
+    return NextResponse.json({ status: "ocr_required" })
   } catch {
     return NextResponse.json({ code: "EXTRACTION_FAILED" }, { status: 502 })
   }
