@@ -188,6 +188,8 @@
     "navigation": "Основна навигация",
     "search": "Търсене",
     "notifications": "Известия",
+    "expandNavigation": "Разгъни страничната лента",
+    "collapseNavigation": "Свий страничната лента",
     "openNavigation": "Отвори навигацията",
     "adminConsole": "Админ конзола",
     "skipToContent": "Към съдържанието"

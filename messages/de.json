@@ -188,6 +188,8 @@
     "navigation": "Hauptnavigation",
     "search": "Suchen",
     "notifications": "Benachrichtigungen",
+    "expandNavigation": "Seitenleiste ausklappen",
+    "collapseNavigation": "Seitenleiste einklappen",
     "openNavigation": "Navigation öffnen",
     "adminConsole": "Admin-Konsole",
     "skipToContent": "Zum Inhalt"
