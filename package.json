@@ -46,6 +46,7 @@
     "@napi-rs/canvas": "^1.0.9",
     "@pdf-lib/fontkit": "^1.1.1",
     "@puckeditor/core": "0.23.0",
+    "@sentry/nextjs": "^11.29.0",
     "@supabase/ssr": "^0.12.5",
     "@supabase/supabase-js": "^2.112.4",
     "ai": "^7.0.92",

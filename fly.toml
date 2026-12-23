@@ -29,6 +29,8 @@ primary_region = "fra"
 # Remove this line (or set "off") before real users' data is processed.
 [env]
   HORIZON_BUILD_MODE = "on"
+  # Sentry DSN: a public ingest key by design (not a secret). Server errors.
+  SENTRY_DSN = "https://2f511cad02c88043855348fd71d87217@o4512653133742080.ingest.de.sentry.io/4512653161726032"
 
 [[vm]]
   size = "shared-cpu-2x"
@@ -42,3 +44,4 @@ primary_region = "fra"
   NEXT_PUBLIC_SUPABASE_URL = "https://mteguzgbiuexmdcrqajj.supabase.co"
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SpNX_OH3IrFky5dQc92pUA_D2OWRWIi"
   NEXT_PUBLIC_SITE_URL = "https://horizon-platform.de"
+  NEXT_PUBLIC_SENTRY_DSN = "https://2f511cad02c88043855348fd71d87217@o4512653133742080.ingest.de.sentry.io/4512653161726032"
