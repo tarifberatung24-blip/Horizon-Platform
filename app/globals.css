@@ -1900,10 +1900,11 @@
   .kfz-feature-card:hover { transform: none; }
 }
 
-/* Mobile HORIZON workspace: an app-like dark surface with a thumb-reachable dock.
+/* Mobile HORIZON workspace: in the dark theme an app-like dark surface. The light theme keeps its own
+   light palette, so headings and fields stay readable.
    It is deliberately scoped to authenticated mobile routes; public Layer 0 keeps its own theme. */
 @media (max-width: 767px) {
-  .kintex-workspace {
+  .dark .kintex-workspace {
     color-scheme: dark;
     --background: #05060f;
     --foreground: #eef1ff;
@@ -1936,7 +1937,7 @@
     --primary-text: #9aaeff;
   }
 
-  .kintex-workspace .paper,
+  .dark .kintex-workspace .paper,
   .mobile-workspace-sheet {
     color-scheme: dark;
     --background: #05060f;
@@ -1970,7 +1971,7 @@
     --paper-empty-lo: #0a0f2c;
   }
 
-  .kintex-workspace .horizon-dashboard {
+  .dark .kintex-workspace .horizon-dashboard {
     --background: #05060f;
     --card: #0d1335;
     --border: rgb(165 180 255 / 0.14);
@@ -2094,7 +2095,7 @@
 .dark .text-primary,
 .dark .hover\:text-primary:hover { color: var(--primary-text); }
 @media (max-width: 767px) {
-  .kintex-workspace .text-primary { color: var(--primary-text); }
+  .dark .kintex-workspace .text-primary { color: var(--primary-text); }
 }
 
 html.dark {
