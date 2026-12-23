@@ -90,3 +90,14 @@ Copy this structure for any new "AI explains a user's document" feature.
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
 - This is orientation, not legal or tax advice; keep the disclaimer on the screen.
+
+## Lesson: the public "upload without account" version (2026-12-23)
+- **Where:** `/brief` (`app/brief/page.tsx`, public chrome; listed in `proxy.ts` and the catch-all), `POST /api/public/letter`
+  (nothing stored), `POST /api/public/letter/claim` (signed-in; saves the shown explanation as the user's own letter, text only).
+- **Gate:** `publicLetterEnabled()` (`lib/letters/public-letter.ts`). It does NOT open through `HORIZON_BUILD_MODE`
+  (production has build mode on). Closed in production until `HORIZON_PUBLIC_LETTER=on`, which the owner sets only after the
+  AI provider's signed DPA. While closed, `/brief` redirects to `/documents`.
+- **Abuse and cost:** limits per visitor address (Fly-Client-IP first), a global daily cap, size check before reading the form.
+  Anonymous answers carry no reply draft. The browser keeps the result 24 h in `localStorage` so registering can claim it
+  (`PendingLetterClaim`, mounted in the workspace shell).
+- **Not done:** no CAPTCHA (needs a provider and secret); add Turnstile if the global cap is ever hit.
