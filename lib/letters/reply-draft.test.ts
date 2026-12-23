@@ -44,7 +44,13 @@ describe("reply email draft helpers", () => {
   it("uses the letter subject and falls back to the sender name", () => {
     expect(replyDraftSubject({ subject: "Mitwirkung", senderName: "Jobcenter" })).toBe("Mitwirkung")
     expect(replyDraftSubject({ subject: "  ", senderName: "Jobcenter" })).toBe("Antwort: Jobcenter")
-    expect(replyDraftSubject({ subject: null, senderName: null })).toBe("Antwort")
+    expect(replyDraftSubject({ subject: null, senderName: null })).toBe("Antwort auf Ihr Schreiben")
+  })
+
+  it("never sends a Bulgarian subject and prefers the reply's own Betreff line", () => {
+    expect(replyDraftSubject({ subject: "Липсващи документи", senderName: "Джобцентър" })).toBe("Antwort auf Ihr Schreiben")
+    expect(replyDraftSubject({ subject: "Липсващи документи", body: "Max Muster\n\n**Betreff: Ihr Schreiben vom 01.12.2026**\n\nSehr geehrte" }))
+      .toBe("Ihr Schreiben vom 01.12.2026")
   })
 
   it("builds a mailto link with recipient, subject and body prefilled", () => {

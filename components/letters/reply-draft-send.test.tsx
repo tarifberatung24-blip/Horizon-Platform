@@ -60,6 +60,23 @@ describe("ReplyDraftSend", () => {
     expect(html).not.toContain("mailto:")
   })
 
+  it("offers a field per open placeholder and blocks sending until they are filled", () => {
+    const html = render({
+      suggestedRecipient: "leistungen@jobcenter.de",
+      explanation: { ...explanation, replyDraftDe: "Sehr geehrte Damen und Herren,\n[Ihr Name]" },
+    })
+    expect(html).toContain(bg.letterExplainer.reply.fillIn)
+    expect(html).toContain('<span lang="de">Ihr Name</span>')
+    expect(html).toContain('disabled=""')
+    expect(html).not.toContain("mailto:")
+    expect(render({ suggestedRecipient: "leistungen@jobcenter.de" })).not.toContain('disabled=""')
+  })
+
+  it("shows what the German text says in the reader's language, when known", () => {
+    expect(render({ explanation: { ...explanation, replyMeaning: "Изпращате документите." } })).toContain("Изпращате документите.")
+    expect(render()).not.toContain(bg.letterExplainer.reply.meaning)
+  })
+
   it("speaks German on the German page", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" }, "de")
     expect(html).toContain(de.letterExplainer.reply.connectGmail)

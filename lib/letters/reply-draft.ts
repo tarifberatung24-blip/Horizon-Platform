@@ -71,12 +71,23 @@ export function suggestLetterRecipient(input: SuggestLetterRecipientInput): stri
   return candidates[0]?.email ?? null
 }
 
-/** Subject for the reply e-mail: the letter's subject, or a fallback naming the sender. */
-export function replyDraftSubject(input: { subject?: string | null; senderName?: string | null }): string {
+const CYRILLIC = /\p{Script=Cyrillic}/u
+const SUBJECT_LINE = /^[ \t]*\**[ \t]*(?:Betreff|Betr\.)[ \t]*:[ \t]*\**[ \t]*(\S.*)$/im
+
+/**
+ * Subject for the reply e-mail, always readable for a German recipient: the
+ * reply's own "Betreff:" line, else the letter's subject, else a neutral German
+ * one. The explanation's subject and sender are written in the reader's language,
+ * so a Bulgarian one is never used.
+ */
+export function replyDraftSubject(input: { subject?: string | null; senderName?: string | null; body?: string | null }): string {
+  const line = SUBJECT_LINE.exec(input.body ?? "")?.[1]?.replace(/\*+\s*$/, "").trim() ?? ""
+  if (line && !CYRILLIC.test(line)) return line.slice(0, 200)
   const subject = (input.subject ?? "").trim()
-  if (subject) return subject
+  if (subject && !CYRILLIC.test(subject)) return subject
   const sender = (input.senderName ?? "").trim()
-  return sender ? `Antwort: ${sender}` : "Antwort"
+  if (sender && !CYRILLIC.test(sender)) return `Antwort: ${sender}`
+  return "Antwort auf Ihr Schreiben"
 }
 
 function encodeMailtoAddress(value: string): string {

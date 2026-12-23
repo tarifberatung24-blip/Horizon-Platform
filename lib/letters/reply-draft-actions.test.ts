@@ -142,6 +142,24 @@ describe("prepareLetterReplyDraft", () => {
     expect(repository.saveDraft).toHaveBeenCalledTimes(1)
   })
 
+  it("saves the text the owner edited instead of the stored draft", async () => {
+    const result = await prepareLetterReplyDraft({ documentId: DOC_ID, recipient: "leistungen@jobcenter.de", body: "Sehr geehrte Damen und Herren,\r\n\nich bitte um Fristverlängerung.\nMax Muster", locale: "bg" })
+    expect(result.status).toBe("ready")
+    expect(repository.saveDraft).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({
+      body: "Sehr geehrte Damen und Herren,\n\nich bitte um Fristverlängerung.\nMax Muster",
+    }))
+  })
+
+  it("refuses text that still has [placeholders] or is too long", async () => {
+    expect(await prepareLetterReplyDraft({ documentId: DOC_ID, recipient: "a@b.de", body: "Hallo,\n[Ihr Name]", locale: "bg" }))
+      .toEqual({ status: "placeholders_remain" })
+    expect(await prepareLetterReplyDraft({ documentId: DOC_ID, recipient: "a@b.de", body: "x".repeat(8001), locale: "bg" }))
+      .toEqual({ status: "invalid_body" })
+    expect(await prepareLetterReplyDraft({ documentId: DOC_ID, recipient: "a@b.de", body: "  ", locale: "bg" }))
+      .toEqual({ status: "invalid_body" })
+    expect(repository.saveDraft).not.toHaveBeenCalled()
+  })
+
   it("does not trust a malformed recipient and does not send anything", async () => {
     expect(await prepareLetterReplyDraft({ documentId: DOC_ID, recipient: "not-an-email", locale: "bg" }))
       .toEqual({ status: "invalid_recipient" })

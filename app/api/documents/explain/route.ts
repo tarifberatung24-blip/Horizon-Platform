@@ -71,9 +71,9 @@ export async function POST(request: Request) {
         // newer row (the newest row wins), from the text kept with the document.
         if (!stored.data.explanation.replyDraftDe && keptText) {
           const rate = await checkRateLimitDurable(`letter-explain:burst:user:${user.id}`, BURST)
-          const draft = rate.allowed ? await draftReplyWithAi(keptText) : null
+          const draft = rate.allowed ? await draftReplyWithAi(keptText, locale) : null
           if (draft) {
-            const completed: StoredLetterExplanation = { ...stored.data, explanation: { ...stored.data.explanation, replyDraftDe: draft } }
+            const completed: StoredLetterExplanation = { ...stored.data, explanation: { ...stored.data.explanation, ...draft } }
             const { error: draftInsertError } = await supabase
               .from("document_analysis_results")
               .insert({ document_id: document.id, user_id: user.id, result: completed, source: "ai" })

@@ -1591,16 +1591,6 @@ function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }
   const days = e.deadline ? daysUntil(e.deadline, new Date()) : null
   const urgency = resolveUrgency(e.urgency, days)
   const steps = chatSteps(e.nextSteps, 6)
-  const [copied, setCopied] = useState(false)
-  const copyDraft = async () => {
-    if (!e.replyDraftDe) return
-    try {
-      await navigator.clipboard.writeText(e.replyDraftDe)
-      setCopied(true)
-    } catch {
-      // Clipboard access can be refused; the text stays selectable on screen.
-    }
-  }
   const dateFormat = new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
   const daysText = days === null ? null
     : days < 0 ? copy.deadline.overdue.replace("{days}", String(-days))
@@ -1647,11 +1637,7 @@ function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }
       {e.replyDraftDe ? (
         <details className="rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--text)]">{copy.reply.heading}</summary>
-          <pre lang="de" className="max-h-72 overflow-auto font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{e.replyDraftDe}</pre>
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            <PillButton variant="glass" onClick={() => void copyDraft()}>{copied ? copy.reply.copied : copy.reply.copy}</PillButton>
-            <span className="text-xs text-[color:var(--text-muted)]">{copy.reply.hint}</span>
-          </div>
+          <span className="text-xs text-[color:var(--text-muted)]">{copy.reply.hint}</span>
           <div className="pt-2">
             <ReplyDraftSend
               documentId={documentId}

@@ -5,6 +5,7 @@ import { canApproveDraft } from "@/lib/horizon/case/release"
 import { checkRecipient } from "@/lib/horizon/send/recipient"
 import { CASE_LETTER_FACT_KEY, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import { UUID_PATTERN } from "@/lib/letters/explanation"
+import { OUTGOING_MAX_BODY, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
 import { LETTER_REPLY_DRAFT_MODEL, replyDraftSubject } from "@/lib/letters/reply-draft"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
@@ -19,6 +20,8 @@ export type PrepareLetterReplyResult =
         | "not_found"
         | "no_draft"
         | "invalid_recipient"
+        | "placeholders_remain"
+        | "invalid_body"
         | "not_ready"
         | "failed"
     }
@@ -29,8 +32,9 @@ export type PrepareLetterReplyResult =
  *
  * Owner-scoped: the document must belong to the caller's household and the
  * explanation is read with the caller's own session. The draft content comes
- * from the stored explanation, never from the client; only the editable
- * recipient is taken from the request, validated and recorded as the draft's
+ * from the stored explanation unless the owner edited it on screen; the edited
+ * text is the owner's own and is approved at its exact content hash. The editable
+ * recipient is taken from the request too, validated and recorded as the draft's
  * recipient. The draft is approved at its exact content hash, while the send
  * pipeline still requires the separate recipient confirmation and explicit send
  * confirmation before any message leaves.
@@ -39,6 +43,8 @@ export async function prepareLetterReplyDraft(input: {
   documentId?: string
   caseId?: string | null
   recipient?: string
+  /** The reply text the user edited; omitted when the stored draft is sent as written. */
+  body?: string
   locale?: string
 }): Promise<PrepareLetterReplyResult> {
   const documentId = typeof input?.documentId === "string" ? input.documentId : ""
@@ -77,10 +83,14 @@ export async function prepareLetterReplyDraft(input: {
   if (stored.error) return { status: "failed" }
   if (!stored.data) return { status: "not_found" }
   const explanation = stored.data.explanation
-  const body = explanation.replyDraftDe?.trim()
-  if (!body) return { status: "no_draft" }
+  if (!explanation.replyDraftDe?.trim()) return { status: "no_draft" }
+  const body = (typeof input.body === "string" ? input.body : explanation.replyDraftDe).replace(/\r\n/g, "\n").trim()
+  if (!body) return { status: "invalid_body" }
+  if (body.length > OUTGOING_MAX_BODY) return { status: "invalid_body" }
+  // The draft leaves for an authority: bracketed gaps like [Name] must be filled first.
+  if (remainingPlaceholders(body).length > 0) return { status: "placeholders_remain" }
 
-  const subject = replyDraftSubject({ subject: explanation.subject, senderName: explanation.senderName })
+  const subject = replyDraftSubject({ subject: explanation.subject, senderName: explanation.senderName, body })
 
   let caseId: string
   if (typeof input.caseId === "string" && input.caseId.length > 0) {

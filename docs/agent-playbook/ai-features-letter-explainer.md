@@ -86,6 +86,14 @@ Copy this structure for any new "AI explains a user's document" feature.
 - In the send registry the user's Gmail connection stays first, SMTP is the fallback. The
   recipient field stays editable and changing it creates a new draft version for the new hash.
 
+## Lesson: the user must understand and complete the reply (2026-12-23)
+- `subject` and `senderName` are in the reader's language. Never put them in the German e-mail
+  unchecked: `replyDraftSubject` takes the "Betreff:" line and refuses Cyrillic.
+- `ReplyDraftSend` owns the reply text for both the letter page and the chat. Any edit drops the
+  prepared draft, so an older text can never be sent. Open `[placeholders]` block sending on the
+  client and in `prepareLetterReplyDraft`.
+- `replyMeaning` says in the reader's language what the draft says; older stored rows have none.
+
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
