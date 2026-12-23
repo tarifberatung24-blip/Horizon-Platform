@@ -16,7 +16,15 @@ describe("sentry scrub", () => {
         headers: { authorization: "Bearer x" },
         query_string: "id=42",
       },
-      exception: { values: [{ type: "Error", value: "Failed for max@example.com tel +49 170 1234567" }] },
+      exception: {
+        values: [
+          {
+            type: "Error",
+            value: "Failed for max@example.com tel +49 170 1234567",
+            stacktrace: { frames: [{ filename: "a.ts", lineno: 3, context_line: "const iban = 'DE89'", pre_context: ["x"], post_context: ["y"], vars: { a: 1 } }] },
+          },
+        ],
+      },
       breadcrumbs: [
         { category: "console", message: "Brieftext" },
         { category: "fetch", data: { url: "https://x.de/a?token=1" } },
@@ -27,6 +35,7 @@ describe("sentry scrub", () => {
     expect(out.extra).toBeUndefined()
     expect(out.request).toEqual({ url: "https://horizon-platform.de/api/documents/explain", method: "POST" })
     expect(out.exception?.values?.[0].value).toBe("Failed for [email] tel [number]")
+    expect(out.exception?.values?.[0].stacktrace?.frames?.[0]).toEqual({ filename: "a.ts", lineno: 3 })
     expect(out.breadcrumbs).toHaveLength(1)
     expect(out.breadcrumbs?.[0].data).toEqual({ url: "https://x.de/a" })
   })

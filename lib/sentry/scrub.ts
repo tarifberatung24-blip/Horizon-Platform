@@ -40,6 +40,13 @@ export function scrubEvent<T extends ErrorEvent>(event: T, _hint?: EventHint): T
   if (event.message) event.message = maskText(event.message)
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = maskText(exception.value)
+    // Source lines and local variables can hold literals or user data; keep only the location.
+    for (const frame of exception.stacktrace?.frames ?? []) {
+      delete frame.pre_context
+      delete frame.context_line
+      delete frame.post_context
+      delete frame.vars
+    }
   }
 
   if (event.contexts) {
