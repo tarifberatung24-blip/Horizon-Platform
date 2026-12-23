@@ -48,6 +48,7 @@ describe("worker personal profile offer", () => {
   it("links to the plain sign-up, with no token or case id", () => {
     const link = page.match(/href=\{`([^`]*\/auth\/sign-up[^`]*)`\}/)
     expect(link?.[1]).toBe("/${locale}/auth/sign-up")
+    expect(page).toContain("onboardingDone")
   })
 
   it("has copy in every worker language", async () => {

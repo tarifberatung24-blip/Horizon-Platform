@@ -99,6 +99,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
     pendingReceipts: pendingReceipts(sharedDocuments),
   })
   const badges = workerBadges(feed)
+  const onboardingDone = !feed.some((item) => item.kind === "documents_missing")
   const base = `/${locale}/welcome-desk/join/${encodeURIComponent(token)}`
   const href = (target: WorkerTab) => (target === "home" ? base : `${base}?tab=${target}`)
   const dateFormat = new Intl.DateTimeFormat(language === "de" ? "de-DE" : language === "ro" ? "ro-RO" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
@@ -159,7 +160,8 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
                 {feedList(feed.slice(0, 5))}
               </section>
             )}
-            {/* Personal HORIZON profile: a separate sign-up. The link carries no token or case id, so the employer's case is never tied to the worker's private letters. */}
+            {/* Shown once onboarding is finished (no open document step). Personal HORIZON profile: a separate sign-up. The link carries no token or case id, so the employer's case is never tied to the worker's private letters. */}
+            {onboardingDone ? (
             <section aria-labelledby="profile" className="rounded-xl border border-slate-200 bg-white p-4">
               <h2 id="profile" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MailQuestion className="size-4 text-slate-500" aria-hidden="true" />{app.profileTitle}</h2>
               <p className="mt-1 text-sm text-slate-600">{app.profileHint}</p>
@@ -167,6 +169,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
                 {app.profileCta}<ArrowRight className="size-4" aria-hidden="true" />
               </a>
             </section>
+            ) : null}
             <WorkerInstallButton label={app.install} iosHint={app.installIos} />
           </div>
         ) : tab === "documents" ? (
