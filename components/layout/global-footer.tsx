@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { Mail, MessageCircle } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { isAdminPath, isKintexWorkspacePath, isSelfChromedPath } from "@/lib/kintex-navigation"
@@ -20,54 +21,102 @@ export function GlobalFooter() {
   const locale = pathname.startsWith("/de") ? "de" : "bg"
   const isDe = locale === "de"
 
-  const links = [
-    { href: "/welcome-desk", label: "Welcome Desk" },
-    { href: "/forum", label: "Forum" },
-    { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },
-    { href: "/sicherheit", label: isDe ? "Betrugsschutz" : "Защита от измами" },
-    { href: "/contact", label: isDe ? "Kontakt" : "Контакт" },
-    { href: "/impressum", label: t.legal.footer.impressum },
-    { href: "/datenschutz", label: t.legal.footer.datenschutz },
-    { href: "/avv", label: t.legal.footer.avv },
-    { href: "/subprocessors", label: t.legal.footer.subprocessors },
-    { href: "/agb", label: isDe ? "AGB" : "ОУ" },
-    { href: "/widerruf", label: isDe ? "Widerruf" : "Отказ" },
+  const groups = [
+    {
+      title: isDe ? "Plattform" : "Платформа",
+      links: [
+        { href: "/welcome-desk", label: "Welcome Desk" },
+        { href: "/forum", label: "Forum" },
+      ],
+    },
+    {
+      title: isDe ? "Hilfe und Schutz" : "Помощ и защита",
+      links: [
+        { href: "/security", label: isDe ? "Sicherheit" : "Сигурност" },
+        { href: "/sicherheit", label: isDe ? "Betrugsschutz" : "Защита от измами" },
+        { href: "/contact", label: isDe ? "Kontakt" : "Контакт" },
+      ],
+    },
+    {
+      title: isDe ? "Rechtliches" : "Правна информация",
+      links: [
+        { href: "/impressum", label: t.legal.footer.impressum },
+        { href: "/datenschutz", label: t.legal.footer.datenschutz },
+        { href: "/agb", label: isDe ? "AGB" : "ОУ" },
+        { href: "/widerruf", label: isDe ? "Widerruf" : "Отказ" },
+        { href: "/avv", label: t.legal.footer.avv },
+        { href: "/subprocessors", label: t.legal.footer.subprocessors },
+      ],
+    },
   ]
+
+  const linkClass =
+    "inline-flex min-h-11 items-center rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:min-h-8"
+  const pillClass =
+    "glass-surface inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-foreground backdrop-blur-md transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 
   return (
     <footer className="glass-chrome relative border-t backdrop-blur-xl backdrop-saturate-150">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-5 pt-4 pb-24 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:pb-4 lg:px-8">
-        <span>
-          {"© 2026 "}
-          <HorizonWordmark />
-          {" by VZG"}
-        </span>
-        <nav className="flex flex-wrap gap-x-5">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={localizedPath(link.href, locale)}
-              className="inline-flex min-h-11 items-center transition-colors hover:text-foreground md:min-h-8"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <a
-            href={legalProfile.whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground md:min-h-8"
+      <div className="mx-auto max-w-[1440px] px-5 pt-12 pb-24 lg:px-8 md:pb-8">
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
+          <div className="flex flex-col gap-5 lg:col-span-5">
+            <div className="text-2xl text-foreground">
+              <HorizonWordmark />
+              <span className="ml-2 text-sm text-muted-foreground">by VZG</span>
+            </div>
+            <p className="max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">
+              {isDe
+                ? "Briefe, Fristen und Verträge einfach erklärt. Auf Bulgarisch."
+                : "Писма, срокове и договори, обяснени ясно. На български."}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a href={`mailto:${legalProfile.email}`} className={pillClass}>
+                <Mail className="size-4" aria-hidden="true" />
+                {legalProfile.email}
+              </a>
+              <a href={legalProfile.whatsappUrl} target="_blank" rel="noopener noreferrer" className={pillClass}>
+                <MessageCircle className="size-4" aria-hidden="true" />
+                WhatsApp
+              </a>
+            </div>
+          </div>
+
+          <nav
+            aria-label={isDe ? "Fußbereich" : "Долна навигация"}
+            className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:col-span-7 lg:pl-8"
           >
-            WhatsApp
-          </a>
+            {groups.map((group, index) => (
+              <div key={group.title} className={index === groups.length - 1 ? "col-span-2 sm:col-span-1" : undefined}>
+                <h2 className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-foreground">{group.title}</h2>
+                <ul className={index === groups.length - 1 ? "grid grid-cols-2 sm:block" : undefined}>
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={localizedPath(link.href, locale)} className={linkClass}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <div className="mt-10 flex flex-col gap-1 border-t border-[color:var(--glass-border)] pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            {"© 2026 "}
+            {legalProfile.businessName}
+            {", "}
+            {legalProfile.city}
+          </span>
           <button
             type="button"
             onClick={openCookieSettings}
-            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground md:min-h-8"
+            className="inline-flex min-h-11 items-center self-start rounded-md transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:min-h-8 sm:self-auto"
           >
             {cookieNoticeCopy[locale].settingsLink}
           </button>
-        </nav>
+        </div>
       </div>
     </footer>
   )
