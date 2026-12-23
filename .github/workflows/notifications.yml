@@ -6,6 +6,8 @@ name: notifications
 # `check` (default for a manual start) only tests the mail server, sends nothing.
 
 on:
+  schedule:
+    - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
       mode:
