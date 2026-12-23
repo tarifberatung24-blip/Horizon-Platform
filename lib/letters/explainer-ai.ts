@@ -10,7 +10,8 @@ import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from ".
  * provider is chosen by configuration and never switched silently at run time:
  *
  * - `OVH_AI_ENDPOINTS_ACCESS_TOKEN` set: OVHcloud AI Endpoints (EU), model `Qwen3.8-27B`.
- *   Same rule: no re-send to another provider on failure.
+ *   If OVH fails and a Mistral EU key is set, Mistral answers instead (named in the privacy notice);
+ *   Groq (US) is never a fallback.
  * - otherwise `MISTRAL_API_KEY` set: Mistral through its EU endpoint (`api.eu.mistral.ai`).
  *   If Mistral fails, the caller shows the fallback; the text is NOT re-sent to
  *   another provider.
@@ -191,7 +192,10 @@ export async function draftReplyWithAi(text: string, locale: LetterLocale): Prom
   const provider = letterExplainerProvider()
   if (!provider) return null
   try {
-    const raw = provider === "groq" ? await draftWithGroq(text, locale) : await draftWithChat(CHAT_PROVIDERS[provider], text, locale)
+    const raw = provider === "groq" ? await draftWithGroq(text, locale) : await draftWithChat(CHAT_PROVIDERS[provider], text, locale).catch((error) => {
+      if (provider === "ovh" && process.env.MISTRAL_API_KEY?.trim()) return draftWithChat(CHAT_PROVIDERS.mistral, text, locale)
+      throw error
+    })
     // A draft without its meaning is still a usable draft.
     const parsed = replyDraftSchema.safeParse(raw && typeof raw === "object" ? { replyMeaning: "", ...raw } : raw)
     const draft = parsed.success ? parsed.data.replyDraftDe.trim() : ""
@@ -201,12 +205,23 @@ export async function draftReplyWithAi(text: string, locale: LetterLocale): Prom
   }
 }
 
+/** OVH first; only when it fails (error or timeout) and a Mistral EU key is configured does Mistral answer. Never Groq (US). */
+async function explainWithProvider(provider: LetterExplainerProvider, text: string, system: string): Promise<unknown> {
+  if (provider === "groq") return explainWithGroq(text, system).catch(() => explainWithGroq(text, system))
+  try {
+    return await explainWithChat(CHAT_PROVIDERS[provider], text, system)
+  } catch (error) {
+    if (provider === "ovh" && process.env.MISTRAL_API_KEY?.trim()) return explainWithChat(CHAT_PROVIDERS.mistral, text, system)
+    throw error
+  }
+}
+
 export async function explainLetterWithAi(text: string, locale: LetterLocale, today: Date = new Date()): Promise<unknown> {
   const provider = letterExplainerProvider()
   if (!provider) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
   const system = letterExplainerPrompt(locale, today.toISOString().slice(0, 10))
   // The small Groq model now and then returns broken JSON; one more try nearly always works.
-  const answer = provider === "groq" ? await explainWithGroq(text, system).catch(() => explainWithGroq(text, system)) : await explainWithChat(CHAT_PROVIDERS[provider], text, system)
+  const answer = await explainWithProvider(provider, text, system)
   // The model often sets replyNeeded=false and leaves the draft empty. The draft is part of
   // the answer, so a second small call writes it when the first one did not.
   if (answer && typeof answer === "object" && !Array.isArray(answer)) {

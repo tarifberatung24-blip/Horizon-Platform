@@ -2,8 +2,9 @@
 
 Code: `lib/letters/explainer-ai.ts`. Provider order is by configuration only:
 `OVH_AI_ENDPOINTS_ACCESS_TOKEN` (OVH, model `Qwen3.8-27B`), else `MISTRAL_API_KEY`, else `GROQ_API_KEY`.
-There is no automatic failover: a letter is never re-sent to a second provider. To go back to
-the previous provider, remove the OVH token from the host.
+Only exception: if the OVH call fails or times out and `MISTRAL_API_KEY` is set, Mistral (EU) answers
+instead; Groq is never a fallback. The privacy notice names both. To go back to the previous provider,
+remove the OVH token from the host. `fly-deploy.yml` copies the GitHub secret into Fly on deploy.
 
 - Endpoint: `https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions` (OpenAI-compatible).
 - Qwen3.8 thinks before it answers: answers take about 17 s, so the code allows 120 s and 8000 output tokens (4000 for the reply draft).

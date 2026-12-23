@@ -81,10 +81,21 @@ describe("explainLetterWithAi", () => {
     const body = JSON.parse(String(init.body))
     expect(body.model).toBe("Qwen3.8-27B")
     expect(body.max_tokens).toBeGreaterThanOrEqual(8000)
-    fetchMock.mockReset().mockResolvedValue(new Response("{}", { status: 500 }))
+  })
+
+  it("falls back to Mistral EU only when OVH fails and a Mistral key exists, never to Groq", async () => {
+    process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN = "o"
+    process.env.GROQ_API_KEY = "g"
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 500 }))
+    vi.stubGlobal("fetch", fetchMock)
     await expect(explainLetterWithAi("text", "bg")).rejects.toThrow("AI_FAILED_500")
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(String(fetchMock.mock.calls[0][0])).toBe(OVH_ENDPOINT)
+    expect(generateObject).not.toHaveBeenCalled()
+    process.env.MISTRAL_API_KEY = "m"
+    fetchMock.mockReset().mockResolvedValueOnce(new Response("{}", { status: 503 })).mockResolvedValueOnce(mistralReply(JSON.stringify(answer)))
+    const raw = await explainLetterWithAi("text", "bg")
+    expect(normalizeLetterExplanation(raw)?.meaning).toBe("Das Schreiben sagt etwas.")
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([OVH_ENDPOINT, MISTRAL_ENDPOINT])
   })
 
   it("calls the EU Mistral endpoint with a bearer key and returns a normalizable answer", async () => {
