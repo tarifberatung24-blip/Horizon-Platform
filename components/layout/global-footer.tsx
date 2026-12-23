@@ -26,7 +26,9 @@ export function GlobalFooter() {
       title: isDe ? "Plattform" : "Платформа",
       links: [
         { href: "/welcome-desk", label: "Welcome Desk" },
-        { href: "/forum", label: "Forum" },
+        { href: "/pricing", label: isDe ? "Preise" : "Цени" },
+        { href: "/versicherungen", label: isDe ? "Versicherungen" : "Застраховки" },
+        { href: "/forum", label: isDe ? "Forum" : "Форум" },
       ],
     },
     {
@@ -51,7 +53,7 @@ export function GlobalFooter() {
   ]
 
   const linkClass =
-    "inline-flex min-h-11 items-center rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:min-h-8"
+    "inline-flex min-h-11 items-center rounded-md text-sm text-foreground/65 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:min-h-8"
   const pillClass =
     "glass-surface inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium text-foreground backdrop-blur-md transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
 
@@ -62,12 +64,12 @@ export function GlobalFooter() {
           <div className="flex flex-col gap-5 lg:col-span-5">
             <div className="text-2xl text-foreground">
               <HorizonWordmark />
-              <span className="ml-2 text-sm text-muted-foreground">by VZG</span>
+              <span className="ml-2 text-sm text-foreground/65">by VZG</span>
             </div>
-            <p className="max-w-sm text-balance text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-sm text-balance text-sm leading-relaxed text-foreground/65">
               {isDe
-                ? "Briefe, Fristen und Verträge einfach erklärt. Auf Bulgarisch."
-                : "Писма, срокове и договори, обяснени ясно. На български."}
+                ? "Briefe, Fristen und Verträge einfach erklärt. In deiner Sprache."
+                : "Писма, срокове и договори, обяснени ясно. На твоя език."}
             </p>
             <div className="flex flex-wrap gap-3">
               <a href={`mailto:${legalProfile.email}`} className={pillClass}>
@@ -102,7 +104,7 @@ export function GlobalFooter() {
           </nav>
         </div>
 
-        <div className="mt-10 flex flex-col gap-1 border-t border-[color:var(--glass-border)] pt-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-1 border-t border-[color:var(--glass-border)] pt-4 text-xs text-foreground/65 sm:flex-row sm:items-center sm:justify-between">
           <span>
             {"© 2026 "}
             {legalProfile.businessName}
