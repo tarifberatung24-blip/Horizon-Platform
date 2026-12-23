@@ -16,6 +16,7 @@ import { localizedPath } from "@/lib/i18n/routing"
  */
 
 type Step = 0 | 1 | 2 | 3 | 4
+type CaseFacts = ReturnType<typeof emptyCase>
 
 interface Position {
   rule: string
@@ -159,6 +160,10 @@ export function InkassoWizard() {
 
       setDocumentId(uploadPayload.document.id)
       setUploadMessage(c.uploaded)
+      // One press: read the letter, and when every value was found with
+      // confidence, evaluate it and prepare the drafts without more steps.
+      const review = await runExtract(uploadPayload.document.id)
+      if (review && review.needsReview.length === 0) await autoFinish(review.id, review.facts)
     } catch {
       setError(c.uploadFailed)
     } finally {
@@ -166,25 +171,26 @@ export function InkassoWizard() {
     }
   }
 
-  async function runExtract() {
-    if (!text.trim() && !documentId) {
+  async function runExtract(uploadedDocumentId?: string) {
+    const sourceDocumentId = uploadedDocumentId ?? documentId
+    if (!text.trim() && !sourceDocumentId) {
       setError(readableError("NO_TEXT_TO_EXTRACT", locale))
-      return
+      return null
     }
     setBusy(true)
     setError(null)
     try {
-      const id = caseId ?? (await createCase(documentId))
+      const id = caseId ?? (await createCase(sourceDocumentId))
       const res = await fetch(`/api/inkasso/cases/${id}/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, documentId }),
+        body: JSON.stringify({ text, documentId: sourceDocumentId }),
       })
       if (!res.ok) throw new Error((await res.json()).code)
       const data = await res.json()
       const pick = (group: string, key: string, fallback: string | number | null) =>
         data.extracted?.[group]?.[key]?.value ?? fallback
-      setFacts({
+      const nextFacts: CaseFacts = {
         ...facts,
         parties: {
           creditor: String(pick("parties", "creditor", "")),
@@ -204,11 +210,44 @@ export function InkassoWizard() {
           consumption_kwh: Number(pick("evidence", "consumption_kwh", 0)),
           meter_no: String(pick("evidence", "meter_no", "")),
         },
-      })
-      setNeedsReview(data.needs_review ?? [])
+      }
+      const review = (data.needs_review ?? []) as string[]
+      setFacts(nextFacts)
+      setNeedsReview(review)
       setStep(1)
+      return { id, facts: nextFacts, needsReview: review }
     } catch (e) {
       setError(readableError(String(e), locale))
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function autoFinish(id: string, confirmed: CaseFacts) {
+    setBusy(true)
+    try {
+      const factsRes = await fetch(`/api/inkasso/cases/${id}/facts`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(confirmed),
+      })
+      if (!factsRes.ok) return
+      const evalRes = await fetch(`/api/inkasso/cases/${id}/evaluate`, { method: "POST" })
+      if (!evalRes.ok) return
+      const evaluated = await evalRes.json()
+      setRecord((r) => (r ? { ...r, evaluation: evaluated.evaluation } : r))
+      const draftRes = await fetch(`/api/inkasso/cases/${id}/drafts`, { method: "POST" })
+      if (!draftRes.ok) {
+        setStep(2)
+        return
+      }
+      const data = await draftRes.json()
+      setDrafts(data.drafts ?? [])
+      setGuidance(data.guidance ?? [])
+      setStep(3)
+    } catch {
+      // The manual steps stay available: the person confirms the values by hand.
     } finally {
       setBusy(false)
     }
@@ -348,7 +387,7 @@ export function InkassoWizard() {
           <p className="text-xs text-muted-foreground">{c.pasteHint}</p>
           <button
             type="button"
-            onClick={runExtract}
+            onClick={() => void runExtract()}
             disabled={busy || !text.trim()}
             className="inline-flex w-fit items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
