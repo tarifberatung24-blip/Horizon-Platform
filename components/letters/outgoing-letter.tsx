@@ -17,7 +17,7 @@ import { requestLetter, type Recipient } from "@/app/[locale]/email-generator/ge
 const ACCEPT = "application/pdf,image/jpeg,image/png"
 const RECIPIENT_TYPES: Recipient[] = ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]
 const field =
-  "min-h-12 w-full rounded-xl border border-white/60 bg-white/70 px-3 text-base text-[color:var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+  "min-h-12 w-full rounded-xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 text-base text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
 
 type Draft = { german: string; bulgarian: string }
 type Phase = "edit" | "translating" | "review" | "sending" | "sent"
@@ -166,13 +166,13 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <GlassCard hover={false} className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">{copy.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]!">{copy.title}</h1>
         {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} /> : null}
 
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[color:var(--text)]">{copy.documentTitle}</p>
           {file ? (
-            <div className="flex min-h-11 items-center gap-2 rounded-xl bg-white/70 px-3 text-sm text-[color:var(--text)]">
+            <div className="flex min-h-11 items-center gap-2 rounded-xl bg-[var(--field)] px-3 text-sm text-[color:var(--text)]">
               <FileText className="size-4 shrink-0 text-[color:var(--accent)]" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{file.name}</span>
               <button
@@ -302,11 +302,11 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
             />
           </label>
           {placeholders.length > 0 ? (
-            <p role="status" className="rounded-xl bg-white/70 px-3 py-2 text-sm text-[color:var(--text)]">
+            <p role="status" className="rounded-xl bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)]">
               {copy.placeholders}: {placeholders.join(" ")}
             </p>
           ) : null}
-          <details className="rounded-xl bg-white/50 px-3 py-2 text-sm text-[color:var(--text)]">
+          <details className="rounded-xl bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)]">
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">{copy.bulgarianLabel}</summary>
             <p className="whitespace-pre-wrap pb-2 leading-6">{draft.bulgarian}</p>
           </details>
@@ -328,7 +328,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
             </div>
           ) : null}
 
-          <div className="rounded-xl bg-white/70 px-3 py-2 text-sm text-[color:var(--text)]">
+          <div className="rounded-xl bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)]">
             <p>{copy.summaryTo}: <span className="font-semibold">{to.trim()}</span></p>
             {file ? <p>{copy.summaryFile}: <span className="font-semibold">{file.name}</span></p> : null}
           </div>
