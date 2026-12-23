@@ -9,22 +9,22 @@ Pick the surface by where the screen lives; never mix palettes on one screen.
 
 | Surface | Where | Look |
 |---|---|---|
-| Workspace | paths in `isKintexWorkspacePath` (`.horizon-light`) | warm blush gradient, maroon, glass, 24px radius |
+| Workspace | paths in `isKintexWorkspacePath` (`.horizon-light`) | light: black and white glass; dark: navy and blue glass; 24px radius |
 | Desk | Welcome Desk, shared Desk primitives | slate canvas, white cards, hairline borders |
-| Public site | `:root` / `.dark` (dark is the default) | midnight navy with blue/violet; navy `#003f88` in light |
+| Public site | `:root` / `.dark` (dark is the default) | midnight navy with blue/violet; black and white in light |
 
 ## 2. Color palette & roles
 Use tokens or existing constants. Do not paste hex values into class names.
 
 | Role | Workspace | Public light | Public dark |
 |---|---|---|---|
-| Background | `--bg-gradient` #f2e3db → #d8a7a0 → #5a2a27 | #ffffff | #05060f |
-| Surface | `--glass` white 45% | #ffffff | #0b1030 |
-| Text | `--text` #2c1a1a | #000000 | #eef1ff |
-| Muted text | `--text-muted` #7a6563 | #475569 | #a7b0d4 |
-| Primary action | `--accent` #6e2b2d (hover #5A2325) | #003f88 (hover #002f66) | #3b5bff (hover #5872ff) |
-| Soft accent | `--accent-soft` #e5a9a6 | — | `--primary-text` #9aaeff |
-| Border | `--glass-border` white 40% | #e2e8f0 | #1c2350 |
+| Background | `--bg-gradient` #ffffff → #f4f4f5 → #e4e4e7 | #ffffff | #05060f |
+| Surface | `--glass` white 75% | #ffffff | #0b1030 |
+| Text | `--text` #0a0a0a | #000000 | #eef1ff |
+| Muted text | `--text-muted` #52525b | #475569 | #a7b0d4 |
+| Primary action | `--accent` #111111 | #111111 (hover #000000) | #3b5bff (hover #5872ff) |
+| Soft accent | `--accent-soft` #d4d4d8 | — | `--primary-text` #9aaeff |
+| Border | `--glass-border` black 10% | #e2e8f0 | #1c2350 |
 
 Desk: canvas #F8FAFC, card white, border `slate-200`, text `slate-900`, muted `slate-500`, hover `slate-50`.
 Status (Desk badges): neutral slate, info sky, success emerald, warning amber, danger red (50 bg / 700 text).
@@ -96,8 +96,7 @@ Two badges exist: `Badge` in `desk.tsx` (workspace pills) and `badge.tsx` (token
 - Touch targets at least 44px (`min-h-11`); globals enforce 2.75rem on controls under 768px.
 - Stack headers and actions vertically on phones; grids start at one or two columns.
 - Keep visible `focus-visible` rings and the skip link; honor `motion-reduce`.
-- Known contrast gaps, avoid in new work: `--text-muted` is 4.3:1 on #f2e3db and 2.6:1 on #d8a7a0;
-  `DeskEmpty` `slate-400` on white is 2.6:1. Put muted text on a light surface.
+- Known contrast gaps, avoid in new work: `DeskEmpty` `slate-400` on white is 2.6:1. Put muted text on a light surface.
 
 ## 9. Agent prompt guide
 - "Build this workspace screen with GlassCard, StatCard and PillButton; tokens only; mobile first."

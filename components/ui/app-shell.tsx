@@ -1,11 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   Bell,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   CircleCheck,
   FileText,
   LayoutDashboard,
@@ -56,6 +58,18 @@ const icons: Record<NavDestinationId, LucideIcon> = {
   security: ShieldCheck,
 }
 
+const COLLAPSED_KEY = "horizon-sidebar-collapsed"
+
+/**
+ * Floating glass rail (a pill of icons that opens into a labelled panel). The
+ * colours come from the theme tokens: white glass with black text in the light
+ * theme, the navy glass of the dark theme otherwise.
+ */
+const sidebarSkin = cn(
+  "border border-[color:var(--glass-border)] bg-white/85 text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px]",
+  "dark:bg-[var(--glass)]",
+)
+
 export type LightAppShellProps = {
   children: React.ReactNode
   /** First name of the signed-in person, for the greeting and the avatar. */
@@ -65,7 +79,7 @@ export type LightAppShellProps = {
   /** Part 2 connects the bell to the existing inbox. */
   onNotificationsClick?: () => void
   /** Replaces the decorative search pill with a working trigger (e.g. `AiSearch`). */
-  search?: React.ReactNode
+  search?: React.ReactNode | ((collapsed: boolean) => React.ReactNode)
   /** Extra header controls, placed left of the bell (language, privacy, help). */
   headerActions?: React.ReactNode
   /** Replaces the placeholder bell with the real inbox control. */
@@ -94,89 +108,173 @@ export function LightAppShell({
   const pathname = usePathname() ?? "/"
   const activePath = stripLocale(pathname)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(COLLAPSED_KEY) === "1") setCollapsed(true)
+    } catch {
+      // Storage can be blocked; the rail then simply starts open.
+    }
+  }, [])
+
+  const toggleCollapsed = () => {
+    setCollapsed((value) => {
+      const next = !value
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0")
+      } catch {
+        // Not persisted; the choice still applies for this visit.
+      }
+      return next
+    })
+  }
 
   const name = typeof firstName === "string" && firstName.trim() ? firstName.trim() : null
   const initials = initialsFromName(name)
   const greeting = name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting
   const unread = typeof notificationCount === "number" && notificationCount > 0 ? notificationCount : 0
 
-  const renderSidebar = () => (
-    <div className="flex h-full min-h-0 flex-col gap-5">
-      <div className="px-1">
-        <Link
-          href={localizedPath("/dashboard", locale)}
-          className="inline-flex items-center text-[color:var(--text)]"
-          aria-label={t.brand.name}
-        >
-          <HorizonWordmark className="text-[1.4rem]" />
-        </Link>
-      </div>
+  const renderSidebar = (rail: boolean, inSheet = false) => {
+    const iconOnly = rail
+    const searchNode = typeof search === "function" ? search(iconOnly) : search
+    const toggleLabel = iconOnly ? t.appShell.expandNavigation : t.appShell.collapseNavigation
+    const ToggleIcon = iconOnly ? ChevronRight : ChevronLeft
+    const rowClass = (active: boolean) =>
+      cn(
+        "flex min-h-11 items-center rounded-full text-sm font-semibold transition-colors duration-200",
+        iconOnly ? "size-11 justify-center" : "gap-3 px-3.5",
+        active
+          ? "border border-transparent bg-[var(--accent)] text-white"
+          : "border border-transparent text-[color:var(--text)] hover:bg-[var(--chip-hover)] focus-visible:bg-[var(--chip-hover)]",
+      )
 
-      {search ?? (
-        <div
-          role="search"
-          className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 backdrop-blur-[20px]"
-        >
-          <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
-          <input
-            type="search"
-            aria-label={t.appShell.search}
-            placeholder={t.appShell.search}
-            className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-muted)]"
-          />
-        </div>
-      )}
-
-      <nav aria-label={t.appShell.navigation} className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {navGroups.map((group) => (
-          <div key={group.id} className="mb-3">
-            <p className="px-3 pt-2 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-[color:var(--text-muted)] uppercase">
-              {t.navGroups[group.labelKey]}
-            </p>
-            <ul className="space-y-1">
-              {group.items.map((item) => {
-                const active = isDestinationActive(activePath, item.href)
-                const Icon = icons[item.id]
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={localizedPath(item.href, locale)}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setMobileOpen(false)}
-                      className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold",
-                        "transition-colors duration-200",
-                        active
-                          ? "bg-[var(--accent)] text-white"
-                          : "text-[color:var(--text)] hover:bg-[var(--chip-hover)] focus-visible:bg-[var(--chip-hover)]",
-                      )}
-                    >
-                      <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                      <span className="truncate">{t.navItems[item.labelKey]}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
-        {navExtra}
-      </nav>
-
-      <div className="space-y-2 border-t border-[color:var(--glass-border)] pt-3">
-        {sidebarFooter}
-        <form action="/auth/logout" method="post">
-          <button
-            type="submit"
-            className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
+    return (
+      <div className={cn("flex h-full min-h-0 flex-col", iconOnly ? "items-center gap-3" : "gap-4")}>
+        <div className={cn("flex w-full items-center", iconOnly ? "flex-col gap-3" : "justify-between gap-2 px-1")}>
+          {iconOnly ? (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={toggleLabel}
+              aria-expanded={false}
+              className="grid size-8 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white text-neutral-900 shadow-md transition-transform active:translate-y-px"
+            >
+              <ToggleIcon className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
+          <Link
+            href={localizedPath("/dashboard", locale)}
+            className="inline-flex items-center text-[color:var(--text)]"
+            aria-label={t.brand.name}
           >
-            <LogOut className="size-[18px] shrink-0" aria-hidden="true" />
-            <span className="truncate">{t.nav.logout}</span>
-          </button>
-        </form>
+            {iconOnly ? (
+              <span className="grid size-11 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-base font-bold">
+                H
+              </span>
+            ) : (
+              <HorizonWordmark className="text-[1.4rem]" />
+            )}
+          </Link>
+          {!iconOnly && !inSheet ? (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={toggleLabel}
+              aria-expanded
+              className="grid size-8 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white text-neutral-900 shadow-md transition-transform active:translate-y-px"
+            >
+              <ToggleIcon className="size-4" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+
+        {searchNode ?? (
+          <div
+            role="search"
+            className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 backdrop-blur-[20px]"
+          >
+            <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
+            <input
+              type="search"
+              aria-label={t.appShell.search}
+              placeholder={t.appShell.search}
+              className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-muted)]"
+            />
+          </div>
+        )}
+
+        <nav
+          aria-label={t.appShell.navigation}
+          className={cn("no-scrollbar min-h-0 flex-1 overflow-y-auto", iconOnly ? "w-full" : "")}
+        >
+          {navGroups.map((group, index) => (
+            <div key={group.id} className={cn(iconOnly ? "flex flex-col items-center" : "mb-3")}>
+              {iconOnly ? (
+                index > 0 ? <span aria-hidden="true" className="my-2 h-px w-7 bg-[var(--glass-border)]" /> : null
+              ) : (
+                <p className="px-3 pt-2 pb-1.5 text-[10px] font-semibold tracking-[0.16em] text-[color:var(--text-muted)] uppercase">
+                  {t.navGroups[group.labelKey]}
+                </p>
+              )}
+              <ul className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isDestinationActive(activePath, item.href)
+                  const Icon = icons[item.id]
+                  const label = t.navItems[item.labelKey]
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={localizedPath(item.href, locale)}
+                        aria-current={active ? "page" : undefined}
+                        aria-label={iconOnly ? label : undefined}
+                        title={iconOnly ? label : undefined}
+                        onClick={() => setMobileOpen(false)}
+                        className={rowClass(active)}
+                      >
+                        <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                        {iconOnly ? null : <span className="truncate">{label}</span>}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+          {iconOnly ? null : navExtra}
+        </nav>
+
+        <div className={cn("w-full space-y-2 border-t border-[color:var(--glass-border)] pt-3", iconOnly && "flex flex-col items-center")}>
+          {iconOnly ? null : sidebarFooter}
+          <div className={cn("flex items-center", iconOnly ? "flex-col gap-2" : "gap-3 px-1")}>
+            <Link
+              href={localizedPath("/profil", locale)}
+              aria-label={t.navItems.profile}
+              title={iconOnly ? t.navItems.profile : undefined}
+              className={cn("flex min-w-0 items-center gap-3", iconOnly ? "" : "flex-1")}
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-xs font-bold text-white">
+                {initials || <UserRound className="size-5" aria-hidden="true" />}
+              </span>
+              {iconOnly ? null : (
+                <span className="truncate text-sm font-semibold text-[color:var(--text)]">{name ?? t.navItems.profile}</span>
+              )}
+            </Link>
+            <form action="/auth/logout" method="post">
+              <button
+                type="submit"
+                aria-label={t.nav.logout}
+                title={t.nav.logout}
+                className="grid size-10 place-items-center rounded-full text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
+              >
+                <LogOut className="size-[18px]" aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
   return (
     <div className="horizon-light min-h-dvh p-3 sm:p-4">
@@ -184,11 +282,14 @@ export function LightAppShell({
         <aside
           aria-label={t.appShell.navigation}
           className={cn(
-            glassSurface,
-            "sticky top-4 hidden h-[calc(100dvh-2rem)] w-[250px] shrink-0 flex-col rounded-[var(--radius)] p-4 md:flex",
+            sidebarSkin,
+            "sticky top-4 hidden shrink-0 flex-col transition-[width] duration-300 motion-reduce:transition-none md:flex",
+            collapsed
+              ? "max-h-[calc(100dvh-2rem)] w-[76px] self-start rounded-[38px] px-3 py-4"
+              : "h-[calc(100dvh-2rem)] w-[260px] rounded-[var(--radius)] p-4",
           )}
         >
-          {renderSidebar()}
+          {renderSidebar(collapsed)}
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -252,12 +353,12 @@ export function LightAppShell({
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent
           side="left"
-          className="horizon-light w-[280px] p-4"
+          className={cn("horizon-light w-[280px] border-0 bg-transparent p-3 shadow-none")}
           aria-describedby={undefined}
         >
           <SheetTitle className="sr-only">{t.brand.name}</SheetTitle>
           <SheetDescription className="sr-only">{t.appShell.navigation}</SheetDescription>
-          {renderSidebar()}
+          <div className={cn(sidebarSkin, "h-full rounded-[var(--radius)] p-4")}>{renderSidebar(false, true)}</div>
         </SheetContent>
       </Sheet>
     </div>

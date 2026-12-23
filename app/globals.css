@@ -110,31 +110,31 @@
   --card-foreground: #000000;
   --popover: #ffffff;
   --popover-foreground: #000000;
-  --primary: #003f88;
+  --primary: #111111;
   --primary-foreground: #ffffff;
   --secondary: #f8fafc;
   --secondary-foreground: #000000;
   --muted: #f8fafc;
   --muted-foreground: #475569;
-  --accent: #003f88;
+  --accent: #111111;
   --accent-foreground: #ffffff;
   --destructive: oklch(0.64 0.21 25.33);
   --border: #e2e8f0;
   --input: #e2e8f0;
-  --ring: #003f88;
-  --chart-1: #003f88;
+  --ring: #111111;
+  --chart-1: #111111;
   --chart-2: #0f172a;
   --chart-3: #475569;
   --chart-4: #94a3b8;
   --chart-5: #cbd5e1;
   --sidebar: #ffffff;
   --sidebar-foreground: #000000;
-  --sidebar-primary: #003f88;
+  --sidebar-primary: #111111;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #f8fafc;
   --sidebar-accent-foreground: #000000;
   --sidebar-border: #e2e8f0;
-  --sidebar-ring: #003f88;
+  --sidebar-ring: #111111;
   --radius: 0.375rem;
   --shadow-2xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
   --shadow-xs: 0px 4px 8px -1px hsl(0 0% 0% / 0.05);
@@ -147,20 +147,20 @@
   --success: #287047;
   --success-foreground: #ffffff;
   --focus-ring: var(--ring);
-  --primary-hover: #002f66;
+  --primary-hover: #000000;
 
   /* Layer 0 network threads — light theme (blue on white). */
-  --thread-core: #003f88;
-  --thread-glow: #2f80ed;
+  --thread-core: #111111;
+  --thread-glow: #52525b;
   --thread-edge: #ffffff;
 
   /* Layer 0 glass chrome (header, footer, buttons). The sheen is blue, not
      white: a white highlight is invisible on a white page, which is why the
      light theme had no lit edge where the dark theme gets one from its orange. */
   --glass-bg: rgb(255 255 255 / 0.55);
-  --glass-border: rgb(0 63 136 / 0.14);
-  --glass-sheen: rgb(0 63 136 / 0.40);
-  --glass-shadow: 0 8px 30px -14px rgb(0 63 136 / 0.35);
+  --glass-border: rgb(0 0 0 / 0.14);
+  --glass-sheen: rgb(0 0 0 / 0.40);
+  --glass-shadow: 0 8px 30px -14px rgb(0 0 0 / 0.35);
 }
 .dark {
   color-scheme: dark;
@@ -215,8 +215,9 @@
   --glass-shadow: 0 10px 40px -18px rgb(59 91 255 / 0.55);
 }
 /* Light theme foundation (feat/light-theme-foundation).
-   The warm, glassy light workspace: a peach-to-maroon page gradient, translucent
-   white glass surfaces, a maroon accent and warm ink text.
+   The light workspace is black and white only, like the light chat: white to
+   neutral grey page, white glass surfaces, near-black accent and ink (owner,
+   2026-12-23). The dark theme below is separate.
 
    The block is scoped to `.horizon-light` (the workspace shell root) on purpose:
    `--accent`, `--radius`, `--shadow` and `--glass-border` already exist at
@@ -225,20 +226,20 @@
    `components/ui/app-shell.tsx` read these variables; anything rendered outside
    `.horizon-light` keeps the current appearance. */
 .horizon-light {
-  --bg-gradient: linear-gradient(135deg, #f2e3db 0%, #e8c4bc 45%, #d8a7a0 75%, #5a2a27 130%);
-  --glass: rgba(255, 255, 255, 0.45);
-  --glass-border: rgba(255, 255, 255, 0.4);
-  --accent: #6e2b2d;
-  --accent-soft: #e5a9a6;
-  --text: #2c1a1a;
-  --text-muted: #7a6563;
+  --bg-gradient: linear-gradient(135deg, #ffffff 0%, #f4f4f5 55%, #e4e4e7 130%);
+  --glass: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(0, 0, 0, 0.1);
+  --accent: #111111;
+  --accent-soft: #d4d4d8;
+  --text: #0a0a0a;
+  --text-muted: #52525b;
   --radius: 24px;
   --shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
   /* Small translucent fills of the shell (search pill, icon buttons, hovers, form fields). */
-  --chip: rgba(255, 255, 255, 0.5);
-  --chip-hover: rgba(255, 255, 255, 0.7);
-  --field: rgba(255, 255, 255, 0.7);
-  --field-border: rgba(255, 255, 255, 0.6);
+  --chip: rgba(0, 0, 0, 0.04);
+  --chip-hover: rgba(0, 0, 0, 0.08);
+  --field: rgba(255, 255, 255, 0.9);
+  --field-border: rgba(0, 0, 0, 0.18);
   color: var(--text);
   background: var(--bg-gradient);
   background-attachment: fixed;
@@ -530,7 +531,7 @@
   --input: #d3d7dd;
   --success: #287047;
   --success-foreground: #ffffff;
-  --chart-1: #003f88;
+  --chart-1: #111111;
   --chart-2: #0f172a;
   --chart-3: #475569;
   --chart-4: #94a3b8;
@@ -2150,10 +2151,10 @@ a.glass-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px
    midnight glass; in the light theme this modifier applies the light values already used by
    `.home-flow`, so text on the card keeps its AA contrast in both themes. */
 html:not(.dark) .glass-card.glass-card-adaptive {
-  --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(244 247 255 / 0.9));
-  --glass-card-border: rgb(0 63 136 / 0.14);
+  --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(246 246 246 / 0.9));
+  --glass-card-border: rgb(0 0 0 / 0.14);
   --glass-card-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
-  box-shadow: 0 0 0 1px var(--glass-card-border), var(--glass-card-rim), 0 24px 50px -32px rgb(0 63 136 / 0.35);
+  box-shadow: 0 0 0 1px var(--glass-card-border), var(--glass-card-rim), 0 24px 50px -32px rgb(0 0 0 / 0.35);
 }
 
 /* Buttons: 3D glass, slightly rounded. A light top highlight, a darker lower
@@ -2214,16 +2215,16 @@ html:not(.dark) .glass-card.glass-card-adaptive {
 .btn-glass:hover { background: linear-gradient(180deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.1) 50%, rgb(255 255 255 / 0.06) 100%); transform: translateY(-2px); }
 .btn-glass:active { transform: translateY(1px); }
 html:not(.dark) .btn-glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.72) 50%, rgb(232 238 248 / 0.7) 100%);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0.72) 50%, rgb(236 236 236 / 0.7) 100%);
   color: #000;
   box-shadow:
     inset 0 1px 0 #fff,
-    inset 0 -2px 0 rgb(0 63 136 / 0.1),
-    inset 0 0 0 1px rgb(0 63 136 / 0.2),
-    0 10px 24px -12px rgb(0 63 136 / 0.45),
-    0 2px 4px rgb(0 63 136 / 0.1);
+    inset 0 -2px 0 rgb(0 0 0 / 0.1),
+    inset 0 0 0 1px rgb(0 0 0 / 0.2),
+    0 10px 24px -12px rgb(0 0 0 / 0.45),
+    0 2px 4px rgb(0 0 0 / 0.1);
 }
-html:not(.dark) .btn-glass:hover { background: linear-gradient(180deg, #fff 0%, rgb(255 255 255 / 0.9) 50%, rgb(238 243 250 / 0.9) 100%); }
+html:not(.dark) .btn-glass:hover { background: linear-gradient(180deg, #fff 0%, rgb(255 255 255 / 0.9) 50%, rgb(242 242 242 / 0.9) 100%); }
 :is(.btn-brand, .btn-glass):focus-visible { outline: 2px solid #c7d0ff; outline-offset: 3px; }
 
 .text-brand-gradient {
@@ -2484,13 +2485,13 @@ html:not(.dark) .quick-action-orb { color: var(--primary); background: rgb(59 91
 html:not(.dark) .home-flow {
   --grid-color: #eaedf2;
   --flow-bg: #ffffff;
-  --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(244 247 255 / 0.9));
-  --glass-card-border: rgb(0 63 136 / 0.14);
+  --glass-card-bg: linear-gradient(160deg, rgb(255 255 255 / 0.95), rgb(246 246 246 / 0.9));
+  --glass-card-border: rgb(0 0 0 / 0.14);
   --glass-card-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
   background-color: #ffffff;
 }
-html:not(.dark) .home-flow .glass-card { box-shadow: 0 0 0 1px var(--glass-card-border), var(--glass-card-rim), 0 24px 50px -32px rgb(0 63 136 / 0.35); }
-html:not(.dark) .home-flow a.glass-card:is(:hover, :focus-visible) { box-shadow: 0 0 0 1px rgb(59 91 255 / 0.45), 0 28px 60px -30px rgb(0 63 136 / 0.45); }
+html:not(.dark) .home-flow .glass-card { box-shadow: 0 0 0 1px var(--glass-card-border), var(--glass-card-rim), 0 24px 50px -32px rgb(0 0 0 / 0.35); }
+html:not(.dark) .home-flow a.glass-card:is(:hover, :focus-visible) { box-shadow: 0 0 0 1px rgb(59 91 255 / 0.45), 0 28px 60px -30px rgb(0 0 0 / 0.45); }
 html:not(.dark) .home-flow .eyebrow-brand { color: var(--primary); }
 /* Light theme: text that sits straight on the grid gets a soft white halo and
    darker ink, so the grid lines do not cut through the letters. */
@@ -2611,8 +2612,8 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
   --fc-flip-bg: #ffffff;
   --fc-flip-title: #0b1a33;
   --fc-flip-text: #475569;
-  --fc-flip-accent: #003f88;
-  --fc-flip-line: rgb(0 63 136 / 0.55);
+  --fc-flip-accent: #111111;
+  --fc-flip-line: rgb(0 0 0 / 0.55);
   position: relative;
   display: flex;
   height: 100%;
@@ -2623,7 +2624,7 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
   border-radius: 14px;
   background-color: #05060f;
   perspective: 1000px;
-  box-shadow: 0 0 0 1px rgb(0 63 136 / 0.12), 0 18px 40px -24px rgb(0 31 68 / 0.45);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12), 0 18px 40px -24px rgb(0 0 0 / 0.45);
   transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 .dark .fc-flip {
@@ -2677,7 +2678,7 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
    blueprint paper with a fine grid, a navy drawing frame, and the drawing in
    navy lines with orange accents (light) or periwinkle and coral (dark). */
 .ct-art {
-  --ct-bg-a: #f4f7fb; --ct-bg-b: #dbe5f3; --ct-line: #003f88; --ct-soft: #e9f0fb; --ct-accent: #e08a2e; --ct-grid: rgb(0 63 136 / 0.07);
+  --ct-bg-a: #f7f7f7; --ct-bg-b: #e4e4e7; --ct-line: #111111; --ct-soft: #f0f0f0; --ct-accent: #52525b; --ct-grid: rgb(0 0 0 / 0.07);
   position: relative;
   container-type: size;
   display: block;
@@ -2742,3 +2743,35 @@ html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at
 .horizon-light:has(.stage) .shell-theme-toggle {
   display: none;
 }
+
+/* Light theme is black, white and neutral grey only (owner, 2026-12-23). The blue and violet
+   brand accents below belong to the dark theme; these rules replace them in the light one. */
+html:not(.dark) {
+  --brand-blue: #111111;
+  --brand-violet: #52525b;
+  --brand-gradient: linear-gradient(110deg, #111111 0%, #1f1f22 55%, #2f2f33 100%);
+  --brand-gradient-soft: linear-gradient(110deg, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.14));
+  --brand-glow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 10px 40px -12px rgb(0 0 0 / 0.35);
+}
+html:not(.dark) .btn-brand {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -2px 0 rgb(0 0 0 / 0.35), 0 10px 24px -10px rgb(0 0 0 / 0.55);
+}
+html:not(.dark) .btn-brand:hover {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 0 rgb(0 0 0 / 0.35), 0 16px 32px -12px rgb(0 0 0 / 0.6);
+}
+html:not(.dark) :is(.btn-brand, .btn-glass):focus-visible { outline-color: #111111; }
+html:not(.dark) .quick-action-orb,
+html:not(.dark) .kintex-workspace .quick-action-orb { color: #111111; background: rgb(0 0 0 / 0.06); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14); }
+html:not(.dark) .bar-brand { box-shadow: 0 0 12px -2px rgb(0 0 0 / 0.35); }
+html:not(.dark) .home-flow a.glass-card:is(:hover, :focus-visible) { box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 28px 60px -30px rgb(0 0 0 / 0.45); }
+html:not(.dark) .spot-card::before { background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 0%), rgb(0 0 0 / 0.07), transparent 65%); }
+html:not(.dark) .eyebrow-brand { background: rgb(0 0 0 / 0.06); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16); color: #111111; }
+html:not(.dark) .beam-card {
+  background: conic-gradient(from var(--beam-angle), rgb(0 0 0 / 0.1) 0deg, rgb(0 0 0 / 0.1) 300deg, #52525b 330deg, #111111 350deg, rgb(0 0 0 / 0.1) 360deg);
+  box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.35);
+}
+html:not(.dark) .status-hero-card {
+  background: linear-gradient(140deg, #27272a 0%, #09090b 100%);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.2), 0 30px 70px -30px rgb(0 0 0 / 0.55);
+}
+html:not(.dark) .horizon-globe__glow { background: radial-gradient(circle, rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.08) 45%, transparent 70%); }

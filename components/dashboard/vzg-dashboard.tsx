@@ -50,7 +50,7 @@ export type VzgDashboardProps = {
  * The consumer home screen in the light theme.
  *
  * Greeting, four figures that come straight from the rows the page already
- * loaded, one maroon next step and the owner's open cases. Everything that is
+ * loaded, one accent next step and the owner's open cases. Everything that is
  * not needed to start or continue a task lives behind "Mehr". No number here is
  * invented: a missing value renders as 0 (or the list's own empty state), which
  * is why the stat row takes no deltas.
