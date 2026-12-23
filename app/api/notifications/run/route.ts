@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { secretMatches } from "@/lib/affiliate/operator-auth"
+import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
+import { testSmtpConnection } from "@/lib/horizon/connectors/test"
 import { publicOrigin } from "@/lib/http/public-origin"
 import { SCAN_PAGES_BUCKET } from "@/lib/scanner/pages"
 import {
@@ -13,8 +15,9 @@ import {
 /**
  * Daily notifications run (GitHub Actions cron, see .github/workflows/notifications.yml).
  *
- * For every user: write the due notifications, then e-mail the fresh ones when
- * SMTP is configured. Auth: `x-horizon-cron-secret` must equal
+ * For every user: write the due notifications, then e-mail the fresh deadline
+ * reminders when SMTP is configured. `?check=mail` only connects and logs in to
+ * the mail server: it sends nothing and touches no user data. Auth: `x-horizon-cron-secret` must equal
  * NOTIFICATIONS_CRON_SECRET (at least 16 characters); without the secret the
  * route is disabled (503), never open.
  */
@@ -26,6 +29,15 @@ const MAX_USERS_PER_RUN = 2000
 function readCronSecret(): string | null {
   const value = process.env.NOTIFICATIONS_CRON_SECRET?.trim()
   return value && value.length >= 16 ? value : null
+}
+
+async function checkMail() {
+  const resolved = await resolveSmtpConfig()
+  if (!resolved.config.ok) {
+    return { mail: "not_configured", missing: resolved.config.missing, invalid: resolved.config.invalid }
+  }
+  const tested = await testSmtpConnection(resolved.config.config)
+  return { mail: tested.ok ? "ok" : tested.reason, source: resolved.source }
 }
 
 /**
@@ -56,6 +68,10 @@ export async function POST(request: Request) {
   if (!expected) return NextResponse.json({ code: "NOTIFICATIONS_CRON_NOT_CONFIGURED" }, { status: 503 })
   if (!secretMatches(request.headers.get(CRON_SECRET_HEADER), expected)) {
     return NextResponse.json({ code: "UNAUTHORIZED" }, { status: 401 })
+  }
+
+  if (new URL(request.url).searchParams.get("check") === "mail") {
+    return NextResponse.json(await checkMail(), { status: 200, headers: { "Cache-Control": "no-store" } })
   }
 
   const client = createNotificationsServiceClient()

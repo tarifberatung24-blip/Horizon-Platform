@@ -13,6 +13,11 @@ vi.mock("@/lib/notifications/service", () => ({
   syncNotifications: async () => 0,
 }))
 
+const resolveSmtpConfig = vi.fn()
+const testSmtpConnection = vi.fn()
+vi.mock("@/lib/horizon/connectors/store", () => ({ resolveSmtpConfig: () => resolveSmtpConfig() }))
+vi.mock("@/lib/horizon/connectors/test", () => ({ testSmtpConnection: () => testSmtpConnection() }))
+
 import { POST } from "./route"
 
 const SECRET = "x".repeat(32)
@@ -33,6 +38,19 @@ describe("notifications run retention", () => {
 
   it("requires the cron secret", async () => {
     expect((await POST(request("wrong"))).status).toBe(401)
+  })
+
+  it("checks the mail server without touching users or data", async () => {
+    resolveSmtpConfig.mockResolvedValue({ config: { ok: true, config: {} }, source: "environment" })
+    testSmtpConnection.mockResolvedValue({ ok: true, latencyMs: 1 })
+    const check = new Request("http://localhost/api/notifications/run?check=mail", {
+      method: "POST",
+      headers: { "x-horizon-cron-secret": SECRET },
+    })
+
+    expect(await (await POST(check)).json()).toEqual({ mail: "ok", source: "environment" })
+    expect(listUsers).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
   })
 
   it("lists expired pages, deletes the objects, then deletes the rows", async () => {
