@@ -283,6 +283,15 @@ export function LetterExplainerView({
           </GlassCard>
         ) : null}
 
+        {e.senderType === "debt_collector" || e.senderType === "court" ? (
+          <Link
+            href={`${localizedPath("/pruefung", locale)}?doc=${documentId}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:opacity-90"
+          >
+            {copy.inkassoCheck}
+          </Link>
+        ) : null}
+
         {e.replyDraftDe ? (
           <GlassCard hover={false} className="p-0">
             <DeskSectionHeader surface="glass" title={copy.reply.heading} />

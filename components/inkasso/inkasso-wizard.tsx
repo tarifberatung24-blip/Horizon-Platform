@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Check, FileUp, Loader2, Plus } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -117,6 +117,17 @@ export function InkassoWizard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const openedFromLetter = useRef(false)
+  useEffect(() => {
+    if (openedFromLetter.current) return
+    const id = new URLSearchParams(window.location.search).get("doc")
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return
+    openedFromLetter.current = true
+    setBusy(true)
+    void processDocument(id).catch(() => setError(c.uploadFailed)).finally(() => setBusy(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const steps = [c.stepUpload, c.stepConfirm, c.stepResult, c.stepDrafts, c.stepReview]
 
   const createCase = useCallback(async (sourceDocumentId?: string | null) => {
@@ -135,6 +146,26 @@ export function InkassoWizard() {
   // The case is created when the user actually submits something, not on mount:
   // an empty visit should not hit the database, and a misconfigured backend
   // should not greet the user with an error before they have done anything.
+  // One press: read the letter, and when every value was found with confidence,
+  // evaluate it and prepare the drafts without more steps. Shared by a fresh
+  // upload and by a letter the person already uploaded (opened from its explanation).
+  async function processDocument(id: string) {
+    const extract = await fetch("/api/documents/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentId: id }),
+    })
+    const extractPayload = await extract.json().catch(() => null) as { status?: string; code?: string } | null
+    if (!extract.ok || extractPayload?.status !== "extracted") {
+      setError(extractPayload?.status === "ocr_required" || extractPayload?.code === "OCR_NOT_CONFIGURED" ? c.ocrRequired : c.uploadFailed)
+      return
+    }
+    setDocumentId(id)
+    setUploadMessage(c.uploaded)
+    const review = await runExtract(id)
+    if (review && review.needsReview.length === 0) await autoFinish(review.id, review.facts)
+  }
+
   async function uploadDocument(file: File | undefined) {
     if (!file) return
     setBusy(true)
@@ -147,23 +178,7 @@ export function InkassoWizard() {
       const uploadPayload = await upload.json().catch(() => null) as { document?: { id?: string }; code?: string } | null
       if (!upload.ok || !uploadPayload?.document?.id) throw new Error(uploadPayload?.code ?? "UPLOAD_FAILED")
 
-      const extract = await fetch("/api/documents/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: uploadPayload.document.id }),
-      })
-      const extractPayload = await extract.json().catch(() => null) as { status?: string; code?: string } | null
-      if (!extract.ok || extractPayload?.status !== "extracted") {
-        setError(extractPayload?.status === "ocr_required" || extractPayload?.code === "OCR_NOT_CONFIGURED" ? c.ocrRequired : c.uploadFailed)
-        return
-      }
-
-      setDocumentId(uploadPayload.document.id)
-      setUploadMessage(c.uploaded)
-      // One press: read the letter, and when every value was found with
-      // confidence, evaluate it and prepare the drafts without more steps.
-      const review = await runExtract(uploadPayload.document.id)
-      if (review && review.needsReview.length === 0) await autoFinish(review.id, review.facts)
+      await processDocument(uploadPayload.document.id)
     } catch {
       setError(c.uploadFailed)
     } finally {
