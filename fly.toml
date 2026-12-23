@@ -9,10 +9,13 @@ primary_region = "fra"
 [http_service]
   internal_port = 3000
   force_https = true
-  # Keep one machine always running: no cold start for users or the 06:00 UTC cron.
-  auto_stop_machines = "off"
+  # Cost control (build phase, no real users): stop the machine when idle and start it on the
+  # next request (cold start ~5-15 s). A stopped machine costs ~$0.30/mo instead of ~$13.39/mo.
+  # Scheduled GitHub Actions crons are paused; before re-enabling them (or at real traffic)
+  # set auto_stop_machines = "off" and min_machines_running = 1 again.
+  auto_stop_machines = "stop"
   auto_start_machines = true
-  min_machines_running = 1
+  min_machines_running = 0
 
   [[http_service.checks]]
     grace_period = "40s"
