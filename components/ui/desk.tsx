@@ -31,20 +31,25 @@ export function DeskPageHeader({
   title,
   description,
   action,
+  surface = "desk",
 }: {
   eyebrow?: string
   title: React.ReactNode
   description?: React.ReactNode
   action?: React.ReactNode
+  /** "glass" reads the workspace tokens, so the header stays readable in the dark theme. */
+  surface?: "desk" | "glass"
 }) {
+  const glass = surface === "glass"
+  const muted = glass ? "text-[color:var(--text-muted)]" : "text-slate-500"
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">{eyebrow}</p>
+          <p className={cn("text-xs font-medium uppercase tracking-[0.14em]", muted)}>{eyebrow}</p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+        <h1 className={cn("text-2xl font-semibold tracking-tight", glass ? "text-[color:var(--text)]" : "text-slate-900")}>{title}</h1>
+        {description ? <p className={cn("mt-1 text-sm", muted)}>{description}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
     </header>

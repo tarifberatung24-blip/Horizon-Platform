@@ -24,8 +24,8 @@ export type ReplyDraftSendProps = {
   caseId?: string | null
 }
 
-const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:outline-none"
-const SECONDARY = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+const FIELD = "w-full rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+const SECONDARY = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-xs font-semibold text-[color:var(--text)] hover:bg-[var(--chip-hover)]"
 
 /**
  * The German reply: what it says in the reader's language, the editable text, one
@@ -108,16 +108,16 @@ export function ReplyDraftSend({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+    <div className="space-y-3 rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] p-3">
       {explanation.replyMeaning ? (
         <div>
-          <p className="text-xs font-medium text-slate-700">{copy.meaning}</p>
-          <p className="mt-1 text-sm leading-6 whitespace-pre-line text-slate-900">{explanation.replyMeaning}</p>
+          <p className="text-xs font-medium text-[color:var(--text)]">{copy.meaning}</p>
+          <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[color:var(--text)]">{explanation.replyMeaning}</p>
         </div>
       ) : null}
 
       <div className="space-y-1">
-        <label htmlFor={`${id}-body`} className="block text-xs font-medium text-slate-700">{copy.textLabel}</label>
+        <label htmlFor={`${id}-body`} className="block text-xs font-medium text-[color:var(--text)]">{copy.textLabel}</label>
         <textarea
           id={`${id}-body`}
           lang="de"
@@ -136,9 +136,9 @@ export function ReplyDraftSend({
 
       {placeholders.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-xs font-medium text-slate-700">{copy.fillIn}</p>
+          <p className="text-xs font-medium text-[color:var(--text)]">{copy.fillIn}</p>
           {placeholders.map((placeholder) => (
-            <label key={placeholder} className="block space-y-1 text-xs text-slate-700">
+            <label key={placeholder} className="block space-y-1 text-xs text-[color:var(--text)]">
               <span lang="de">{placeholder.slice(1, -1)}</span>
               <input
                 type="text"
@@ -154,7 +154,7 @@ export function ReplyDraftSend({
       ) : null}
 
       <div className="space-y-1">
-        <label htmlFor={`${id}-to`} className="block text-xs font-medium text-slate-700">
+        <label htmlFor={`${id}-to`} className="block text-xs font-medium text-[color:var(--text)]">
           {copy.recipientLabel}
         </label>
         <input
@@ -172,7 +172,7 @@ export function ReplyDraftSend({
           placeholder={copy.recipientPlaceholder}
           className={`${FIELD} min-h-11`}
         />
-        <p className="text-xs text-slate-500">{suggestedRecipient ? copy.recipientHint : copy.recipientMissing}</p>
+        <p className="text-xs text-[color:var(--text-muted)]">{suggestedRecipient ? copy.recipientHint : copy.recipientMissing}</p>
       </div>
 
       {!gmailConnected ? (
@@ -184,7 +184,7 @@ export function ReplyDraftSend({
             </a>
             {ready ? <a href={buildMailtoHref({ to: recipient, subject, body })} className={SECONDARY}>{copy.mailto}</a> : null}
           </div>
-          <p className="text-xs text-slate-500">{copy.noGmail}</p>
+          <p className="text-xs text-[color:var(--text-muted)]">{copy.noGmail}</p>
         </div>
       ) : null}
 
@@ -192,7 +192,7 @@ export function ReplyDraftSend({
         type="button"
         onClick={prepare}
         disabled={pending || !recipient.trim() || !ready}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
       >
         <SendHorizontal className="size-3.5" aria-hidden="true" />
         {pending ? copy.preparing : copy.prepare}
@@ -201,7 +201,7 @@ export function ReplyDraftSend({
       {errorText ? <p role="alert" className="text-xs text-red-700">{errorText}</p> : null}
 
       {prepared ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-3">
+        <div className="rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] p-3">
           <SendPanel key={prepared.draftId} caseId={prepared.caseId} locale={locale} draftId={prepared.draftId} />
         </div>
       ) : null}
