@@ -11,6 +11,7 @@ import {
   letterExplainerProvider,
   letterExplainerProviderLabel,
   MISTRAL_ENDPOINT,
+  OVH_ENDPOINT,
 } from "./explainer-ai"
 import { normalizeLetterExplanation } from "./explanation"
 
@@ -42,11 +43,18 @@ describe("letter explainer provider choice", () => {
     expect(letterExplainerProviderLabel({ MISTRAL_API_KEY: "m" })).toBe("mistral:mistral-small-latest")
     expect(letterExplainerProviderLabel({})).toBe("none")
   })
+
+  it("prefers OVH over Mistral and Groq when its token is set, still only by configuration", () => {
+    expect(letterExplainerProvider({ OVH_AI_ENDPOINTS_ACCESS_TOKEN: "o", MISTRAL_API_KEY: "m", GROQ_API_KEY: "g" })).toBe("ovh")
+    expect(letterExplainerProvider({ OVH_AI_ENDPOINTS_ACCESS_TOKEN: " ", MISTRAL_API_KEY: "m" })).toBe("mistral")
+    expect(letterExplainerProviderLabel({ OVH_AI_ENDPOINTS_ACCESS_TOKEN: "o" })).toBe("ovh:Qwen3.8-27B")
+  })
 })
 
 describe("explainLetterWithAi", () => {
   const original = { ...process.env }
   beforeEach(() => {
+    delete process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN
     delete process.env.MISTRAL_API_KEY
     delete process.env.GROQ_API_KEY
     generateObject.mockReset()
@@ -58,6 +66,36 @@ describe("explainLetterWithAi", () => {
 
   it("throws AI_PROVIDER_NOT_CONFIGURED without any key", async () => {
     await expect(explainLetterWithAi("text", "bg")).rejects.toThrow("AI_PROVIDER_NOT_CONFIGURED")
+  })
+
+  it("calls OVH AI Endpoints with Qwen3.8 and room for its thinking, and never falls back to another provider", async () => {
+    process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN = "ovh-test-key"
+    process.env.MISTRAL_API_KEY = "must-not-be-used"
+    const fetchMock = vi.fn().mockResolvedValue(mistralReply(JSON.stringify(answer)))
+    vi.stubGlobal("fetch", fetchMock)
+    const raw = await explainLetterWithAi("Sehr geehrte Damen und Herren", "bg")
+    expect(normalizeLetterExplanation(raw)?.meaning).toBe("Das Schreiben sagt etwas.")
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe(OVH_ENDPOINT)
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer ovh-test-key")
+    const body = JSON.parse(String(init.body))
+    expect(body.model).toBe("Qwen3.8-27B")
+    expect(body.max_tokens).toBeGreaterThanOrEqual(8000)
+  })
+
+  it("falls back to Mistral EU only when OVH fails and a Mistral key exists, never to Groq", async () => {
+    process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN = "o"
+    process.env.GROQ_API_KEY = "g"
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 500 }))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(explainLetterWithAi("text", "bg")).rejects.toThrow("AI_FAILED_500")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(generateObject).not.toHaveBeenCalled()
+    process.env.MISTRAL_API_KEY = "m"
+    fetchMock.mockReset().mockResolvedValueOnce(new Response("{}", { status: 503 })).mockResolvedValueOnce(mistralReply(JSON.stringify(answer)))
+    const raw = await explainLetterWithAi("text", "bg")
+    expect(normalizeLetterExplanation(raw)?.meaning).toBe("Das Schreiben sagt etwas.")
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([OVH_ENDPOINT, MISTRAL_ENDPOINT])
   })
 
   it("calls the EU Mistral endpoint with a bearer key and returns a normalizable answer", async () => {
