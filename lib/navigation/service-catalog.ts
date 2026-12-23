@@ -61,11 +61,11 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
   {
     id: "email-generator",
     href: "/email-generator",
-    title: { bg: "Подготви официално писмо", de: "Offiziellen Brief vorbereiten" },
-    detail: { bg: "Немска чернова с разбираем превод", de: "Deutscher Entwurf mit verständlicher Übersetzung" },
-    terms: { bg: "писмо отговор институция превод немски", de: "brief schreiben behörde antwort übersetzung" },
+    title: { bg: "Изпрати писмо", de: "Brief senden" },
+    detail: { bg: "Сканирай, напиши на български, изпрати на немски", de: "Scannen, auf Bulgarisch schreiben, auf Deutsch senden" },
+    terms: { bg: "писмо отговор институция превод немски сканирай изпрати имейл pdf", de: "brief schreiben behörde antwort übersetzung scannen senden email pdf" },
     onboarding: true,
-    benefit: { bg: "Немска чернова с разбираем превод", de: "Deutscher Entwurf mit verständlicher Übersetzung" }
+    benefit: { bg: "Сканирай, напиши на български и изпрати на немски", de: "Scannen, auf Bulgarisch schreiben und auf Deutsch senden" }
   },
   {
     id: "email",

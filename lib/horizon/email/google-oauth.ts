@@ -107,13 +107,18 @@ export async function googleAccount(accessToken: string): Promise<string> {
   return data.email
 }
 
+/** RFC 2047 encoded-word for a non-ASCII subject, so umlauts and Cyrillic survive in Gmail. */
+export function encodeMailSubject(subject: string): string {
+  return /^[\x20-\x7e]*$/.test(subject) ? subject : `=?UTF-8?B?${Buffer.from(subject, "utf8").toString("base64")}?=`
+}
+
 function base64Url(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url")
 }
 
 export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
   const boundary = `=_HORIZON_${randomBytes(12).toString("hex")}`
-  const lines = [`From: ${message.from}`, `To: ${message.to}`, `Subject: ${message.subject}`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", message.body]
+  const lines = [`From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", message.body]
   for (const attachment of message.attachments) {
     lines.push(`--${boundary}`, `Content-Type: ${attachment.contentType}; name="${attachment.filename}"`, `Content-Disposition: attachment; filename="${attachment.filename}"`, "Content-Transfer-Encoding: base64", "", Buffer.from(attachment.bytes).toString("base64").replace(/(.{76})/g, "$1\r\n"))
   }

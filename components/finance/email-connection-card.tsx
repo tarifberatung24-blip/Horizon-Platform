@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { BrandText } from "@/components/brand/horizon-wordmark"
+import { GoogleConnectButton } from "@/components/brand/google-connect-button"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
 import type { Locale } from "@/lib/i18n/dictionaries"
 
@@ -108,7 +109,7 @@ export function EmailConnectionCard({
         <div className="mt-5">
           {unavailableReason ? <p role="status" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{unavailableReason === "connection_lookup_failed" ? copy.connectionUnavailable : copy.notConfiguredNotice}</p> : null}
           {needsReconnect ? <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{copy.reconnectRequired}</p> : null}
-          {available ? <Button asChild disabled={connecting}><a href={connectHref} aria-busy={connecting} onClick={() => setConnecting(true)}>{connecting ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Plus className="mr-2 size-4" aria-hidden="true" />}{connecting ? copy.connecting : copy.connect}</a></Button> : <p role="status" className="text-sm text-muted-foreground">{copy.notConfiguredNotice}</p>}
+          {available ? <GoogleConnectButton href={connectHref} label={connecting ? copy.connecting : copy.connect} busy={connecting} onClick={() => setConnecting(true)} /> : <p role="status" className="text-sm text-muted-foreground">{copy.notConfiguredNotice}</p>}
         </div>
       )}
 

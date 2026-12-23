@@ -103,8 +103,8 @@ describe("platform routing", () => {
   it("localizes a resolved match", () => {
     const bg = resolvePlatformMatch("email-generator", "bg")
     const de = resolvePlatformMatch("email-generator", "de")
-    expect(bg?.title).toBe("Подготви официално писмо")
-    expect(de?.title).toBe("Offiziellen Brief vorbereiten")
+    expect(bg?.title).toBe("Изпрати писмо")
+    expect(de?.title).toBe("Brief senden")
     expect(bg?.href).toBe("/email-generator")
     expect(resolvePlatformMatch("learning-center", "bg")).toBeNull()
     expect(resolvePlatformMatch("nope", "bg")).toBeNull()

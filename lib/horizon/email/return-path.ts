@@ -1,7 +1,7 @@
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { isOnboardingServiceId } from "@/lib/navigation/service-catalog"
 
-const RETURNABLE_SUFFIXES = ["/onboarding/email", "/konto/integrationen/email", "/konto/vollmacht"] as const
+const RETURNABLE_SUFFIXES = ["/onboarding/email", "/konto/integrationen/email", "/konto/vollmacht", "/email-generator"] as const
 const DASHBOARD_SUFFIX = "/dashboard"
 const CASE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

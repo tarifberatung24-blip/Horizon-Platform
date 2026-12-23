@@ -11,6 +11,11 @@ describe("Google OAuth return paths", () => {
     expect(safeGoogleReturnPath("/bg/konto/vollmacht")).toBe("/bg/konto/vollmacht")
   })
 
+  it("returns to the send-letter page", () => {
+    expect(safeGoogleReturnPath("/bg/email-generator")).toBe("/bg/email-generator")
+    expect(safeGoogleReturnPath("/bg/email-generator?x=1")).toBeNull()
+  })
+
   it("allows the dashboard chat path with a strict start or case query", () => {
     expect(safeGoogleReturnPath("/bg/dashboard")).toBe("/bg/dashboard")
     expect(safeGoogleReturnPath("/de/dashboard?start=email")).toBe("/de/dashboard?start=email")

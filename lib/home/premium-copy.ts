@@ -43,6 +43,8 @@ export type PremiumHomeCopy = {
   featuresTitle: string
   featuresLead: string
   featuresIntro: string
+  /** The leading feature above the cards: scan, write in Bulgarian, send in German. */
+  flagship: { label: string; headline: string; cta: string }
   features: HomeFeature[]
   platformTitle: string
   platformBody: string
@@ -69,6 +71,7 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
   bg: {
     featuresBrand: "HORIZON by VZG",
     featuresTitle: "Пет интелигентни функции. Един по-лесен живот в Германия.",
+    flagship: { label: "HORIZON Scanner", headline: "Сканирай. Напиши на български. Изпрати на немски.", cta: "Изпрати писмо" },
     featuresLead: "Документи, договори, писма от институции, данъчна информация и важни срокове — вече на едно място.",
     featuresIntro: "HORIZON ти помага да сканираш, разбираш, организираш и управляваш важната информация от ежедневието си в Германия.",
     features: [
@@ -155,6 +158,7 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
   de: {
     featuresBrand: "HORIZON by VZG",
     featuresTitle: "Fünf intelligente Funktionen. Ein leichteres Leben in Deutschland.",
+    flagship: { label: "HORIZON Scanner", headline: "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden.", cta: "Brief senden" },
     featuresLead: "Dokumente, Verträge, Behördenbriefe, Steuerinformationen und wichtige Fristen — jetzt an einem Ort.",
     featuresIntro: "HORIZON hilft dir, wichtige Informationen aus deinem Alltag in Deutschland zu scannen, zu verstehen, zu ordnen und zu verwalten.",
     features: [
