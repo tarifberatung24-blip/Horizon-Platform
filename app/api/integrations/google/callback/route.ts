@@ -2,7 +2,7 @@ import { publicUrl } from "@/lib/http/public-origin"
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createClient } from "@/lib/supabase/server"
-import { exchangeGoogleCode, googleAccount, oauthStateHash, sealToken } from "@/lib/horizon/email/google-oauth"
+import { exchangeGoogleCode, googleAccount, googleRedirectUri, oauthStateHash, sealToken } from "@/lib/horizon/email/google-oauth"
 import { LOCALE_COOKIE_KEY, isLocale } from "@/lib/i18n/routing"
 import { defaultGoogleReturnPath, localeFromGoogleReturnPath, safeGoogleReturnPath } from "@/lib/horizon/email/return-path"
 import { campaignAttributionFromMetadata } from "@/lib/horizon/vollmacht/campaign-attribution"
@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.redirect(publicUrl(`/${locale}/auth/login?next=${encodeURIComponent(returnTo)}`, request))
 
   try {
-    const token = await exchangeGoogleCode(code)
+    const token = await exchangeGoogleCode(code, googleRedirectUri(request))
     if (!token.refresh_token) {
       console.error("[google-oauth] no refresh token returned")
       return finish("email_error", "reconnect_required")

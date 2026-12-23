@@ -46,7 +46,7 @@ export async function loadEmailConnection(): Promise<EmailConnectionState> {
 /**
  * Whether the deployment can run the Google consent flow at all.
  *
- * The connect route answers 503 with a JSON body when any of the three OAuth
+ * The connect route answers 503 with a JSON body when any of the OAuth
  * values is missing. Checking here lets the card disable the control and say so,
  * instead of linking the owner to a raw JSON error page.
  */
@@ -54,7 +54,6 @@ function googleOAuthConfigured(): boolean {
   return Boolean(
     process.env.HORIZON_GOOGLE_CLIENT_ID?.trim() &&
       process.env.HORIZON_GOOGLE_CLIENT_SECRET?.trim() &&
-      process.env.HORIZON_GOOGLE_REDIRECT_URI?.trim() &&
       process.env.HORIZON_EMAIL_TOKEN_ENCRYPTION_KEY?.trim(),
   )
 }
