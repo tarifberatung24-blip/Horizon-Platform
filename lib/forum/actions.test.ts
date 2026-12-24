@@ -39,3 +39,25 @@ describe("createForumComment", () => {
     expect(await createForumComment({ ok: false, message: null }, form())).toEqual({ ok: true, message: "COMMENTED" })
   })
 })
+
+describe("createForumPost", () => {
+  it("stores the language of the page the member writes on", async () => {
+    vi.resetModules()
+    const inserted: Array<Record<string, unknown>> = []
+    vi.doMock("@/lib/supabase/server", () => ({
+      createClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: { id: "u" } } }) },
+        from: () => ({ insert: async (row: Record<string, unknown>) => { inserted.push(row); return { error: null } } }),
+      }),
+    }))
+    const { createForumPost } = await import("./actions")
+    const fd = new FormData()
+    fd.set("locale", "de")
+    fd.set("category", "feedback")
+    fd.set("title", "Idee für HORIZON")
+    fd.set("body", "Bitte eine Erinnerung hinzufügen")
+    expect(await createForumPost({ ok: false, message: null }, fd)).toEqual({ ok: true, message: "POSTED" })
+    expect(inserted[0]).toMatchObject({ language: "de", category: "feedback", status: "published" })
+    vi.doUnmock("@/lib/supabase/server")
+  })
+})

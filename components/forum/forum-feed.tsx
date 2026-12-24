@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { MessageCircle, Pin, ThumbsUp } from "lucide-react"
 
@@ -36,10 +37,12 @@ export function ForumFeed({
       <h2 id="forum-feed" className="text-base font-bold">{copy.feedTitle}</h2>
       {posts.length === 0 ? <p className="paper paper-empty px-4 py-8 text-center text-sm text-muted-foreground">{copy.empty}</p> : null}
       {posts.map((post) => (
-        <article key={post.id} className="paper p-4 sm:p-5">
+        <article key={post.id} id={`post-${post.id}`} className="paper scroll-mt-24 p-4 sm:p-5">
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                {post.language !== locale ? <span className="rounded-full border border-border px-2 py-0.5 uppercase tracking-wide text-muted-foreground">{post.language}</span> : null}
+                {post.ideaStatus ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{copy.ideaStatus[post.ideaStatus]}</span> : null}
                 <span className={post.authorType === "official" ? "text-primary" : "text-muted-foreground"}>
                   {post.authorType === "official" ? copy.official : copy.member}
                 </span>
@@ -52,14 +55,38 @@ export function ForumFeed({
               <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">{copy.topic[post.officialTopic]}</span>
             ) : null}
           </header>
+          {post.language !== locale ? (
+            <p className="mt-3 rounded-sm border border-border px-3 py-2 text-xs text-muted-foreground">
+              {copy.otherLanguageNote}{" "}
+              {post.otherVersions.map((version) => (
+                <Link key={version.id} href={`/${version.language}/forum?post=${version.id}#post-${version.id}`} className="font-medium text-primary hover:underline">
+                  {copy.readVersion} {copy.languageName[version.language] ?? version.language}
+                </Link>
+              ))}
+            </p>
+          ) : post.otherVersions.length > 0 ? (
+            <p className="mt-3 text-xs">
+              {post.otherVersions.map((version) => (
+                <Link key={version.id} href={`/${version.language}/forum?post=${version.id}#post-${version.id}`} className="mr-3 font-medium text-primary hover:underline">
+                  {copy.readVersion} {copy.languageName[version.language] ?? version.language}
+                </Link>
+              ))}
+            </p>
+          ) : null}
           <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-foreground">{post.body}</p>
+          {post.sourceUrl ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {copy.source}:{" "}
+              <a href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{post.sourceName ?? post.sourceUrl}</a>
+            </p>
+          ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
             <form action={toggleForumReaction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="postId" value={post.id} />
               <Button type="submit" size="sm" variant={post.reacted ? "secondary" : "ghost"}>
-                <ThumbsUp className="size-4" /> {post.reacted ? copy.reacted : copy.useful} {post.helpfulCount > 0 ? `(${post.helpfulCount})` : ""}
+                <ThumbsUp className="size-4" /> {post.category === "feedback" ? (post.reacted ? copy.supported : copy.support) : post.reacted ? copy.reacted : copy.useful} {post.helpfulCount > 0 ? `(${post.helpfulCount})` : ""}
               </Button>
             </form>
             <span className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground"><MessageCircle className="size-4" /> {post.commentCount} {copy.comment}</span>

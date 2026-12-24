@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
-import type { ForumOfficialTopic } from "./contract"
+import type { ForumIdeaStatus, ForumOfficialTopic } from "./contract"
 
 type ForumCopy = {
   eyebrow: string
@@ -42,6 +42,30 @@ type ForumCopy = {
   commentFailed: string
   actionFailed: string
   topic: Record<ForumOfficialTopic, string>
+  showAllLanguages: string
+  onlyMyLanguage: string
+  languageName: Record<string, string>
+  otherLanguageNote: string
+  readVersion: string
+  source: string
+  viewAll: string
+  viewIdeas: string
+  ideasHint: string
+  support: string
+  supported: string
+  ideaStatus: Record<ForumIdeaStatus, string>
+  noStatus: string
+  languageLabel: string
+  createOtherVersion: string
+  noOtherVersion: string
+  sourceName: string
+  sourceUrl: string
+  saveAsDraft: string
+  draftSaved: string
+  draftsTitle: string
+  publishDraft: string
+  deleteDraft: string
+  setStatus: string
 }
 
 const copy: Record<Locale, ForumCopy> = {
@@ -53,7 +77,7 @@ const copy: Record<Locale, ForumCopy> = {
     composeTitle: "Нова публикация",
     category: "Тема",
     community: "Обсъждане",
-    feedback: "Мнение за платформата",
+    feedback: "Идея или подобрение за HORIZON",
     postTitle: "Заглавие",
     postBody: "Текст",
     publish: "Публикувай",
@@ -90,7 +114,32 @@ const copy: Record<Locale, ForumCopy> = {
       law: "Промяна в закона",
       promotion: "Реклама / партньорска информация",
       innovation: "Нова възможност",
+      news: "Новини",
     },
+    showAllLanguages: "Покажи и публикации на другия език",
+    onlyMyLanguage: "Само публикации на български",
+    languageName: { bg: "Български", de: "Deutsch" },
+    otherLanguageNote: "Тази публикация е на друг език.",
+    readVersion: "Прочети версията на",
+    source: "Източник",
+    viewAll: "Всички публикации",
+    viewIdeas: "Идеи и подобрения",
+    ideasHint: "Предложи идея или подобрение за HORIZON. Подкрепи чужда идея с един клик и обсъдете я в коментарите.",
+    support: "Подкрепям идеята",
+    supported: "Подкрепена",
+    ideaStatus: { planned: "Планирано", done: "Готово" },
+    noStatus: "Без статус",
+    languageLabel: "Език",
+    createOtherVersion: "Създай и версия на друг език (чернова)",
+    noOtherVersion: "Без",
+    sourceName: "Източник (име)",
+    sourceUrl: "Източник (линк)",
+    saveAsDraft: "Запази като чернова",
+    draftSaved: "Черновата е запазена. Публикувай я от модерирането.",
+    draftsTitle: "Чернови",
+    publishDraft: "Публикувай",
+    deleteDraft: "Изтрий",
+    setStatus: "Статус на идеята",
   },
   de: {
     eyebrow: "Community",
@@ -100,7 +149,7 @@ const copy: Record<Locale, ForumCopy> = {
     composeTitle: "Neuer Beitrag",
     category: "Thema",
     community: "Austausch",
-    feedback: "Feedback zur Plattform",
+    feedback: "Idee oder Verbesserung für HORIZON",
     postTitle: "Titel",
     postBody: "Text",
     publish: "Veröffentlichen",
@@ -137,7 +186,32 @@ const copy: Record<Locale, ForumCopy> = {
       law: "Gesetzesänderung",
       promotion: "Werbung / Partnerinformation",
       innovation: "Neue Möglichkeit",
+      news: "Nachrichten",
     },
+    showAllLanguages: "Auch Beiträge in der anderen Sprache anzeigen",
+    onlyMyLanguage: "Nur Beiträge auf Deutsch",
+    languageName: { bg: "Български", de: "Deutsch" },
+    otherLanguageNote: "Dieser Beitrag ist in einer anderen Sprache verfasst.",
+    readVersion: "Version lesen auf",
+    source: "Quelle",
+    viewAll: "Alle Beiträge",
+    viewIdeas: "Ideen & Verbesserungen",
+    ideasHint: "Schlage eine Idee oder Verbesserung für HORIZON vor. Unterstütze fremde Ideen mit einem Klick und diskutiert sie in den Kommentaren.",
+    support: "Idee unterstützen",
+    supported: "Unterstützt",
+    ideaStatus: { planned: "Geplant", done: "Erledigt" },
+    noStatus: "Kein Status",
+    languageLabel: "Sprache",
+    createOtherVersion: "Auch Version in anderer Sprache anlegen (Entwurf)",
+    noOtherVersion: "Keine",
+    sourceName: "Quelle (Name)",
+    sourceUrl: "Quelle (Link)",
+    saveAsDraft: "Als Entwurf speichern",
+    draftSaved: "Der Entwurf ist gespeichert. Veröffentliche ihn in der Moderation.",
+    draftsTitle: "Entwürfe",
+    publishDraft: "Veröffentlichen",
+    deleteDraft: "Löschen",
+    setStatus: "Status der Idee",
   },
 }
 
