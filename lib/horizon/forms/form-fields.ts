@@ -1,0 +1,97 @@
+/**
+ * Pulls the answers of the Kindergeld and tax wizards out of the text of a
+ * document (birth certificate, registration certificate, wage tax statement).
+ * Plain patterns, no AI: the text never leaves our server. Anything not found
+ * stays out of the result so the person fills it in; the wizard only fills
+ * empty answers and shows every value for correction.
+ */
+export type FormKind = "kindergeld" | "steuer"
+export type FormFields = Record<string, string>
+
+const NAME = String.raw`[A-ZÄÖÜА-Я][a-zäöüßа-я'-]+`
+const LABEL = String.raw`(?:Familienname|Nachname|Geburts|Фамилия)`
+const STREET = String.raw`[A-ZÄÖÜ][\wäöüß.-]*(?:straße|strasse|str\.|weg|allee|platz|gasse|ring|damm|ufer|chaussee)\s*\d{1,4}\s?[a-z]?`
+
+const flatten = (text: string) => text.replace(/\s+/g, " ")
+
+/** dd.mm.yyyy (or dd/mm/yyyy) to yyyy-mm-dd, only for a real date. */
+function toIsoDate(day: string, month: string, year: string): string | null {
+  const d = Number(day)
+  const m = Number(month)
+  const y = Number(year)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null
+  return `${year}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+}
+
+function childBirthDate(flat: string, now: Date): string | undefined {
+  const m = flat.match(/(?:Geburtsdatum|geboren am|Date of birth|Дата на раждане|роден[а]? на)[^\d]{0,40}(\d{1,2})[./](\d{1,2})[./](\d{4})/i)
+  if (!m) return undefined
+  const iso = toIsoDate(m[1], m[2], m[3])
+  if (!iso) return undefined
+  const year = Number(m[3])
+  // A child for Kindergeld is under 25; a date outside that is a misread.
+  return year >= now.getUTCFullYear() - 25 && iso <= now.toISOString().slice(0, 10) ? iso : undefined
+}
+
+function address(flat: string): string | undefined {
+  const street = flat.match(new RegExp(STREET))
+  if (!street) return undefined
+  const after = flat.slice((street.index ?? 0) + street[0].length, (street.index ?? 0) + street[0].length + 40)
+  const city = after.match(new RegExp(String.raw`^[\s,]*(\d{5})\s+(${NAME}(?:-${NAME})?)`))
+  const base = street[0].replace(/\s+/g, " ").trim()
+  return city ? `${base}, ${city[1]} ${city[2]}` : base
+}
+
+function kindergeld(flat: string, now: Date): FormFields {
+  const out: FormFields = {}
+  const isBirthCertificate = /Geburtsurkunde|Geburtenregister|Geburtenbuch|удостоверение за раждане|Birth certificate/i.test(flat)
+
+  const birth = childBirthDate(flat, now)
+  if (birth) out.childBirthDate = birth
+
+  const given = flat.match(new RegExp(String.raw`(?:Vornamen?(?:\(n\))?|Име)\s*[:：]?\s*(${NAME}(?: (?!${LABEL})${NAME})?)`))
+  const family = flat.match(new RegExp(String.raw`(?:Familienname|Nachname|Фамилия)\s*[:：]?\s*(${NAME}(?:-${NAME})?)`))
+  const childNamed = flat.match(new RegExp(String.raw`(?:Name des Kindes|Име на детето)\s*[:：]?\s*(${NAME} ${NAME})`))
+
+  if (childNamed) out.childName = childNamed[1]
+  else if (isBirthCertificate && given && family) out.childName = `${given[1]} ${family[1]}`
+  else if (!isBirthCertificate) {
+    if (given) out.firstName = given[1]
+    if (family) out.lastName = family[1]
+  }
+
+  const addr = address(flat)
+  if (addr && !isBirthCertificate) out.address = addr
+  return out
+}
+
+function tax(flat: string, now: Date): FormFields {
+  const out: FormFields = {}
+  const maxYear = now.getUTCFullYear()
+  const inRange = (y: number) => y >= 2015 && y <= maxYear
+
+  const labelled = flat.match(/(?:Steuerjahr|Veranlagungszeitraum|Kalenderjahr|Bescheinigungszeitraum|Jahr)[^\d]{0,30}(20\d{2})/i)
+  let year = labelled ? Number(labelled[1]) : undefined
+  if (!year || !inRange(year)) {
+    year = undefined
+    // Without a label, trust the most frequent plausible year of a tax document.
+    if (/Lohnsteuerbescheinigung|Steuerbescheid|Einkommensteuer|Jahresbescheinigung/i.test(flat)) {
+      const counts = new Map<number, number>()
+      for (const hit of flat.matchAll(/\b(20\d{2})\b/g)) {
+        const y = Number(hit[1])
+        if (inRange(y)) counts.set(y, (counts.get(y) ?? 0) + 1)
+      }
+      year = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0]
+    }
+  }
+  if (year) out.taxYear = String(year)
+
+  if (/Lohnsteuerbescheinigung|Bruttoarbeitslohn|Arbeitgeber/i.test(flat)) out.employmentType = "Arbeitnehmer"
+  return out
+}
+
+export function parseFormText(kind: FormKind, text: string, now: Date = new Date()): FormFields {
+  const flat = flatten(text)
+  return kind === "kindergeld" ? kindergeld(flat, now) : tax(flat, now)
+}
