@@ -29,6 +29,8 @@ export type LetterTextResult =
        * blank back side or an unreadable page, so the original must be kept.
        */
       complete: boolean
+      /** Pages (1-based) that have no text layer and gave no usable OCR text: they may hold the deadline. */
+      unreadPages: number[]
     }
   | { status: "no_text" }
   /** More scanned pages than one OCR run reads: explaining the rest would silently drop pages. */
@@ -68,7 +70,7 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
     const result = await (deps.ocr ?? new TesseractOcrProvider()).recognize(bytes)
     const text = clean(result.text)
     return text.length >= MIN_LETTER_CHARS && result.confidence >= MIN_OCR_CONFIDENCE
-      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true }
+      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true, unreadPages: [] }
       : { status: "no_text" }
   }
 
@@ -85,6 +87,7 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
   const confidences: number[] = []
   let complete = true
+  const unreadPages: number[] = []
   const text = clean(
     pages
       .map((page) => {
@@ -92,7 +95,10 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
         // A page read at noise level adds nothing: it is treated as unread.
         const readable = ocr && ocr.confidence >= MIN_OCR_CONFIDENCE
         const ocrText = readable ? clean(ocr.text) : ""
-        if (page.needsOcr && !ocrText) complete = false
+        if (page.needsOcr && !ocrText) {
+          complete = false
+          unreadPages.push(page.pageNo)
+        }
         if (!readable) return page.text
         // OCR only adds to a page: a blank back side adds nothing, and the
         // exact embedded text (a date, an amount) is always kept beside it.
@@ -105,6 +111,6 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   )
   if (text.length < MIN_LETTER_CHARS) return { status: "no_text" }
   return confidences.length > 0
-    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences), complete }
-    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1, complete }
+    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences), complete, unreadPages }
+    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1, complete, unreadPages }
 }

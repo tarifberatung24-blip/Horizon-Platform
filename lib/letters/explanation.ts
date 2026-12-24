@@ -83,6 +83,8 @@ export type LetterExplanation = {
    * so instead of "no deadline" and offers to enter the date.
    */
   deadlineUnclear?: boolean
+  /** Pages (1-based) of a scanned PDF that could not be read; the deadline may be on them. */
+  unreadPages?: number[]
   urgency: Urgency
   consequences: string
   /** Empty when the letter names no law. Older stored rows have none. */

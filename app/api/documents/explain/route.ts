@@ -93,6 +93,7 @@ export async function POST(request: Request) {
     let ocrConfidence = 1
     let readByOcr = false
     let readCompletely = false
+    let unreadPages: number[] = []
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
     // Stored text of a photo whose original is already deleted: keep the cap
     // the first reading had.
@@ -116,6 +117,7 @@ export async function POST(request: Request) {
           ocrConfidence = extracted.ocrConfidence
           readByOcr = extracted.source === "ocr"
           readCompletely = extracted.complete
+          unreadPages = extracted.unreadPages ?? []
           // A text layer is exact, so it is cached right away. An OCR reading
           // is cached only once its explanation (with its confidence) is stored.
           if (!readByOcr) {
@@ -148,6 +150,8 @@ export async function POST(request: Request) {
     explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
     // A deadline the photo hid ("95.01.2027") must not read as "no deadline".
     if (!explanation.deadline && hasUnclearDate(text)) explanation = { ...explanation, deadlineUnclear: true }
+    // A page that could not be read may hold the deadline: the screen says which one.
+    if (unreadPages.length > 0) explanation = { ...explanation, unreadPages: unreadPages.slice(0, 20) }
 
     const result: StoredLetterExplanation = {
       kind: LETTER_EXPLANATION_KIND,

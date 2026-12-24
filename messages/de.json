@@ -1397,6 +1397,7 @@
     "rateLimited": "Zu viele Briefe auf einmal. Bitte später noch einmal.",
     "retry": "Nochmal versuchen",
     "tooManyPages": "Der Brief hat zu viele gescannte Seiten. Lade nur die Seiten des Briefs hoch (bis zu 10) oder fotografiere ihn Seite für Seite.",
+    "unreadPages": "Nicht lesbar: Seite {pages}. Dort können Frist oder Betrag stehen. Fotografiere sie neu.",
     "lowConfidence": "Das Foto ist nicht ganz scharf. Vergleiche Daten, Beträge und Namen mit dem Brief.",
     "meaning": "Was bedeutet das?",
     "steps": "Was jetzt tun",
