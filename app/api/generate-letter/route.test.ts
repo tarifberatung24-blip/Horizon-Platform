@@ -9,7 +9,8 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/commercial/free-daily-ai", () => ({
   DAILY_LIMIT_CODE: "DAILY_AI_LIMIT",
-  consumeFreeDailyAiTask: async () => ({ allowed: true }),
+  peekFreeDailyAiTask: async () => ({ allowed: true }),
+  commitFreeDailyAiTask: async () => undefined,
 }))
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
