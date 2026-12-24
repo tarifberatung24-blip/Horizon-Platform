@@ -89,9 +89,11 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
     pages
       .map((page) => {
         const ocr = ocrPages.find((entry) => entry.pageNo === page.pageNo)
-        const ocrText = ocr ? clean(ocr.text) : ""
+        // A page read at noise level adds nothing: it is treated as unread.
+        const readable = ocr && ocr.confidence >= MIN_OCR_CONFIDENCE
+        const ocrText = readable ? clean(ocr.text) : ""
         if (page.needsOcr && !ocrText) complete = false
-        if (!ocr) return page.text
+        if (!readable) return page.text
         // OCR only adds to a page: a blank back side adds nothing, and the
         // exact embedded text (a date, an amount) is always kept beside it.
         if (ocrText.length <= page.text.length) return page.text

@@ -24,6 +24,19 @@ describe("extractLetterText", () => {
     expect(await extractLetterText(bytes, "image/jpeg", { ocr: fair })).toMatchObject({ status: "extracted", ocrConfidence: 0.45 })
   })
 
+  it("ignores a scanned PDF page read at noise level but keeps the text-layer pages", async () => {
+    const noisyScan = vi.fn(async () => [{ pageNo: 2, text: "Qwk 12 zz Lorem kdjf hhh ??? 95.01.2027 sdfsdf wwww ooo", confidence: 0.3, needsOcr: false }])
+    const pages = [
+      { pageNo: 1, text: "Sehr geehrte Frau Petrova, bitte reichen Sie die Unterlagen ein. Dies ist die erste Seite mit genug Text, damit sie keinen Scan braucht und der Brief lesbar bleibt, weil hier eine sehr lange digitale Textebene steht, die mehr als zweihundert Zeichen enthalten muss, damit die Seite nicht als Scan gilt und OCR nicht gebraucht wird.", confidence: 1, needsOcr: false },
+      { pageNo: 2, text: "", confidence: 0, needsOcr: true },
+    ]
+    const result = await extractLetterText(bytes, "application/pdf", { readPdfPages: async () => pages, ocrPdfPages: noisyScan })
+    expect(result).toMatchObject({ status: "extracted", source: "pdf_text", complete: false })
+    expect((result as { text: string }).text).not.toContain("95.01.2027")
+    const onlyScan = await extractLetterText(bytes, "application/pdf", { readPdfPages: async () => [pages[1]], ocrPdfPages: noisyScan })
+    expect(onlyScan).toEqual({ status: "no_text" })
+  })
+
   it("reports no text for a photo OCR cannot read", async () => {
     expect(await extractLetterText(bytes, "image/jpeg", { ocr: ocr("~ ~") })).toEqual({ status: "no_text" })
   })

@@ -11,6 +11,7 @@ import { suggestLetterRecipient } from "@/lib/letters/reply-draft"
 import {
   LETTER_EXPLANATION_KIND,
   LETTER_EXPLANATION_VERSION,
+  hasUnclearDate,
   normalizeLetterExplanation,
   UUID_PATTERN,
   type LetterLocale,
@@ -145,6 +146,8 @@ export async function POST(request: Request) {
     // A blurry photo can read wrong: the stored confidence never exceeds the
     // OCR's, and the screen asks the user to check dates and amounts.
     explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
+    // A deadline the photo hid ("95.01.2027") must not read as "no deadline".
+    if (!explanation.deadline && hasUnclearDate(text)) explanation = { ...explanation, deadlineUnclear: true }
 
     const result: StoredLetterExplanation = {
       kind: LETTER_EXPLANATION_KIND,

@@ -174,7 +174,9 @@ export function LetterExplainerView({
                 {copy.deadline.label.replace("{date}", dateFormat.format(new Date(`${deadline}T00:00:00Z`)))}{daysText && !deadlineState.done ? ` · ${daysText}` : ""}
               </DeskStatusBadge>
             ) : (
-              <DeskStatusBadge className="text-xs">{copy.deadline.none}</DeskStatusBadge>
+              e.deadlineUnclear
+                ? <DeskStatusBadge tone="warning" className="text-xs"><TriangleAlert className="mr-1 inline size-3.5" aria-hidden="true" />{copy.deadline.unclear}</DeskStatusBadge>
+                : <DeskStatusBadge className="text-xs">{copy.deadline.none}</DeskStatusBadge>
             )}
             {deadline && deadlineState.done ? (
               <DeskStatusBadge tone="success" className="text-xs">

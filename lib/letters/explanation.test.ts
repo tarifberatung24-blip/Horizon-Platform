@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   daysUntil,
+  hasUnclearDate,
   normalizeLetterExplanation,
   parseIsoDate,
   readStoredLetterExplanation,
@@ -141,5 +142,21 @@ describe("readStoredLetterExplanation", () => {
     expect(readStoredLetterExplanation({ documentType: "Bescheid" })).toBeNull()
     expect(readStoredLetterExplanation({ ...stored, locale: "fr" })).toBeNull()
     expect(readStoredLetterExplanation(null)).toBeNull()
+  })
+})
+
+describe("hasUnclearDate", () => {
+  it("flags dates that OCR damaged", () => {
+    expect(hasUnclearDate("Bitte zahlen Sie den Betrag bis zum 95.01.2027, Danach")).toBe(true)
+    expect(hasUnclearDate("bis 05.13.2027 zahlen")).toBe(true)
+    expect(hasUnclearDate("bis zum O5.01.2027")).toBe(true)
+    expect(hasUnclearDate("bis zum 00.01.2027")).toBe(true)
+  })
+
+  it("leaves real dates and ordinary numbers alone", () => {
+    expect(hasUnclearDate("bis zum 05.01.2027 und am 31.12.2026")).toBe(false)
+    expect(hasUnclearDate("Betrag 1.176,00 EUR, Aktenzeichen 12.345.2027")).toBe(false)
+    expect(hasUnclearDate("Steuernummer 12/345/67890, Telefon 0123.456.7890")).toBe(false)
+    expect(hasUnclearDate("")).toBe(false)
   })
 })
