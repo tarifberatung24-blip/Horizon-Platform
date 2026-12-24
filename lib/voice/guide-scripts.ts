@@ -14,6 +14,7 @@
  */
 
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { isFrozenPath } from "@/lib/navigation/mvp-freeze"
 
 export type VoiceScript = {
   /** Matches the id of the service in `lib/navigation/service-catalog.ts`; "overview" is the intro. */
@@ -125,6 +126,11 @@ export const voiceScripts: readonly VoiceScript[] = [
     },
   },
 ]
+
+/** The scripts whose function is live: a frozen function (see lib/navigation/mvp-freeze.ts) is not offered. */
+export function liveVoiceScripts(): VoiceScript[] {
+  return voiceScripts.filter((script) => !script.href || !isFrozenPath(script.href))
+}
 
 export function voiceAudioPath(locale: Locale, id: string) {
   return `/audio/guide/${locale}/${id}.mp3`
