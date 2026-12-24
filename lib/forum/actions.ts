@@ -1,19 +1,22 @@
 "use server"
 
+import { randomUUID } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { getAdmin } from "@/lib/admin/access"
 import { recordAdminAudit } from "@/lib/admin/audit"
 import { createJourneyDb } from "@/lib/journey/db"
-import { isLocale } from "@/lib/i18n/dictionaries"
+import { isLocale, locales } from "@/lib/i18n/dictionaries"
 import { createClient } from "@/lib/supabase/server"
 import {
   forumAnnouncementSchema,
   forumCommentSchema,
   forumPostSchema,
   forumReportSchema,
+  isForumLanguage,
 } from "./contract"
+import { forumIdeaStatuses } from "./contract"
 
 export type ForumActionState = { message: string | null; ok: boolean }
 
@@ -48,6 +51,8 @@ export async function createForumPost(
     author_type: "member",
     category: parsed.data.category,
     official_topic: null,
+    // The language is the page the member is writing on; there is no language field to fill in.
+    language: path.slice(1, 3),
     title: parsed.data.title,
     body: parsed.data.body,
     status: "published",
@@ -127,36 +132,116 @@ export async function reportForumContent(
   return { ok: true, message: "REPORTED" }
 }
 
+function optionalText(value: FormDataEntryValue | null): string | undefined {
+  return typeof value === "string" && value.trim() ? value : undefined
+}
+
 export async function createForumAnnouncement(
   _previous: ForumActionState,
   formData: FormData,
 ): Promise<ForumActionState> {
   const path = forumPath(formData.get("locale"))
+  const altLanguage = optionalText(formData.get("altLanguage"))
   const parsed = forumAnnouncementSchema.safeParse({
     topic: formData.get("topic"),
     title: formData.get("title"),
     body: formData.get("body"),
     pinned: formData.get("pinned") === "on",
+    language: optionalText(formData.get("language")) ?? path?.slice(1, 3),
+    sourceName: optionalText(formData.get("sourceName")),
+    sourceUrl: optionalText(formData.get("sourceUrl")),
+    saveAsDraft: formData.get("saveAsDraft") === "on",
+    translation: altLanguage
+      ? { language: altLanguage, title: formData.get("altTitle"), body: formData.get("altBody") }
+      : undefined,
   })
   if (!path || !parsed.success) return { ok: false, message: "INVALID_POST" }
+  const input = parsed.data
+  const language = input.language ?? path.slice(1, 3)
+  if (!isForumLanguage(language) || input.translation?.language === language) return { ok: false, message: "INVALID_POST" }
+  if ((input.sourceName && !input.sourceUrl) || (!input.sourceName && input.sourceUrl)) return { ok: false, message: "INVALID_POST" }
 
   const admin = await getAdmin()
   const db = createJourneyDb()
   if (!admin || !db) return { ok: false, message: "UNAUTHORIZED" }
-  const { error } = await db.from("forum_posts").insert({
+
+  const groupId = input.translation ? randomUUID() : null
+  const base = {
     author_id: admin.id,
     author_type: "official",
     category: "announcement",
-    official_topic: parsed.data.topic,
-    title: parsed.data.title,
-    body: parsed.data.body,
-    status: "published",
-    is_pinned: parsed.data.pinned,
+    official_topic: input.topic,
+    source_name: input.sourceName ?? null,
+    source_url: input.sourceUrl ?? null,
+    translation_group_id: groupId,
     is_locked: false,
+  }
+  const { error } = await db.from("forum_posts").insert({
+    ...base,
+    language,
+    title: input.title,
+    body: input.body,
+    status: input.saveAsDraft ? "draft" : "published",
+    is_pinned: input.pinned,
   })
   if (error) return { ok: false, message: "POST_FAILED" }
+
+  if (input.translation) {
+    // The other version is always a draft: the editor reviews and publishes it on its own.
+    const { error: altError } = await db.from("forum_posts").insert({
+      ...base,
+      language: input.translation.language,
+      title: input.translation.title,
+      body: input.translation.body,
+      status: "draft",
+      is_pinned: false,
+    })
+    if (altError) return { ok: false, message: "POST_FAILED" }
+  }
   revalidatePath(path)
-  return { ok: true, message: "POSTED" }
+  revalidatePath(`/${path.slice(1, 3)}/admin/forum`)
+  return { ok: true, message: input.saveAsDraft || input.translation ? "DRAFTED" : "POSTED" }
+}
+
+/** Publish or delete an official draft (news from the API, or a second language version). */
+export async function reviewForumDraft(formData: FormData) {
+  const locale = formData.get("locale")
+  const postId = uuidSchema.safeParse(formData.get("postId"))
+  const decision = formData.get("decision")
+  if (typeof locale !== "string" || !isLocale(locale) || !postId.success) return
+  if (decision !== "publish" && decision !== "delete") return
+
+  const admin = await getAdmin()
+  const db = createJourneyDb()
+  if (!admin || !db) return
+  const result =
+    decision === "publish"
+      ? await db.from("forum_posts").update({ status: "published", created_at: new Date().toISOString() }).eq("id", postId.data).eq("status", "draft")
+      : await db.from("forum_posts").delete().eq("id", postId.data).eq("status", "draft")
+  if (!result.error) {
+    await recordAdminAudit(db, admin, decision === "publish" ? "admin.publish_forum_draft" : "admin.delete_forum_draft", { postId: postId.data })
+    for (const target of locales) revalidatePath(`/${target}/forum`)
+    revalidatePath(`/${locale}/admin/forum`)
+  }
+}
+
+/** Owner sets "planned" / "done" on an idea, or clears it with an empty value. */
+export async function setForumIdeaStatus(formData: FormData) {
+  const locale = formData.get("locale")
+  const postId = uuidSchema.safeParse(formData.get("postId"))
+  const raw = formData.get("ideaStatus")
+  const status = raw === "" ? null : (forumIdeaStatuses as readonly unknown[]).includes(raw) ? (raw as string) : undefined
+  if (typeof locale !== "string" || !isLocale(locale) || !postId.success || status === undefined) return
+
+  const admin = await getAdmin()
+  const db = createJourneyDb()
+  if (!admin || !db) return
+  const { error } = await db.from("forum_posts").update({ idea_status: status }).eq("id", postId.data).eq("category", "feedback")
+  if (!error) {
+    await recordAdminAudit(db, admin, "admin.set_forum_idea_status", { postId: postId.data, status })
+    for (const target of locales) revalidatePath(`/${target}/forum`)
+    revalidatePath(`/${locale}/admin/forum`)
+  }
 }
 
 export async function moderateForumPost(formData: FormData) {
