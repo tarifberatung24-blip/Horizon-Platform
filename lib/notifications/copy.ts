@@ -43,6 +43,10 @@ export const inboxCopy: Record<
     emailOn: string
     emailOff: string
     emailLabel: string
+    reminderOffer: string
+    reminderActive: string
+    reminderStop: string
+    reminderFailed: string
     emailFooter: string
     emailSignature: string
     showAll: (count: number) => string
@@ -51,26 +55,34 @@ export const inboxCopy: Record<
 > = {
   bg: {
     title: "Пощенска кутия",
-    empty: "Още няма съобщения. Тук ще виждаш отчети и напомняния за сроковете си.",
+    empty: "Още няма съобщения. Тук ще виждаш напомняния за сроковете си.",
     markAll: "Маркирай всички като прочетени",
     unread: (count) => (count === 1 ? "1 ново" : `${count} нови`),
     emailOn: "Имейл известията са включени",
     emailOff: "Имейл известията са изключени",
     emailLabel: "Получавай напомняния за срокове и по имейл",
-    emailFooter: "Получаваш този имейл, защото имаш профил в HORIZON. Можеш да изключиш имейлите в Пощенската кутия на таблото.",
+    reminderOffer: "Напомни ми по имейл",
+    reminderActive: "Имейл напомнянията са включени за всички твои срокове.",
+    reminderStop: "Изключи",
+    reminderFailed: "Не се запази. Опитай пак.",
+    emailFooter: "Получаваш този имейл, защото имейл напомнянията за срокове са включени в профила ти в HORIZON. Можеш да ги изключиш в Пощенската кутия на таблото.",
     emailSignature: "Екипът на HORIZON by VZG",
     showAll: (count) => `Покажи всички (${count})`,
     showLess: "Покажи по-малко",
   },
   de: {
     title: "Postfach",
-    empty: "Noch keine Nachrichten. Hier siehst du Berichte und Erinnerungen an deine Fristen.",
+    empty: "Noch keine Nachrichten. Hier siehst du Erinnerungen an deine Fristen.",
     markAll: "Alle als gelesen markieren",
     unread: (count) => (count === 1 ? "1 neu" : `${count} neu`),
     emailOn: "E-Mail-Benachrichtigungen sind an",
     emailOff: "E-Mail-Benachrichtigungen sind aus",
     emailLabel: "Fristen-Erinnerungen auch per E-Mail erhalten",
-    emailFooter: "Du bekommst diese E-Mail, weil du ein HORIZON-Profil hast. Du kannst die E-Mails im Postfach deines Dashboards abschalten.",
+    reminderOffer: "Per E-Mail erinnern",
+    reminderActive: "E-Mail-Erinnerungen sind für alle deine Fristen an.",
+    reminderStop: "Ausschalten",
+    reminderFailed: "Nicht gespeichert. Bitte erneut versuchen.",
+    emailFooter: "Du erhältst diese E-Mail, weil E-Mail-Erinnerungen an Fristen in deinem HORIZON-Konto eingeschaltet sind. Du kannst sie im Postfach auf dem Dashboard ausschalten.",
     emailSignature: "Dein Team von HORIZON by VZG",
     showAll: (count) => `Alle anzeigen (${count})`,
     showLess: "Weniger anzeigen",

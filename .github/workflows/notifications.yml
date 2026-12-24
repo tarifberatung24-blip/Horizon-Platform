@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: check = test the mail server only; run = send reminders
+        description: check = log in to the mail server; test-send = mail our own sender; run = send reminders
         type: choice
-        options: [check, run]
+        options: [check, test-send, run]
         default: check
 
 permissions:
@@ -36,5 +36,5 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           MODE: ${{ inputs.mode || 'run' }}
         run: |
-          case "$MODE" in check|run) ;; *) exit 1 ;; esac
+          case "$MODE" in check|test-send|run) ;; *) exit 1 ;; esac
           flyctl ssh console -a vzgplatform -C "node /app/scripts/ops/notifications-run.mjs $MODE"

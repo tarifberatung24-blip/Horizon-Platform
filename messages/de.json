@@ -1413,7 +1413,7 @@
       "today": "heute",
       "overdue": "seit {days} Tagen vorbei",
       "none": "Keine Frist erkannt",
-      "remind": "Wir erinnern dich vor der Frist.",
+      "remind": "Vor der Frist siehst du eine Erinnerung im Postfach.",
       "done": "Erledigt",
       "undo": "Rückgängig",
       "wrong": "Stimmt nicht",

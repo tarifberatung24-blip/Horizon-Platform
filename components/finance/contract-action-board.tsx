@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { AlertTriangle, CalendarClock, CheckCircle2, FileText, Pencil, Quote, ShieldCheck, Sparkles, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { EmailReminderSwitch } from "@/components/notifications/email-reminder-switch"
 import { useLanguage } from "@/lib/i18n/language-context"
 import {
   boardForContract,
@@ -194,6 +195,8 @@ export function ContractActionBoard({
       <Button size="sm" variant="outline" onClick={() => void addReminder()} disabled={busy}><CalendarClock className="mr-2 size-4" aria-hidden="true" />{busy ? copy.reminderAdding : copy.reminderAdd}</Button>
       <Button size="sm" variant="outline" onClick={() => void remove()} disabled={busy}><Trash2 className="mr-2 size-4" aria-hidden="true" />{busy ? copy.deleting : copy.delete}</Button>
     </div>
+
+    {contract.cancellation_deadline ? <EmailReminderSwitch /> : null}
 
     {editing && <div className="paper paper-note space-y-3 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold"><FileText className="size-4 text-primary" aria-hidden="true" />{copy.editTitle}</p>

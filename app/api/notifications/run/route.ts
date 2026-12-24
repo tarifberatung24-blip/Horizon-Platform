@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { secretMatches } from "@/lib/affiliate/operator-auth"
 import { resolveSmtpConfig } from "@/lib/horizon/connectors/store"
 import { testSmtpConnection } from "@/lib/horizon/connectors/test"
+import { createSmtpProvider } from "@/lib/horizon/send/smtp-provider"
 import { publicOrigin } from "@/lib/http/public-origin"
 import { SCAN_PAGES_BUCKET } from "@/lib/scanner/pages"
 import {
@@ -15,9 +16,10 @@ import {
 /**
  * Daily notifications run (GitHub Actions cron, see .github/workflows/notifications.yml).
  *
- * For every user: write the due notifications, then e-mail the fresh deadline
- * reminders when SMTP is configured. `?check=mail` only connects and logs in to
- * the mail server: it sends nothing and touches no user data. Auth: `x-horizon-cron-secret` must equal
+ * For every user: write the due deadline notifications, then e-mail the fresh
+ * ones to users who switched e-mail reminders on. `?check=mail` only logs in to
+ * the mail server and sends nothing; `?check=send` sends one test message to our
+ * own sender address. Neither touches user data. Auth: `x-horizon-cron-secret` must equal
  * NOTIFICATIONS_CRON_SECRET (at least 16 characters); without the secret the
  * route is disabled (503), never open.
  */
@@ -31,13 +33,21 @@ function readCronSecret(): string | null {
   return value && value.length >= 16 ? value : null
 }
 
-async function checkMail() {
+async function checkMail(send: boolean) {
   const resolved = await resolveSmtpConfig()
   if (!resolved.config.ok) {
     return { mail: "not_configured", missing: resolved.config.missing, invalid: resolved.config.invalid }
   }
   const tested = await testSmtpConnection(resolved.config.config)
-  return { mail: tested.ok ? "ok" : tested.reason, source: resolved.source }
+  if (!tested.ok || !send) return { mail: tested.ok ? "ok" : tested.reason, source: resolved.source }
+  // The only recipient is the configured sender itself, never a user.
+  const sent = await createSmtpProvider(resolved.config).send({
+    to: resolved.config.config.from,
+    subject: "HORIZON: test reminder",
+    body: "Test of the deadline reminder delivery. No action needed.",
+    attachments: [],
+  })
+  return { mail: sent.status === "SENT" ? "sent" : sent.status, source: resolved.source }
 }
 
 /**
@@ -70,8 +80,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ code: "UNAUTHORIZED" }, { status: 401 })
   }
 
-  if (new URL(request.url).searchParams.get("check") === "mail") {
-    return NextResponse.json(await checkMail(), { status: 200, headers: { "Cache-Control": "no-store" } })
+  const check = new URL(request.url).searchParams.get("check")
+  if (check === "mail" || check === "send") {
+    return NextResponse.json(await checkMail(check === "send"), { status: 200, headers: { "Cache-Control": "no-store" } })
   }
 
   const client = createNotificationsServiceClient()
