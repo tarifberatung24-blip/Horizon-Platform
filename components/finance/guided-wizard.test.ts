@@ -21,3 +21,12 @@ describe("GuidedWizard document upload", () => {
     expect(source).toContain("...answers, ...Object.fromEntries(added)")
   })
 })
+
+describe("GuidedWizard Kindergeld ending", () => {
+  it("points to the official Familienkasse form and online route, not a free-form letter", () => {
+    expect(source).toContain("https://www.familienkasse.de")
+    expect(source).toContain("kg1-antrag-kindergeld")
+    expect(source).toContain("kg1-anlagekind")
+    expect(source).toContain("<KindergeldNextSteps")
+  })
+})
