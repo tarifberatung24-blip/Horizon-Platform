@@ -40,3 +40,17 @@ describe("parseFormText steuer", () => {
     expect(parseFormText("steuer", "Steuerjahr 2099", NOW).taxYear).toBeUndefined()
   })
 })
+
+describe("detectFormKind", () => {
+  it("sends a wage tax statement to the tax return and a certificate to Kindergeld", async () => {
+    const { detectFormKind } = await import("./form-fields")
+    expect(detectFormKind("Ausdruck der elektronischen Lohnsteuerbescheinigung 2025")).toBe("steuer")
+    expect(detectFormKind("Geburtsurkunde Nr. 12/2026 Vornamen Mia")).toBe("kindergeld")
+    expect(detectFormKind("Meldebescheinigung Hauptstraße 4")).toBe("kindergeld")
+  })
+  it("leaves official letters alone", async () => {
+    const { detectFormKind } = await import("./form-fields")
+    expect(detectFormKind("Familienkasse Bescheid über Kindergeld, Aktenzeichen 123, Frist 14 Tage")).toBeNull()
+    expect(detectFormKind("Steuerbescheid 2024 Einspruch binnen eines Monats")).toBeNull()
+  })
+})

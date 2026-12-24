@@ -95,3 +95,27 @@ export function parseFormText(kind: FormKind, text: string, now: Date = new Date
   const flat = flatten(text)
   return kind === "kindergeld" ? kindergeld(flat, now) : tax(flat, now)
 }
+
+/**
+ * Which wizard a document belongs to, from its text: a wage tax statement opens the
+ * tax return, a birth certificate or registration certificate opens Kindergeld.
+ * Official letters about these topics (an Familienkasse notice, a tax assessment)
+ * are deliberately not matched: they stay letters with a deadline to explain.
+ */
+export function detectFormKind(text: string): FormKind | null {
+  const flat = flatten(text)
+  if (/Lohnsteuerbescheinigung/i.test(flat)) return "steuer"
+  if (/Geburtsurkunde|Geburtenregister|Geburtenbuch|удостоверение за раждане|Birth certificate|Meldebescheinigung/i.test(flat)) return "kindergeld"
+  return null
+}
+
+/** Short labels for the values a wizard can take from a document, per locale. */
+export const FORM_FIELD_LABELS: Record<string, { bg: string; de: string }> = {
+  firstName: { bg: "Име", de: "Vorname" },
+  lastName: { bg: "Фамилия", de: "Nachname" },
+  address: { bg: "Адрес", de: "Adresse" },
+  childName: { bg: "Име на детето", de: "Name des Kindes" },
+  childBirthDate: { bg: "Дата на раждане", de: "Geburtsdatum" },
+  taxYear: { bg: "Данъчна година", de: "Steuerjahr" },
+  employmentType: { bg: "Трудова ситуация", de: "Arbeitsverhältnis" },
+}

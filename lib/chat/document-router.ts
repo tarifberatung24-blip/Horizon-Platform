@@ -3,6 +3,7 @@ import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction
 import type { SchufaPlan } from "@/lib/schufa/plan"
 import { buildFillCard, detectFillProduct, hasFillValues, type FillProduct, type FillRow } from "@/lib/affiliate/fill-card"
 import { extractFields } from "@/lib/scanner/field-extraction"
+import { detectFormKind, parseFormText, type FormFields, type FormKind } from "@/lib/horizon/forms/form-fields"
 import { classifyDocumentText, type DocumentKind } from "./document-kind"
 import { classifyExplainResponse, type LetterFailure } from "./letter-turn"
 
@@ -26,6 +27,8 @@ export type RoutedDocumentData =
   | { type: "contract"; fields: ContractExtractedData; holderName: string | null; holderDiffers: boolean; fill?: FillOffer }
   | { type: "fill"; fill: FillOffer }
   | { type: "schufa"; plan: SchufaPlan }
+  /** A wage tax statement or a birth/registration certificate: values read locally for a wizard. */
+  | { type: "form"; form: FormKind; fields: FormFields }
 
 export type DocumentRouteOutcome =
   | { ok: true; kind: DocumentKind; caseId: string | null; data: RoutedDocumentData }
@@ -62,6 +65,13 @@ export async function routeDocument(input: {
   // fill card for the partner calculator instead. An explicit kind (the customer chose
   // "not this") always wins and skips this path.
   const fill = preview ? buildFillOffer(preview) : null
+  // A wage tax statement or a birth/registration certificate is not a letter either:
+  // read the values locally and offer the matching wizard, already filled.
+  const formKind = preview && !fill ? detectFormKind(preview.text) : null
+  if (preview && formKind) {
+    const fields = parseFormText(formKind, preview.text)
+    if (Object.keys(fields).length > 0) return { ok: true, kind: "other", caseId, data: { type: "form", form: formKind, fields } }
+  }
   if (fill && (kind === "other" || kind === "invoice")) {
     return { ok: true, kind, caseId, data: { type: "fill", fill } }
   }

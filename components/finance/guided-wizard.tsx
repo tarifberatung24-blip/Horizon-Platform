@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { BrandText, HorizonWordmark } from "@/components/brand/horizon-wordmark"
+import { takePrefill } from "@/lib/horizon/forms/prefill"
 
 type WizardKind = "kindergeld" | "steuer"
 type Answer = string | boolean
@@ -39,10 +40,25 @@ export function GuidedWizard({ kind }: { kind: WizardKind }) {
   const [step, setStep] = useState(0); const [answers, setAnswers] = useState<Record<string, Answer>>({}); const [draftId, setDraftId] = useState<string>(); const [saveState, setSaveState] = useState("idle"); const [error, setError] = useState<string | null>(null); const [review, setReview] = useState(false); const [reading, setReading] = useState(false); const [notice, setNotice] = useState<string | null>(null); const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const current = config.steps[step]; const progress = Math.round(((step + 1) / config.steps.length) * 100)
   const requiredMissing = useMemo(() => current.fields.filter((field) => field.required && !String(answers[field.id] ?? "").trim()), [answers, current])
-  useEffect(() => { let cancelled = false; if (kind !== "kindergeld") return; fetch(`/api/kindergeld/draft?locale=${locale}`).then(async (response) => { if (response.status === 401) return { draft: undefined }; if (!response.ok) throw new Error("DRAFT_LOAD_FAILED"); return response.json() }).then((payload: { draft?: { id: string; answers: Record<string, Answer>; current_step: number } }) => { if (!cancelled && payload.draft) { setDraftId(payload.draft.id); setAnswers(payload.draft.answers); setStep(Math.min(payload.draft.current_step, config.steps.length - 1)) } }).catch(() => { if (!cancelled) setError(de ? "Entwurf konnte nicht geladen werden." : "Черновата не може да се зареди.") }); return () => { cancelled = true } }, [config.steps.length, de, kind, locale])
+  useEffect(() => { let cancelled = false; if (kind !== "kindergeld") return; fetch(`/api/kindergeld/draft?locale=${locale}`).then(async (response) => { if (response.status === 401) return { draft: undefined }; if (!response.ok) throw new Error("DRAFT_LOAD_FAILED"); return response.json() }).then((payload: { draft?: { id: string; answers: Record<string, Answer>; current_step: number } }) => { if (!cancelled && payload.draft) { setDraftId(payload.draft.id); setAnswers((now) => ({ ...payload.draft!.answers, ...now })); setStep((now) => (now > 0 ? now : Math.min(payload.draft!.current_step, config.steps.length - 1))) } }).catch(() => { if (!cancelled) setError(de ? "Entwurf konnte nicht geladen werden." : "Черновата не може да се зареди.") }); return () => { cancelled = true } }, [config.steps.length, de, kind, locale])
   useEffect(() => { if (kind !== "kindergeld" || !Object.keys(answers).length) return; clearTimeout(saveTimer.current); saveTimer.current = setTimeout(async () => { setSaveState("saving"); try { const response = await fetch("/api/kindergeld/draft", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: draftId, locale, answers, currentStep: step }) }); if (response.status === 401) { setSaveState("idle"); return } const payload = await response.json() as { draft?: { id: string } }; if (!response.ok || !payload.draft) throw new Error("DRAFT_SAVE_FAILED"); setDraftId(payload.draft.id); setSaveState("saved") } catch { setSaveState("error") } }, 500); return () => clearTimeout(saveTimer.current) }, [answers, draftId, kind, locale, step])
   function update(id: string, value: Answer) { setAnswers((currentAnswers) => ({ ...currentAnswers, [id]: value })); setError(null); setSaveState("idle") }
   function next() { if (requiredMissing.length) { setError(de ? "Bitte fülle die Pflichtfelder aus." : "Моля, попълни задължителните полета."); return } setError(null); if (step === config.steps.length - 1) setReview(true); else setStep(step + 1) }
+  // Fills only the empty answers from the values read out of a document, then opens the summary
+  // (or the first step that still lacks a required answer) so every value can be checked and changed.
+  function applyFound(fields: Record<string, string>, lowConfidence: boolean) {
+    const found = Object.entries(fields).filter(([id]) => config.steps.some((item) => item.fields.some((field) => field.id === id)))
+    const added = found.filter(([id]) => !String(answers[id] ?? "").trim())
+    if (!added.length) { setNotice(de ? "Im Dokument wurden keine passenden Angaben gefunden. Du kannst sie von Hand eintragen." : "В документа не са намерени подходящи данни. Можеш да ги въведеш ръчно."); return }
+    const merged = { ...answers, ...Object.fromEntries(added) }
+    setAnswers(merged); setSaveState("idle")
+    const firstMissing = config.steps.findIndex((item) => item.fields.some((field) => field.required && !String(merged[field.id] ?? "").trim()))
+    if (firstMissing === -1) setReview(true); else { setReview(false); setStep(firstMissing) }
+    setNotice((de ? `${added.length} Angaben aus dem Dokument übernommen. Bitte prüfe sie.` : `${added.length} данни са взети от документа. Провери ги.`) + (lowConfidence ? (de ? " Das Foto war unscharf, die Werte können falsch sein." : " Снимката е неясна, стойностите може да са грешни.") : ""))
+  }
+  // A document read in the chat hands its values over once, in this tab only.
+  useEffect(() => { const handed = takePrefill(kind); if (handed) applyFound(handed, false) // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // One press: read a photo or PDF of a document, fill only the empty answers, and open the summary
   // (or the first step that still lacks a required answer) so every value can be checked and changed.
   async function readDocument(file?: File) {
@@ -53,14 +69,7 @@ export function GuidedWizard({ kind }: { kind: WizardKind }) {
       const response = await fetch("/api/forms/read-document", { method: "POST", body })
       const payload = await response.json().catch(() => null) as { status?: string; lowConfidence?: boolean; fields?: Record<string, string> } | null
       if (!response.ok || payload?.status !== "ok") { setError(response.status === 429 ? (de ? "Zu viele Versuche. Bitte warte kurz." : "Твърде много опити. Изчакай малко.") : payload?.status === "unreadable" ? (de ? "Das Dokument ist nicht lesbar. Bitte fotografiere es noch einmal, gerade und bei gutem Licht." : "Документът не се чете. Снимай го отново, прав и на добра светлина.") : (de ? "Das Dokument konnte nicht gelesen werden." : "Документът не можа да се прочете.")); return }
-      const found = Object.entries(payload.fields ?? {}).filter(([id]) => config.steps.some((item) => item.fields.some((field) => field.id === id)))
-      const added = found.filter(([id]) => !String(answers[id] ?? "").trim())
-      if (!added.length) { setNotice(de ? "Im Dokument wurden keine passenden Angaben gefunden. Du kannst sie von Hand eintragen." : "В документа не са намерени подходящи данни. Можеш да ги въведеш ръчно."); return }
-      const merged = { ...answers, ...Object.fromEntries(added) }
-      setAnswers(merged); setSaveState("idle")
-      const firstMissing = config.steps.findIndex((item) => item.fields.some((field) => field.required && !String(merged[field.id] ?? "").trim()))
-      if (firstMissing === -1) setReview(true); else { setReview(false); setStep(firstMissing) }
-      setNotice((de ? `${added.length} Angaben aus dem Dokument übernommen. Bitte prüfe sie.` : `${added.length} данни са взети от документа. Провери ги.`) + (payload.lowConfidence ? (de ? " Das Foto war unscharf, die Werte können falsch sein." : " Снимката е неясна, стойностите може да са грешни.") : ""))
+      applyFound(payload.fields ?? {}, payload.lowConfidence === true)
     } catch { setError(de ? "Das Dokument konnte nicht gelesen werden." : "Документът не можа да се прочете.") } finally { setReading(false) }
   }
   const saveLabel = saveState === "saving" ? (de ? "Speichert…" : "Записване…") : saveState === "saved" ? (de ? "Gespeichert" : "Записано") : saveState === "error" ? (de ? "Speichern fehlgeschlagen" : "Грешка при запис") : (de ? "Autosave bereit" : "Autosave готов")
