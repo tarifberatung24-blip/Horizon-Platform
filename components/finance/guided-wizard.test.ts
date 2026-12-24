@@ -14,3 +14,10 @@ describe("GuidedWizard", () => {
     expect(source).toContain("setReview(true)")
   })
 })
+
+describe("GuidedWizard document upload", () => {
+  it("reads a document through the form route and fills only empty answers", () => {
+    expect(source).toContain("/api/forms/read-document")
+    expect(source).toContain("...answers, ...Object.fromEntries(added)")
+  })
+})

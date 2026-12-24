@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest"
+import { parseFormText } from "./form-fields"
+
+const NOW = new Date("2026-12-24T10:00:00Z")
+
+describe("parseFormText kindergeld", () => {
+  it("reads child name and birth date from an invented birth certificate (one-line OCR)", () => {
+    const text = "Standesamt Musterstadt Geburtsurkunde Nr. 123/2024 Vorname(n): Anna Familienname: Beispiel Geburtsdatum: 14.03.2024 Geburtsort: Musterstadt"
+    expect(parseFormText("kindergeld", text, NOW)).toEqual({ childBirthDate: "2024-03-14", childName: "Anna Beispiel" })
+  })
+
+  it("reads applicant and address from an invented registration certificate", () => {
+    const text = "Meldebescheinigung Vorname: Ivan Familienname: Testov Musterstraße 12a 10115 Berlin Wohnung seit 01.01.2025"
+    expect(parseFormText("kindergeld", text, NOW)).toEqual({ firstName: "Ivan", lastName: "Testov", address: "Musterstraße 12a, 10115 Berlin" })
+  })
+
+  it("rejects an impossible or implausible date", () => {
+    expect(parseFormText("kindergeld", "Geburtsdatum: 31.02.2024", NOW).childBirthDate).toBeUndefined()
+    expect(parseFormText("kindergeld", "Geburtsdatum: 01.01.1980", NOW).childBirthDate).toBeUndefined()
+    expect(parseFormText("kindergeld", "Geburtsdatum: 01.01.2030", NOW).childBirthDate).toBeUndefined()
+  })
+
+  it("returns nothing for unrelated text", () => {
+    expect(parseFormText("kindergeld", "Danke für Ihre Bestellung", NOW)).toEqual({})
+  })
+})
+
+describe("parseFormText steuer", () => {
+  it("reads the year and employment from an invented wage tax statement", () => {
+    const text = "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2025 Bruttoarbeitslohn 31.200,00 EUR Arbeitgeber Muster GmbH Bescheinigungszeitraum 01.01.-31.12.2025"
+    expect(parseFormText("steuer", text, NOW)).toEqual({ taxYear: "2025", employmentType: "Arbeitnehmer" })
+  })
+
+  it("falls back to the most frequent plausible year", () => {
+    const text = "Einkommensteuerbescheid erlassen am 02.06.2026 für 2025 Zahlung bis 2025 Steuer 2025"
+    expect(parseFormText("steuer", text, NOW).taxYear).toBe("2025")
+  })
+
+  it("ignores years outside the plausible range", () => {
+    expect(parseFormText("steuer", "Steuerjahr 2099", NOW).taxYear).toBeUndefined()
+  })
+})
