@@ -8,6 +8,7 @@
  */
 
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { withoutFrozen } from "./mvp-freeze"
 
 export type ServiceCatalogEntry = {
   id: string
@@ -23,7 +24,8 @@ export type ServiceCatalogEntry = {
   benefit?: Record<Locale, string>
 }
 
-export const serviceCatalog: readonly ServiceCatalogEntry[] = [
+/** Every destination, including the ones frozen outside the MVP (see ./mvp-freeze). */
+export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
   {
     id: "dashboard",
     href: "/dashboard",
@@ -122,6 +124,13 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     benefit: { bg: "Подготви данъчните си документи", de: "Steuerunterlagen vorbereiten" }
   },
   {
+    id: "voice-guide",
+    href: "/hoeren",
+    title: { bg: "Чуй какво мога", de: "Hör, was ich kann" },
+    detail: { bg: "Кратко гласово обяснение на услугите", de: "Kurze Sprachbeschreibung der Dienste" },
+    terms: { bg: "глас слушай аудио обяснение информатор какво можеш помощ", de: "stimme hören audio erklärung sprache hilfe was kannst du" },
+  },
+  {
     id: "assistant",
     href: "/assistant",
     title: { bg: "HORIZON асистент", de: "HORIZON Assistent" },
@@ -167,12 +176,23 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
   },
 ]
 
+/** The destinations offered today: the full catalog without the frozen functions. */
+export const serviceCatalog: readonly ServiceCatalogEntry[] = withoutFrozen(fullServiceCatalog)
+
+/** Every onboarding function, frozen ones included (admin statistics keep counting old choices). */
+export const allOnboardingServices: readonly ServiceCatalogEntry[] = fullServiceCatalog.filter(
+  (entry) => entry.onboarding === true && entry.benefit !== undefined,
+)
+
 /** The user-meaningful functions shown on the onboarding services step. */
 export const onboardingServices: readonly ServiceCatalogEntry[] = serviceCatalog.filter(
   (entry) => entry.onboarding === true && entry.benefit !== undefined,
 )
 
-const onboardingServiceIds = new Set(onboardingServices.map((entry) => entry.id))
+// Validity of a stored id does not depend on the freeze: priorities saved earlier stay recognised.
+const onboardingServiceIds = new Set(
+  fullServiceCatalog.filter((entry) => entry.onboarding === true && entry.benefit !== undefined).map((entry) => entry.id),
+)
 
 export function isOnboardingServiceId(value: unknown): value is string {
   return typeof value === "string" && onboardingServiceIds.has(value)

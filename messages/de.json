@@ -38,7 +38,8 @@
       "navSecurity": "Sicherheit",
       "navAbout": "So funktioniert's",
       "navContact": "Kontakt",
-      "headline2": "Dein digitaler Assistent in Deutschland",
+      "headline2": "Eine klare Zukunft für dein Leben in Deutschland",
+      "subline": "Briefe, Arbeit und Hilfen, in deiner Sprache erklärt. Kostenlos starten.",
       "loginCta": "Anmelden",
       "howCta": "Leistungen entdecken"
     },
@@ -939,9 +940,9 @@
     "subprocessors": {
       "title": "Unterauftragsverarbeiter und Empfänger",
       "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister und möglichen Drittlandübermittlungen.",
-      "description": "Die folgende Liste unterscheidet den bekannten technischen Einsatz von Einstellungen, die je Kundenkonto oder Produktionskonfiguration bestätigt werden müssen. Die bloße Auflistung bedeutet keine pauschale Freigabe für jede Datenart.",
+      "description": "Das folgende Verzeichnis beschreibt integrierte Dienste und die Bedingungen, unter denen sie Daten verarbeiten können. Die tatsächliche Nutzung hängt von der Produktionskonfiguration, dem gewählten Endpunkt und der konkreten Nutzeraktion ab. Die Auflistung ist keine pauschale Freigabe für jede Datenkategorie.",
       "table": {
-        "caption": "Bekannte Dienste und notwendige Prüfung vor produktiver B2B-Verarbeitung",
+        "caption": "Integrierte Dienste, Aktivierungsbedingungen und vertragliche Prüfungen",
         "headers": [
           "Dienst / Vertragspartei",
           "Land / Verarbeitungsregion",
@@ -951,45 +952,57 @@
         "rows": [
           [
             "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc. für bestimmte Support-/Betriebsleistungen",
-            "Singapur (Hauptvertragspartei) und USA (bestimmte Support-/Betriebszugriffe); Produktionsdatenbank, Auth und Storage in eu-central-1, Frankfurt",
-            "Authentifizierung, PostgreSQL-Datenbank, private Dokumentenspeicherung und zugehörige technische Betriebsleistungen. Dokumente, Falldaten, Kontodaten und Authentifizierungsdaten je nach Nutzung.",
-            "Supabase-DPA; bei erforderlichen Drittlandübermittlungen Standardvertragsklauseln (Module 2 bzw. 3) und ergänzende Maßnahmen nach dem konkreten Datenfluss. Region Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
+            "Singapur (Hauptvertragspartei) und USA (bestimmte Supportzugriffe); Produktionsdatenbank, Auth und Storage in eu-central-1, Frankfurt",
+            "Authentifizierung, PostgreSQL-Datenbank, private Dokumentenspeicherung und technische Dienste. Je nach Nutzung: Dokumente, Falldaten, Profile und Authentifizierungsdaten.",
+            "Supabase-DPA; erforderliche Drittlandübermittlungen sind anhand des konkreten Datenflusses mit den passenden Standardvertragsklauseln und ergänzenden Maßnahmen abzusichern. Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
           ],
           [
             "Fly.io – Fly.io, Inc.",
             "USA als Vertragspartei; Anwendungshosting in der Region Frankfurt (fra), Deutschland",
-            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Fly.io kann im Rahmen seiner Plattform weitere Unterauftragnehmer einsetzen.",
-            "Fly.io-DPA: Abschluss und Inhalt vor Freigabe prüfen; ob Fly.io am EU-US Data Privacy Framework teilnimmt, ist nicht bestätigt. Ggf. Standardvertragsklauseln und ergänzende Maßnahmen für den konkreten Datenfluss ergänzen."
+            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Fly.io kann weitere Unterauftragnehmer einsetzen.",
+            "DPA und Transfermechanismus sind anhand des Vertrags zu bestätigen. Eine Teilnahme von Fly.io am EU-US Data Privacy Framework ist in der verfügbaren Projektdokumentation nicht bestätigt."
           ],
           [
-            "SMTP-Dienst – [BITTE AUSFÜLLEN: vollständiger Anbietername]",
-            "[BITTE AUSFÜLLEN: Sitz, Land und tatsächlicher Verarbeitungs-/Speicherort]",
-            "Optionale E-Mail-Benachrichtigung zu Leads und – abhängig von weiteren SMTP-Funktionen – sonstiger ausdrücklich ausgelöster E-Mail-Versand. Übermittelt werden Empfängeradresse, Absender, Betreff, Nachrichtentext und ggf. Anhänge.",
-            "Nur aktiv, wenn die erforderlichen Zugangsdaten des E-Mail-Dienstes vollständig konfiguriert sind. DPA, Datenstandort und Transfermechanismus (Angemessenheitsbeschluss oder SCC nach Art. 46 DSGVO) vor Einsatz ergänzen."
+            "SMTP Connector – Anbieter wird vom Betreiber festgelegt; im Code ist kein fester Anbieter hinterlegt",
+            "Ergibt sich aus dem konfigurierten SMTP-Host und dem Vertrag mit dem gewählten Anbieter; Verarbeitung außerhalb des EWR ist möglich.",
+            "E-Mail-Benachrichtigungen und andere ausdrücklich ausgelöste Nachrichten. Je nach Versand erhält der Anbieter Absender-/Empfängeradressen, Betreff, Nachrichtentext und Anhänge.",
+            "Nur aktiv, wenn SMTP-Zugangsdaten oder verschlüsselte Einstellungen im HORIZON Connector konfiguriert sind. Vertragspartei, Region, DPA und Transfergarantie müssen anhand der tatsächlichen Produktionskonfiguration festgestellt werden."
           ],
           [
-            "KI-Dienst – Groq oder der tatsächlich aktivierte Anbieter [BITTE AUSFÜLLEN]",
-            "[BITTE AUSFÜLLEN: tatsächlicher Provider, Vertragspartei und Verarbeitungsland laut aktiver Produktionskonfiguration]",
-            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Standardmäßig ist Groq vorgesehen; weitere Anbieter sowie lokal betriebene bzw. OpenAI-kompatible Dienste können ebenfalls eingesetzt werden.",
-            "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
+            "Google – Gmail API (persönliches Postfach des Nutzers)",
+            "Google-Infrastruktur; Vertragspartei, Region und Übermittlungen hängen vom Kontotyp und den anwendbaren Google-Bedingungen ab.",
+            "Versand aus dem verbundenen persönlichen Gmail-Konto nach OAuth-Verknüpfung und ausdrücklicher Aktion des Nutzers. Google erhält Empfänger, Absender, Betreff, Inhalt und Anhänge.",
+            "Dies ist ein separater Versandweg neben SMTP. HORIZON legt keine einheitliche Vertragspartei oder Datenregion für persönliche bzw. Workspace-Konten fest; maßgeblich sind das konkrete Google-Konto und dessen Bedingungen."
           ],
           [
-            "KI-Dienst Briefe – OVHcloud AI Endpoints (OVH SAS); ersatzweise Mistral AI (Mistral AI SAS)",
-            "Frankreich; Verarbeitung in der EU (OVH AI Endpoints bzw. EU-Endpunkt von Mistral)",
-            "Nur wenn ein Brief ausdrücklich erklärt wird: Brieftext (ggf. per Texterkennung gelesen) zur Erzeugung der Erklärung und eines Antwortentwurfs. Modell Qwen3.8 bei OVH; Mistral nur als Ersatz, wenn OVH nicht antwortet und dort ein Zugang eingerichtet ist. Der Text geht je Anfrage an einen der beiden Anbieter.",
-            "OVH-Auftragsverarbeitungsvertrag (AVV) angenommen. Für Mistral: DPA und Zero Data Retention vor Aktivierung für echte Briefe bestätigen. Beide Anbieter mit Sitz in der EU; Angaben vor einer B2B-Freigabe anhand der Verträge prüfen."
+            "KI-Chat – Groq, Google Gemini, NVIDIA, OpenRouter, Vercel AI Gateway, Mistral, Cerebras, DeepSeek oder ein konfigurierter OpenAI-kompatibler Endpunkt",
+            "Land, Vertragspartei und Verarbeitungsregion ergeben sich aus dem Anbieter und Endpunkt, der durch Produktionsschlüssel und HORIZON_CHAT_AI_ALLOWED_HOSTS tatsächlich freigegeben ist.",
+            "Bei ausdrücklicher Nutzung einer Chat-/KI-Funktion können die Nutzernachricht, ausgewählter Fallkontext und ausgewählte Dokumentinhalte an den gewählten Anbieter übermittelt werden. Anbieter ohne konfigurierten Schlüssel oder freigegebenen Host werden übersprungen.",
+            "Der Code enthält eine Fallback-Kette; die Reihenfolge kann über HORIZON_AI_PROVIDER_ORDER geändert werden. Die Auflistung beweist nicht, dass alle Anbieter aktiv sind. Für jeden tatsächlich aktiven Anbieter sind DPA, Region, Speicherfristen und Transfergarantie zu bestätigen."
+          ],
+          [
+            "HORIZON AI Connect – administrativ konfigurierte Anbieter (z. B. OpenAI, Anthropic, Groq, OpenRouter oder eigener Endpunkt)",
+            "Ergibt sich aus dem vom Administrator eingetragenen Endpunkt. Externe Cloud-Dienste sowie lokal oder selbst gehostete Instanzen sind möglich.",
+            "An die Funktion oder das Modell übermittelte Daten hängen von der konkreten KI-Funktion und dem ausgewählten Anbieter ab. API-Schlüssel verbundener Anbieter werden in HORIZON verschlüsselt gespeichert.",
+            "Die vorhandene Integration bedeutet nicht automatisch, dass sie aktiviert ist. Vor der Verarbeitung personenbezogener Daten müssen Endpunkt, Betreiber, Region, DPA und Transfergarantien dokumentiert werden."
+          ],
+          [
+            "KI-Brieferklärung – OVHcloud AI Endpoints (OVH SAS), Mistral AI (Mistral AI SAS) oder Groq",
+            "OVHcloud – Frankreich/EU; Mistral – EU-Endpunkt; bei Groq sind Region und Vertragspartei anhand des aktiven Kontos und der Anbieterbedingungen zu prüfen.",
+            "Nur bei ausdrücklich angeforderter Brief-Erklärung: Brieftext und erforderlicher Kontext zur Erklärung und Erstellung eines Antwortentwurfs. OVH hat Vorrang; Mistral wird entsprechend der Konfiguration verwendet; Groq nur, wenn OVH und Mistral nicht konfiguriert sind.",
+            "OVH-DPA/AVV ist laut Projektdokumentation angenommen. Vor Verarbeitung echter Briefe über Mistral müssen DPA und Zero Data Retention bestätigt werden. Groq wird nur bei entsprechender Konfiguration verwendet; DPA und Transferbedingungen sind zu bestätigen."
           ],
           [
             "Sentry – Functional Software, Inc.",
-            "USA als Vertragspartei; Datenverarbeitung in der EU-Region (de.sentry.io)",
-            "Technische Fehlerüberwachung: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und Dateien werden vor dem Versand entfernt; keine Sitzungsaufzeichnung. Nur aktiv, wenn ein Sentry-Schlüssel konfiguriert ist.",
-            "Sentry-DPA nach Angabe des Betreibers bestätigt; Vertragsunterlagen und Transfergrundlage (SCC bzw. Data Privacy Framework) vor B2B-Freigabe prüfen."
+            "USA als Vertragspartei; EU-Ingest-Region de.sentry.io laut Konfiguration.",
+            "Technische Fehlerüberwachung: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser und System. Filter entfernen sensible Werte; Sitzungsaufzeichnung ist nicht konfiguriert.",
+            "SENTRY_DSN ist in fly.toml gesetzt. Der tatsächliche Versand hängt von der bereitgestellten Version ab. DPA und anwendbare Transfergrundlage sind in der Vertragsdokumentation zu hinterlegen."
           ],
           [
-            "Impact.com – optionale Partner-/Affiliate-Messung",
-            "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
-            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
-            "Keine Aktivierung ohne Einwilligung. Rolle (Auftragsverarbeiter oder eigenständiger Verantwortlicher), DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Impact-Vertragsunterlagen zu bestimmen und hier zu ergänzen."
+            "Impact.com – optionales Partner-/Affiliate-Tracking",
+            "Die genaue Vertragspartei und Verarbeitungsregion sind aus dem Code nicht ersichtlich und anhand des Impact.com-Vertrags zu prüfen.",
+            "Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Cookie-Kategorie „Partner“ geladen.",
+            "Keine Skriptladung vor Einwilligung. Rolle von Impact.com, DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Vertragsunterlagen zu bestätigen."
           ]
         ]
       },
@@ -997,9 +1010,10 @@
         {
           "title": "Hinweise zur Liste",
           "paragraphs": [
-            "Supabase und Fly.io sind in der Anwendung bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der E-Mail-Anbieter wird bei Bedarf vom Betreiber eingerichtet. Der KI-Anbieter richtet sich nach der tatsächlich aktivierten Konfiguration.",
-            "PDF-Textauslesung und OCR über Tesseract werden in der Anwendung ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
-            "Vor einer B2B-Freigabe müssen die vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge und Transfergarantien anhand der tatsächlich abgeschlossenen Anbietervereinbarungen bestätigt werden. Änderungen der Liste sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
+            "Supabase und Fly.io sind zentrale technische Dienste der Produktionsarchitektur. SMTP kann über einen vom Betreiber festgelegten Host oder verschlüsselte Connector-Einstellungen laufen; zusätzlich kann ein Nutzer sein eigenes Gmail-Konto verbinden. Diese Versandwege sind getrennt zu betrachten.",
+            "Die Chat-Routing-Kette, HORIZON AI Connect und die KI-Brieferklärung sind getrennte Funktionen mit unterschiedlichen Anbietern und Konfigurationsbedingungen. Die Nennung eines Anbieters bedeutet nicht, dass er in Production aktiv ist. Maßgeblich sind die tatsächlich gesetzten Schlüssel, freigegebenen Hosts und administrativen Einstellungen.",
+            "PDF-Textextraktion und OCR mit Tesseract laufen innerhalb der Anwendung und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Wird anschließend eine Cloud-KI-Funktion ausdrücklich aufgerufen, können ausgewählte Inhalte an den dafür konfigurierten Anbieter übermittelt werden.",
+            "Vor produktiver B2B-Verarbeitung müssen die tatsächlich aktiven Anbieter, vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge, Speicherfristen und Transfergarantien anhand der Produktionskonfiguration und der abgeschlossenen Verträge bestätigt werden. Änderungen sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
           ]
         }
       ]
@@ -1163,7 +1177,10 @@
   "chat": {
     "title": "Assistent",
     "welcome": "Fotografiere einen Brief oder schreibe deine Frage. Ich erkläre dir, was er bedeutet und was du jetzt tun kannst.",
-    "scannerHero": { "label": "HORIZON Scanner", "headline": "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden." },
+    "scannerHero": {
+      "label": "HORIZON Scanner",
+      "headline": "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden."
+    },
     "logLabel": "Unterhaltung",
     "inputLabel": "Deine Nachricht",
     "placeholder": "Frage schreiben …",
@@ -1399,7 +1416,13 @@
     "toLabel": "An welche E-Mail?",
     "toPlaceholder": "name@firma.de",
     "recipientType": "Empfänger",
-    "types": { "Finanzamt": "Finanzamt", "Jobcenter": "Jobcenter", "Familienkasse": "Familienkasse", "Health Insurance": "Krankenkasse", "Other": "Sonstiges" },
+    "types": {
+      "Finanzamt": "Finanzamt",
+      "Jobcenter": "Jobcenter",
+      "Familienkasse": "Familienkasse",
+      "Health Insurance": "Krankenkasse",
+      "Other": "Sonstiges"
+    },
     "textLabel": "Was soll im Brief stehen?",
     "textPlaceholder": "Beschreibe in deiner Sprache, was du sagen möchtest …",
     "translate": "Ins Deutsche übersetzen",

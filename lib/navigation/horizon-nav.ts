@@ -49,7 +49,8 @@ export type NavGroup = {
  * document list stay out (their routes redirect to the chat, see `lib/navigation/chat-first.ts`).
  * The working finance tools (contracts, taxes, SCHUFA, check) and the forum are listed again so
  * they are reachable from every logged-in page without the Control Tower.
- * `/business` is deliberately not listed.
+ * `/business` is deliberately not listed. MVP freeze (./mvp-freeze): Control Tower, contracts, SCHUFA
+ * and Vollmacht are not listed; the ids stay in `NavDestinationId` so a function can be revived.
  */
 export const navGroups: readonly NavGroup[] = [
   {
@@ -57,16 +58,13 @@ export const navGroups: readonly NavGroup[] = [
     labelKey: "workspace",
     items: [
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
-      { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
     ],
   },
   {
     id: "finance",
     labelKey: "finance",
     items: [
-      { id: "contracts", href: "/vertraege", labelKey: "contracts" },
       { id: "taxes", href: "/steuer", labelKey: "taxes" },
-      { id: "schufa", href: "/schufa", labelKey: "schufa" },
       { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
     ],
   },
@@ -83,7 +81,6 @@ export const navGroups: readonly NavGroup[] = [
     labelKey: "services",
     items: [
       { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
-      { id: "vollmacht", href: "/konto/vollmacht", labelKey: "vollmacht" },
       { id: "forum", href: "/forum", labelKey: "forum" },
     ],
   },
@@ -95,8 +92,8 @@ export const navGroups: readonly NavGroup[] = [
  */
 export const mobilePrimaryIds: readonly NavDestinationId[] = [
   "dashboard",
-  "controlTower",
-  "vollmacht",
+  "taxes",
+  "forum",
   "profile",
 ]
 

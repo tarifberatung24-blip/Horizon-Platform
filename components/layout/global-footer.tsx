@@ -27,7 +27,6 @@ export function GlobalFooter() {
       links: [
         { href: "/welcome-desk", label: "Welcome Desk" },
         { href: "/pricing", label: isDe ? "Preise" : "Цени" },
-        { href: "/versicherungen", label: isDe ? "Versicherungen" : "Застраховки" },
         { href: "/forum", label: isDe ? "Forum" : "Форум" },
       ],
     },
