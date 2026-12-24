@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Briefcase, ExternalLink, MessageCircle } from "lucide-react"
+import { Briefcase, ExternalLink, FileText, MessageCircle } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -93,6 +93,14 @@ export function JobSearchView() {
             <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.chatText}</p>
           </div>
           <PillButton variant="glass" icon={MessageCircle} href={chatHref} className="shrink-0">{copy.chatCta}</PillButton>
+        </GlassCard>
+
+        <GlassCard className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-[color:var(--text)]">{copy.cvHeading}</h2>
+            <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.cvText}</p>
+          </div>
+          <PillButton variant="accent" icon={FileText} href={`${localizedPath("/dashboard", locale)}?view=cv`} className="shrink-0">{copy.cvCta}</PillButton>
         </GlassCard>
       </div>
     </div>
