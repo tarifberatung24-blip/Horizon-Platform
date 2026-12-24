@@ -1,5 +1,6 @@
 "use client"
 
+import { withHorizonSignature } from "@/lib/letters/mail-signature"
 import { useId, useState, useTransition } from "react"
 import dynamic from "next/dynamic"
 import { Check, Copy, Mail, SendHorizontal } from "lucide-react"
@@ -46,7 +47,7 @@ export function ReplyDraftSend({
   const copy = t.letterExplainer.reply
   const id = useId()
   const original = explanation.replyDraftDe ?? ""
-  const [body, setBody] = useState(original)
+  const [body, setBody] = useState(() => withHorizonSignature(original))
   const [recipient, setRecipient] = useState(suggestedRecipient ?? "")
   const [prepared, setPrepared] = useState<{ caseId: string; draftId: string } | null>(null)
   const [error, setError] = useState<string | null>(null)

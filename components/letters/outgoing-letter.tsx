@@ -1,5 +1,6 @@
 "use client"
 
+import { withHorizonSignature } from "@/lib/letters/mail-signature"
 import { useRef, useState } from "react"
 import { Camera, Check, FileText, Languages, Send, Upload, X } from "lucide-react"
 
@@ -78,7 +79,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
       return
     }
     setDraft({ german: result.german, bulgarian: result.bulgarian })
-    setGerman(result.german)
+    setGerman(withHorizonSignature(result.german))
     setSubject(defaultSubject(recipientType))
     setPhase("review")
   }
