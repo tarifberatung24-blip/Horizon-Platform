@@ -23,10 +23,10 @@ import {
   UserCheck,
   type LucideIcon,
 } from "lucide-react"
+import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { BrandText } from "@/components/brand/horizon-wordmark"
-import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { premiumHomeCopy, type HomeFeatureId, type PlatformNodeId } from "@/lib/home/premium-copy"
 import { ControlTowerArt } from "@/components/marketing/control-tower-art"
 import { FlipCard, FrameCard } from "@/components/marketing/feature-card-variants"
@@ -82,7 +82,9 @@ const featureIcons: Record<HomeFeatureId, LucideIcon> = {
 
 /** The user's own Gmail connection (send-only OAuth). */
 const EMAIL_CONNECT_PATH = "/konto/integrationen/email"
-const CONTROL_TOWER_PATH = "/control-tower"
+/** MVP freeze (lib/navigation/mvp-freeze.ts): Control Tower and Radar/contracts are not offered on the home page. */
+const frozenHomeFeatures: ReadonlySet<HomeFeatureId> = new Set<HomeFeatureId>(["tower", "radar"])
+const PLATFORM_PRIMARY_PATH = "/dashboard"
 /** The leading feature: scan or attach, write in Bulgarian, German version, send from the own Gmail. */
 const SEND_LETTER_PATH = "/email-generator"
 const CASE_START_PATH = "/guide"
@@ -160,7 +162,7 @@ export function HomeDoors() {
         </section>
 
         <ul className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {copy.features.map((feature) => {
+          {copy.features.filter((feature) => !frozenHomeFeatures.has(feature.id)).map((feature) => {
             const Icon = featureIcons[feature.id]
             const headingId = `home-feature-${feature.id}`
             return (
@@ -244,6 +246,7 @@ export function HomeDoors() {
           </Link>
         </div>
 
+
         <section aria-labelledby="home-platform-title" className="glass-card mt-16 grid gap-10 p-6 sm:p-10 lg:mt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-16 lg:p-14">
           <div className="flex flex-col">
             <h2 id="home-platform-title" className="text-balance font-display text-[clamp(1.75rem,3.2vw,2.6rem)] font-light leading-[1.1] tracking-[-0.03em] text-foreground">
@@ -251,7 +254,7 @@ export function HomeDoors() {
             </h2>
             <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8"><BrandText text={copy.platformBody} /></p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:mt-auto lg:pt-10">
-              <Link href={localizedPath(CONTROL_TOWER_PATH, locale)} className="btn-brand justify-center">
+              <Link href={localizedPath(PLATFORM_PRIMARY_PATH, locale)} className="btn-brand justify-center">
                 {copy.platformPrimary}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>

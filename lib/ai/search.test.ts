@@ -92,10 +92,10 @@ describe("platform routing", () => {
   })
 
   it("accepts only a real catalog id and rejects prose or none", () => {
-    expect(parsePlatformRouteId("schufa")).toBe("schufa")
-    expect(parsePlatformRouteId("SCHUFA.")).toBe("schufa")
+    expect(parsePlatformRouteId("inkasso")).toBe("inkasso")
+    expect(parsePlatformRouteId("INKASSO.")).toBe("inkasso")
     expect(parsePlatformRouteId("none")).toBeNull()
-    expect(parsePlatformRouteId("Der passende Dienst ist schufa")).toBeNull()
+    expect(parsePlatformRouteId("Der passende Dienst ist inkasso")).toBeNull()
     expect(parsePlatformRouteId("made-up-service")).toBeNull()
     expect(parsePlatformRouteId("")).toBeNull()
   })

@@ -21,8 +21,14 @@ describe("sitemap", () => {
     }
   })
 
+  it("leaves frozen functions out (MVP freeze)", () => {
+    for (const path of ["/anfrage", "/zayavka", "/versicherungen", "/vollmacht", "/angebote/strom"]) {
+      expect(urls).not.toContain(`${SITE_URL}/bg${path}`)
+    }
+  })
+
   it("still lists the public service-request and marketing pages for both locales", () => {
-    for (const path of ["/anfrage", "/zayavka", "/pricing", "/contact", "/za-nas"]) {
+    for (const path of ["/pricing", "/contact", "/za-nas"]) {
       expect(urls).toContain(`${SITE_URL}/bg${path}`)
       expect(urls).toContain(`${SITE_URL}/de${path}`)
     }

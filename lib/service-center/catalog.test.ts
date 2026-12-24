@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { allRequestLinks, requestSentence } from "@/lib/service-center/horizon-services"
 import { locales } from "@/lib/i18n/routing"
 import { publicPageMeta } from "@/lib/seo/public-pages"
@@ -134,6 +134,10 @@ describe("service center catalogue", () => {
 })
 
 describe("service center filtering", () => {
+  // These tests cover the whole catalogue; the MVP freeze has its own test below.
+  beforeEach(() => vi.stubEnv("HORIZON_MVP_FREEZE", "off"))
+  afterEach(() => vi.unstubAllEnvs())
+
   it("returns the whole catalogue for an empty query", () => {
     const all = filterServiceCenter({ locale: "bg" })
     expect(all.length).toBe(serviceCenterEntries.length)
@@ -186,6 +190,14 @@ describe("service center filtering", () => {
   it("treats 'all' as no narrowing for audience", () => {
     const all = filterServiceCenter({ locale: "bg", audience: "all" })
     expect(all.length).toBe(serviceCenterEntries.length)
+  })
+})
+
+describe("MVP freeze", () => {
+  it("hides services whose page is frozen", () => {
+    const ids = filterServiceCenter({ locale: "bg" }).map((entry) => entry.id)
+    expect(ids).not.toContain("contract")
+    expect(ids).not.toContain("company")
   })
 })
 

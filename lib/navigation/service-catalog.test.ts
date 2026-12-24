@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { filterServiceCatalog, serviceCatalog } from "@/lib/navigation/service-catalog"
+import { filterServiceCatalog, fullServiceCatalog, serviceCatalog } from "@/lib/navigation/service-catalog"
 import { locales } from "@/lib/i18n/routing"
 
 /**
@@ -40,23 +40,27 @@ describe("service catalog", () => {
     const byTerm = filterServiceCatalog("mahnbescheid", "bg").map((entry) => entry.id)
     expect(byTerm).toContain("inkasso")
 
-    const byDetail = filterServiceCatalog("Fristen", "de").map((entry) => entry.id)
-    expect(byDetail).toContain("contracts")
+    const byDetail = filterServiceCatalog("Briefe und Unterlagen", "de").map((entry) => entry.id)
+    expect(byDetail).toContain("documents")
   })
 
   it("is case-insensitive and returns nothing for a miss", () => {
-    expect(filterServiceCatalog("SCHUFA", "bg").map((entry) => entry.id)).toContain("schufa")
+    expect(filterServiceCatalog("INKASSO", "bg").map((entry) => entry.id)).toContain("inkasso")
     expect(filterServiceCatalog("zzzzz-nothing", "de")).toHaveLength(0)
   })
 
   it("exposes the services the dashboard and search rely on", () => {
     const ids = new Set(serviceCatalog.map((entry) => entry.id))
-    for (const id of ["schufa", "email", "vollmacht"]) {
+    for (const id of ["inkasso", "email", "email-generator", "steuer", "jobs"]) {
       expect(ids.has(id), `${id} must be in the catalog`).toBe(true)
     }
     expect(filterServiceCatalog("Lernzentrum", "de")).toHaveLength(0)
     expect(ids.has("finanzbildung")).toBe(false)
-    expect(filterServiceCatalog("Vollmacht", "de").map((entry) => entry.href)).toContain("/konto/vollmacht")
+    // MVP freeze: frozen functions are in the full catalog (to revive) but not offered.
+    for (const id of ["schufa", "vollmacht", "contracts", "kosten-senken"]) {
+      expect(fullServiceCatalog.some((entry) => entry.id === id), `${id} stays in the full catalog`).toBe(true)
+      expect(ids.has(id), `${id} must be frozen`).toBe(false)
+    }
     expect(filterServiceCatalog("gmail", "bg").map((entry) => entry.href)).toContain("/konto/integrationen/email")
   })
 })

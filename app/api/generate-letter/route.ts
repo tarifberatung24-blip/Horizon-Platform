@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { commitFreeDailyAiTask, peekFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { createClient } from "@/lib/supabase/server"
 import { checkNoNewIdentifiers } from "@/lib/welcome-desk/translation-guard"
 import { ChatModelError, chatCompletionChain, resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
@@ -98,6 +99,14 @@ export async function POST(request: Request) {
 
   const { description, recipient } = parsed
 
+  const free = await peekFreeDailyAiTask(user, "letter-write")
+  if (!free.allowed) {
+    return NextResponse.json(
+      { code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit },
+      { status: 429, headers: { "Retry-After": String(free.retryAfter) } },
+    )
+  }
+
   let userName = null
   const { data: profile } = await supabase
     .from("profiles")
@@ -174,6 +183,8 @@ export async function POST(request: Request) {
       { status: 502 },
     )
   }
+
+  await commitFreeDailyAiTask(user, "letter-write")
 
   let caseId: string | null = validatedCaseId
   try {

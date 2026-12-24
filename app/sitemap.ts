@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { guidePath, guideTopics } from "@/lib/ratgeber"
 import { vorlagePath, vorlagen } from "@/lib/horizon/vorlagen"
+import { isFrozenPath } from "@/lib/navigation/mvp-freeze"
 import { SERVICE_CENTER_PATH } from "@/lib/service-center/catalog"
 import { absoluteUrl } from "@/lib/seo/site"
 
@@ -42,7 +43,7 @@ const publicPaths = [
 export default function sitemap(): MetadataRoute.Sitemap {
   const topicPaths = guideTopics.map((topic) => guidePath(topic.slug))
   const templatePaths = vorlagen.map((template) => vorlagePath(template.slug))
-  const allPaths = [...publicPaths, ...topicPaths, ...templatePaths]
+  const allPaths = [...publicPaths, ...topicPaths, ...templatePaths].filter((path) => !isFrozenPath(path))
 
   return ["bg", "de"].flatMap((locale) =>
     allPaths.map((path) => {

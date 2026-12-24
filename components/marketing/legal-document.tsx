@@ -148,11 +148,11 @@ export async function LegalDocument({
         {copy.table ? (
           <section className="flex flex-col gap-3 border-t border-border pt-6">
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <table className="w-full border-collapse text-left text-sm sm:min-w-[900px]">
                 <caption className="border-b border-border bg-muted/40 px-4 py-3 text-left font-semibold">
                   {copy.table.caption}
                 </caption>
-                <thead className="bg-muted/50">
+                <thead className="hidden bg-muted/50 sm:table-header-group">
                   <tr>
                     {copy.table.headers.map((header) => (
                       <th key={header} scope="col" className="border-b border-border px-4 py-3 align-top font-semibold">
@@ -161,12 +161,13 @@ export async function LegalDocument({
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="block sm:table-row-group">
                   {copy.table.rows.map((row, rowIndex) => (
-                    <tr key={rowIndex} className="border-b border-border align-top last:border-b-0">
+                    <tr key={rowIndex} className="block border-b border-border p-4 last:border-b-0 sm:table-row sm:p-0">
                       {row.map((cell, cellIndex) => (
-                        <td key={cellIndex} className="px-4 py-4 leading-6 text-muted-foreground">
-                          {cell}
+                        <td key={cellIndex} className="grid grid-cols-[minmax(7rem,32%)_1fr] gap-3 border-b border-border/60 py-3 last:border-b-0 sm:table-cell sm:border-b-0 sm:px-4 sm:py-4 sm:leading-6">
+                          <span className="font-semibold text-foreground sm:hidden">{copy.table?.headers[cellIndex]}</span>
+                          <span className="min-w-0 break-words text-muted-foreground">{cell}</span>
                         </td>
                       ))}
                     </tr>

@@ -22,6 +22,7 @@ import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
+import { FormOfferCard } from "@/components/chat/form-offer-card"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -1148,6 +1149,8 @@ function DocumentCard({
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
+          ) : item.result.type === "form" ? (
+            <FormOfferCard form={item.result.form} fields={item.result.fields} locale={locale} />
           ) : item.result.type === "contract" ? (
             <>
             <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
