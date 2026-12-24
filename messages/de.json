@@ -1072,6 +1072,7 @@
     "makeTemplate": "Ohne KI erstellen",
     "working": "Wird formuliert …",
     "aiFailed": "Die KI hat nicht geantwortet. Hier ist der Lebenslauf nach Vorlage.",
+    "dailyLimit": "Deine kostenlose KI-Verbesserung für heute ist verbraucht. Hier ist der Lebenslauf nach Vorlage; morgen klappt es wieder.",
     "needMore": "Schreibe mindestens deinen Namen und einen Wunschberuf oder eine Arbeitsstelle.",
     "resultTitle": "Dein Lebenslauf",
     "resultHint": "Lies ihn durch und korrigiere Fehler. Prüfe die Jahreszahlen.",
