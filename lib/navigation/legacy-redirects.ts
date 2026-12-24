@@ -1,5 +1,6 @@
 import { stripLocale } from "@/lib/i18n/routing"
 import { chatFirstRedirects } from "./chat-first"
+import { FROZEN_LANDING_PATH, isFrozenPath } from "./mvp-freeze"
 
 /**
  * N7 legacy redirects, as approved in `docs/FINAL_SITE_MAP.md` §8.
@@ -31,6 +32,9 @@ export function legacyRedirectTarget(pathname: string): string | null {
   const path = stripLocale(pathname)
   const exact = legacyRedirects[path]
   if (exact) return exact
+
+  // MVP freeze: functions outside the MVP land on the chat (see ./mvp-freeze).
+  if (isFrozenPath(path)) return FROZEN_LANDING_PATH
 
   // `/office/cases/{id}` is the KintexBG case detail. Office and HORIZON share the `cases` table
   // (both keyed on `owner_id`), so the case id is valid in the case workspace. Only a single path

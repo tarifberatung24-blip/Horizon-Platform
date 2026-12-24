@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { horizonNotice } from "@/lib/legal/notices"
+import { isFrozenPath } from "@/lib/navigation/mvp-freeze"
 import {
   companyRequests,
   contractRequests,
@@ -389,6 +390,8 @@ export function filterServiceCenter(options: {
   const { locale, query = "", audience = "all", category = "all" } = options
   const term = query.trim().toLocaleLowerCase(locale)
   return serviceCenterEntries.filter((entry) => {
+    // MVP freeze: a service whose page is frozen is not offered (lib/navigation/mvp-freeze.ts).
+    if (entry.href && isFrozenPath(entry.href)) return false
     if (!servesAudience(entry, audience)) return false
     if (category !== "all" && entry.category !== category) return false
     if (!term) return true

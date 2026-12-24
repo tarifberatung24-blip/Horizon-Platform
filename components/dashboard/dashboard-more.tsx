@@ -1,5 +1,6 @@
 "use client"
 
+import { isMvpFreezeActive } from "@/lib/navigation/mvp-freeze"
 import Link from "next/link"
 import { ArrowLeft, ChevronRight } from "lucide-react"
 
@@ -83,7 +84,7 @@ export function DashboardMore({
           ))}
         </div>
 
-        {yourValue ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
+        {yourValue && !isMvpFreezeActive() ? <YourValueCard value={yourValue} grundversorgung={grundversorgung ?? []} /> : null}
 
         <p className="px-1 text-xs text-[color:var(--text-muted)]">{t.dashboardMore.disclaimer}</p>
       </div>

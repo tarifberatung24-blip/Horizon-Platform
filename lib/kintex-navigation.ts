@@ -2,7 +2,6 @@ import { stripLocale } from "./i18n/routing"
 
 export const kintexModules = [
   { id: "overview", href: "/dashboard", bg: "Преглед", de: "Übersicht" },
-  { id: "contracts", href: "/vertraege", bg: "Договори", de: "Verträge" },
   { id: "insurance", href: "/dashboard?module=insurance", bg: "Застраховки", de: "Versicherungen", planned: true },
   { id: "credits", href: "/dashboard?module=credits", bg: "Кредити", de: "Kredite", planned: true },
   { id: "documents", href: "/documents", bg: "Документи", de: "Dokumente" },
