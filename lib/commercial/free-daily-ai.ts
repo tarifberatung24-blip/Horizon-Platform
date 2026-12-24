@@ -14,7 +14,7 @@ import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 
 const DAY_MS = 24 * 60 * 60_000
 
-export type FreeAiKind = "letter-explain" | "letter-write"
+export type FreeAiKind = "letter-explain" | "letter-write" | "cv"
 export const DAILY_LIMIT_CODE = "DAILY_AI_LIMIT"
 
 /** `HORIZON_FREE_AI_TASKS_PER_DAY`: integer 1..100; anything else keeps the default of 1. */
