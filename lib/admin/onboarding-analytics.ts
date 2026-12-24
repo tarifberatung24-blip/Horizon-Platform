@@ -1,6 +1,6 @@
 import "server-only"
 import { createJourneyDb } from "@/lib/journey/db"
-import { onboardingServices } from "@/lib/navigation/service-catalog"
+import { allOnboardingServices } from "@/lib/navigation/service-catalog"
 import type { AdminIdentity } from "./access"
 import { recordAdminAudit } from "./audit"
 
@@ -27,7 +27,7 @@ const emptyPriorities = (): OnboardingPriorityCounts => [0, 0, 0, 0]
  */
 export function aggregateServicePriorities(
   rows: ReadonlyArray<{ service_priorities?: unknown }>,
-  allowedIds: ReadonlySet<string> = new Set(onboardingServices.map((entry) => entry.id)),
+  allowedIds: ReadonlySet<string> = new Set(allOnboardingServices.map((entry) => entry.id)),
 ): Omit<OnboardingPriorityStats, "error" | "notConfigured"> {
   const byService: Record<string, number> = {}
   const byServicePriority: Record<string, OnboardingPriorityCounts> = {}

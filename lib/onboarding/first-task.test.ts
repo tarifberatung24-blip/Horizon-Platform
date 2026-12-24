@@ -64,7 +64,7 @@ describe("name normalization and holder check", () => {
 
 describe("firstPriorityService", () => {
   it("returns the first stored priority that is still an onboarding service", () => {
-    expect(firstPriorityService(["dashboard", "contracts", "steuer"], onboardingServices)).toBe("contracts")
+    expect(firstPriorityService(["dashboard", "contracts", "steuer"], onboardingServices)).toBe("steuer") // MVP freeze: contracts is no longer offered
     expect(firstPriorityService(["nope"], [...onboardingServices])).toBeNull()
     expect(firstPriorityService(null, [...onboardingServices])).toBeNull()
   })
