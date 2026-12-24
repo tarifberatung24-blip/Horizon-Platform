@@ -80,13 +80,7 @@ export function ForumFeed({
           </div>
 
           {!post.isLocked ? (
-            <form action={createForumComment} className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="postId" value={post.id} />
-              <label className="sr-only" htmlFor={`comment-${post.id}`}>{copy.reply}</label>
-              <input id={`comment-${post.id}`} name="body" required minLength={1} maxLength={4000} placeholder={copy.reply} className="h-10 min-w-0 flex-1 rounded-sm border border-border bg-background px-3 text-sm" />
-              <Button type="submit" variant="outline">{copy.send}</Button>
-            </form>
+            <CommentForm locale={locale} postId={post.id} />
           ) : null}
         </article>
       ))}
@@ -130,3 +124,20 @@ function formatDate(value: string, locale: Locale) {
 }
 
 const initialForumActionState: ForumActionState = { message: null, ok: false }
+
+function CommentForm({ locale, postId }: { locale: Locale; postId: string }) {
+  const copy = getForumCopy(locale)
+  const [state, action, pending] = useActionState(createForumComment, initialForumActionState)
+  return (
+    <form action={action} className="mt-4 flex flex-col gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="postId" value={postId} />
+        <label className="sr-only" htmlFor={`comment-${postId}`}>{copy.reply}</label>
+        <input id={`comment-${postId}`} name="body" required minLength={1} maxLength={4000} placeholder={copy.reply} className="h-10 min-w-0 flex-1 rounded-sm border border-border bg-background px-3 text-sm" />
+        <Button type="submit" variant="outline" disabled={pending}>{copy.send}</Button>
+      </div>
+      {state.message && !state.ok ? <p role="alert" className="text-sm text-destructive">{copy.commentFailed}</p> : null}
+    </form>
+  )
+}
