@@ -131,6 +131,13 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     benefit: { bg: "Въпроси по твоите потвърдени данни", de: "Fragen zu deinen bestätigten Daten" }
   },
   {
+    id: "jobs",
+    href: "/dashboard?view=jobs",
+    title: { bg: "Намери работа в Германия", de: "Arbeit in Deutschland finden" },
+    detail: { bg: "Търси обяви по професия и град", de: "Stellen nach Beruf und Stadt suchen" },
+    terms: { bg: "работа обяви търся работа джобцентър агенция по заетостта", de: "arbeit stellen job jobsuche stellenangebote arbeitssuche bewerbung" },
+  },
+  {
     id: "forum",
     href: "/forum",
     title: { bg: "HORIZON Forum", de: "HORIZON Forum" },

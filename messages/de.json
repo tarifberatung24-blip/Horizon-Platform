@@ -1011,10 +1011,28 @@
       "subprocessors": "Unterauftragsverarbeiter"
     }
   },
+  "jobs": {
+    "title": "Arbeit in Deutschland finden",
+    "description": "Schreib, welche Arbeit du suchst und wo. Wir öffnen die Suche mit deinen Wörtern.",
+    "whatLabel": "Welche Arbeit?",
+    "whatPlaceholder": "z. B. Fahrer, Koch, Lager",
+    "whereLabel": "Wo?",
+    "wherePlaceholder": "Stadt, z. B. Berlin",
+    "sourcesHeading": "Wo du suchen kannst",
+    "sourceArbeitsagentur": "Jobbörse der Bundesagentur für Arbeit",
+    "open": "Öffnen",
+    "needTerm": "Schreib einen Beruf oder eine Stadt.",
+    "leaveNote": "Eine fremde Seite öffnet sich. Wir senden dorthin nur die Suchwörter, keine Daten von dir.",
+    "chatHeading": "Brauchst du Hilfe?",
+    "chatText": "Frag den Chat, wie du dich bewirbst oder was du für die Arbeit in Deutschland wissen musst.",
+    "chatCta": "Zum Chat",
+    "chatPrompt": "Ich möchte Arbeit in Deutschland finden. Was mache ich zuerst?"
+  },
   "agency": {
     "tabs": {
       "personal": "Persönlich",
-      "agency": "Firma"
+      "agency": "Firma",
+      "jobs": "Arbeit finden"
     },
     "title": "Meine Firma",
     "description": "Verträge, Briefe, nächster Schritt.",
