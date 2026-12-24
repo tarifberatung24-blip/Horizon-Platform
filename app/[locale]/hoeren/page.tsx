@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 import { VoiceGuide } from "@/components/voice/voice-guide"
-import { voiceScripts } from "@/lib/voice/guide-scripts"
+import { liveVoiceScripts } from "@/lib/voice/guide-scripts"
 import { createClient } from "@/lib/supabase/server"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { localizedLoginPath } from "@/lib/supabase/auth-routing"
@@ -17,5 +17,5 @@ export default async function VoiceGuidePage({ params }: { params: Promise<{ loc
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(localizedLoginPath(locale, `/${locale}/hoeren`))
 
-  return <VoiceGuide locale={locale} scripts={voiceScripts} />
+  return <VoiceGuide locale={locale} scripts={liveVoiceScripts()} />
 }

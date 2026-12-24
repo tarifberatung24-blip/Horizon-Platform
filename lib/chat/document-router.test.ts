@@ -128,6 +128,26 @@ describe("routeDocument", () => {
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(["/api/documents/extract"])
   })
 
+  it("offers the Kindergeld wizard for a birth certificate and the tax wizard for a wage tax statement", async () => {
+    mockFetch((url) => {
+      if (url === "/api/documents/extract") {
+        return json({ status: "extracted", text: "Standesamt Geburtsurkunde Nr. 1/2024 Vorname(n): Anna Familienname: Beispiel Geburtsdatum: 14.03.2024", ocrConfidence: 0.9 })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const birth = await routeDocument({ file: file(), documentId: DOC_ID, locale: "bg", attach: okAttach() })
+    expect(birth).toMatchObject({ ok: true, data: { type: "form", form: "kindergeld", fields: { childName: "Anna Beispiel", childBirthDate: "2024-03-14" } } })
+
+    mockFetch((url) => {
+      if (url === "/api/documents/extract") {
+        return json({ status: "extracted", text: "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2025 Bruttoarbeitslohn", ocrConfidence: 0.9 })
+      }
+      throw new Error(`unexpected ${url}`)
+    })
+    const tax = await routeDocument({ file: file(), documentId: DOC_ID, locale: "bg", attach: okAttach() })
+    expect(tax).toMatchObject({ ok: true, data: { type: "form", form: "steuer", fields: { taxYear: "2025", employmentType: "Arbeitnehmer" } } })
+  })
+
   it("flags every value for checking when the OCR confidence is low", async () => {
     mockFetch((url) => {
       if (url === "/api/documents/extract") {
