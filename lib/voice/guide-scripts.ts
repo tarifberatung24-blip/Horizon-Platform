@@ -6,7 +6,8 @@
  * The scripts are public product facts: no user data goes into them, so they can
  * be recorded once with a studio voice and served as static files.
  *
- * Recorded files live at `public/audio/guide/<locale>/<id>.mp3`. While a file is
+ * Recorded files live at `public/audio/guide/<locale>/<id>.mp3` and are served by
+ * `app/api/voice/[locale]/[id]` (the proxy would redirect a bare static path). While a file is
  * missing, the player falls back to the browser's own speech voice, so the
  * feature works from day one and gets the better voice as soon as the file exists.
  *
@@ -31,71 +32,53 @@ export const voiceScripts: readonly VoiceScript[] = [
     href: null,
     title: { bg: "Какво може HORIZON", de: "Was HORIZON kann" },
     text: {
-      bg: "Здравей! HORIZON ти помага с писмата, договорите и сроковете в Германия. Качваш снимка или документ, а ние ти обясняваме на български какво означава и какво да направиш. Избери услуга по-долу и чуй за какво служи.",
-      de: "Hallo! HORIZON hilft dir bei Briefen, Verträgen und Fristen in Deutschland. Du lädst ein Foto oder Dokument hoch, und wir erklären dir auf Bulgarisch, was es bedeutet und was du tun kannst. Wähle unten einen Dienst und hör, wofür er gut ist.",
+      bg: "Здравей, аз съм Horizon. Качваш писмо, а аз ти обяснявам какво означава и какво да направиш. Помагам и с работа, помощи и данъци. Избери по-долу какво те интересува.",
+      de: "Hallo, ich bin Horizon. Du lädst einen Brief hoch, und ich erkläre dir, was er bedeutet und was du tun kannst. Ich helfe auch bei Arbeit, Leistungen und Steuern. Wähle unten, was dich interessiert.",
     },
   },
   {
     id: "guide",
     href: "/guide",
-    title: { bg: "Разбери писмо", de: "Brief verstehen" },
+    title: { bg: "Писма", de: "Briefe" },
     text: {
-      bg: "Получил си писмо и не го разбираш? Снимай го или качи файла. След няколко секунди виждаш кой го е пратил, какво иска, до кога и каква е следващата ти стъпка.",
-      de: "Du hast einen Brief bekommen und verstehst ihn nicht? Mach ein Foto oder lade die Datei hoch. Nach wenigen Sekunden siehst du, wer ihn geschickt hat, was er will, bis wann und was dein nächster Schritt ist.",
+      bg: "Получил си писмо и не го разбираш? Снимай го. Ще видиш кой го е пратил, какво иска и до кога. После аз подготвям отговор на немски, ти го четеш и го изпращаш с един клик.",
+      de: "Du hast einen Brief bekommen und verstehst ihn nicht? Mach ein Foto. Du siehst, wer ihn geschickt hat, was er will und bis wann. Dann bereite ich die Antwort auf Deutsch vor, du liest sie und sendest sie mit einem Klick.",
     },
   },
   {
-    id: "email-generator",
-    href: "/email-generator",
-    title: { bg: "Изпрати писмо", de: "Brief senden" },
+    id: "jobs",
+    href: "/dashboard?view=jobs",
+    title: { bg: "Работа и автобиография", de: "Arbeit und Lebenslauf" },
     text: {
-      bg: "Трябва да отговориш на институция? Кажи на български какво искаш. HORIZON подготвя писмото на немски и ти го показва. Ти го четеш, и само ако си съгласен, го изпращаш с един клик.",
-      de: "Du musst einer Behörde antworten? Sag auf Bulgarisch, was du möchtest. HORIZON bereitet den Brief auf Deutsch vor und zeigt ihn dir. Du liest ihn, und nur wenn du einverstanden bist, sendest du ihn mit einem Klick.",
+      bg: "Търсиш работа в Германия? Отговаряш на няколко кратки въпроса, един по един. Аз правя от тях автобиография на немски. Ти я преглеждаш и я използваш, когато кандидатстваш.",
+      de: "Du suchst Arbeit in Deutschland? Du beantwortest ein paar kurze Fragen, eine nach der anderen. Daraus mache ich einen Lebenslauf auf Deutsch. Du prüfst ihn und nutzt ihn für deine Bewerbung.",
     },
   },
   {
-    id: "inkasso",
-    href: "/pruefung",
-    title: { bg: "Инкасо проверка", de: "Inkasso-Check" },
+    id: "welcome-desk",
+    href: null,
+    title: { bg: "За работодатели", de: "Für Arbeitgeber" },
     text: {
-      bg: "Получил си писмо от инкасо фирма или съдебна покана? Не плащай веднага и не се паникьосвай. Качи писмото и виж дали искането е основателно и какво можеш да направиш.",
-      de: "Du hast ein Schreiben von einer Inkassofirma oder einen Mahnbescheid bekommen? Zahle nicht sofort und bleib ruhig. Lade das Schreiben hoch und sieh, ob die Forderung berechtigt ist und was du tun kannst.",
+      bg: "Работодател ли си и наемаш хора от чужбина? В Welcome Desk водиш новите служители през първите стъпки и им пишеш на техния език, а те те разбират.",
+      de: "Bist du Arbeitgeber und stellst Menschen aus dem Ausland ein? Im Welcome Desk begleitest du neue Mitarbeitende durch die ersten Schritte und schreibst ihnen in ihrer Sprache, damit sie dich verstehen.",
     },
   },
   {
-    id: "schufa",
-    href: "/schufa",
-    title: { bg: "Шуфа помощ", de: "SCHUFA-Hilfe" },
+    id: "benefits",
+    href: null,
+    title: { bg: "Какво ми се полага", de: "Was steht mir zu" },
     text: {
-      bg: "Шуфа решава дали ще получиш наем, кредит или телефонен договор. Тук разбираш как да поискаш безплатната си справка и получаваш план как да подобриш резултата си.",
-      de: "Die SCHUFA entscheidet mit, ob du eine Wohnung, einen Kredit oder einen Handyvertrag bekommst. Hier erfährst du, wie du deine kostenlose Auskunft anforderst, und bekommst einen Plan, um dein Ergebnis zu verbessern.",
+      bg: "Не знаеш на какви помощи имаш право? Отговаряш на няколко въпроса и виждаш какво можеш да поискаш. Решава институцията, но ти знаеш откъде да започнеш.",
+      de: "Du weißt nicht, auf welche Leistungen du Anspruch hast? Du beantwortest ein paar Fragen und siehst, was du beantragen kannst. Entscheiden muss die Behörde, aber du weißt, wo du anfangen sollst.",
     },
   },
   {
-    id: "vollmacht",
-    href: "/konto/vollmacht",
-    title: { bg: "Пълномощно", de: "Vollmacht" },
+    id: "kindergeld",
+    href: "/kindergeld",
+    title: { bg: "Kindergeld", de: "Kindergeld" },
     text: {
-      bg: "Искаш някой да действа от твое име пред институция? Попълни няколко полета и получи готово пълномощно, подготвено за теб.",
-      de: "Du möchtest, dass jemand in deinem Namen gegenüber einer Stelle handelt? Fülle ein paar Felder aus und erhalte eine fertig vorbereitete Vollmacht.",
-    },
-  },
-  {
-    id: "contracts",
-    href: "/vertraege",
-    title: { bg: "Договори и срокове", de: "Verträge und Fristen" },
-    text: {
-      bg: "На едно място виждаш договорите си и сроковете за прекратяване. Така няма да пропуснеш датата и няма да плащаш за нещо, което не ти трябва. Напомняне по имейл получаваш само ако сам го включиш.",
-      de: "An einem Ort siehst du deine Verträge und die Kündigungsfristen. So verpasst du kein Datum und zahlst nicht für etwas, das du nicht brauchst. Eine Erinnerung per E-Mail bekommst du nur, wenn du sie selbst einschaltest.",
-    },
-  },
-  {
-    id: "kosten-senken",
-    href: "/kosten-senken",
-    title: { bg: "Намали разходите", de: "Kosten senken" },
-    text: {
-      bg: "Плащаш ли твърде много за ток, газ или отопление? Качи последната си сметка и подай заявка. Проверяваме дали има по-изгодна тарифа за теб.",
-      de: "Zahlst du zu viel für Strom, Gas oder Heizung? Lade deine letzte Rechnung hoch und stelle eine Anfrage. Wir prüfen, ob es für dich einen günstigeren Tarif gibt.",
+      bg: "Имаш дете в Германия? Снимай документа и аз подготвям заявлението за Kindergeld вместо теб. Ти само проверяваш и потвърждаваш.",
+      de: "Hast du ein Kind in Deutschland? Fotografiere das Dokument, und ich bereite den Antrag auf Kindergeld für dich vor. Du prüfst nur und bestätigst.",
     },
   },
   {
@@ -103,17 +86,8 @@ export const voiceScripts: readonly VoiceScript[] = [
     href: "/steuer",
     title: { bg: "Данъци", de: "Steuern" },
     text: {
-      bg: "Подготви данъчните си документи на едно място. Качваш фишове и разписки, а ние ти показваме какво още трябва да събереш.",
-      de: "Bereite deine Steuerunterlagen an einem Ort vor. Du lädst Gehaltsabrechnungen und Belege hoch, und wir zeigen dir, was noch fehlt.",
-    },
-  },
-  {
-    id: "assistant",
-    href: "/assistant",
-    title: { bg: "Асистент", de: "Assistent" },
-    text: {
-      bg: "Не знаеш откъде да започнеш? Попитай асистента със свои думи, на български. Той те води до правилната услуга и ти казва следващата стъпка.",
-      de: "Du weißt nicht, wo du anfangen sollst? Frag den Assistenten in deinen eigenen Worten, auf Bulgarisch. Er führt dich zum richtigen Dienst und nennt dir den nächsten Schritt.",
+      bg: "Данъчната декларация не е лесна. Снимай документите си и аз подготвям каквото мога. Ти ми казваш само каквото липсва и проверяваш накрая.",
+      de: "Die Steuererklärung ist nicht einfach. Fotografiere deine Unterlagen, und ich bereite vor, was ich kann. Du sagst mir nur, was fehlt, und prüfst am Ende.",
     },
   },
   {
@@ -121,8 +95,8 @@ export const voiceScripts: readonly VoiceScript[] = [
     href: "/forum",
     title: { bg: "Форум", de: "Forum" },
     text: {
-      bg: "В нашия форум питаш други българи, четеш новини и предлагаш идеи какво да подобрим в HORIZON.",
-      de: "Im Forum fragst du andere Bulgaren, liest Neuigkeiten und schlägst Ideen vor, was wir bei HORIZON verbessern können.",
+      bg: "В нашия форум питаш други българи, четеш новини и предлагаш какво да подобрим в Horizon.",
+      de: "Im Forum fragst du andere Bulgaren, liest Neuigkeiten und schlägst vor, was wir bei Horizon verbessern können.",
     },
   },
 ]
@@ -133,5 +107,5 @@ export function liveVoiceScripts(): VoiceScript[] {
 }
 
 export function voiceAudioPath(locale: Locale, id: string) {
-  return `/audio/guide/${locale}/${id}.mp3`
+  return `/api/voice/${locale}/${id}`
 }
