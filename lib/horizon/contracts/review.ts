@@ -103,13 +103,13 @@ export function deriveNextSteps(facts: ContractReviewFacts): ContractNextStep[] 
   ]
   const missing = deriveMissingInfo(facts)
   if (missing.fields.length > 0) {
-    steps.push({ id: "fill", view: "review_facts", titleKey: "completeFactsTitle", detailKey: "completeFactsDetail" })
+    steps.push({ id: "fill", view: "review_facts", titleKey: "stepCompleteFactsTitle", detailKey: "stepCompleteFactsDetail" })
   }
   if (facts.cancellationDeadline) {
     steps.push({ id: "reminder", view: "add_reminder", titleKey: "stepReminderTitle", detailKey: "stepReminderDetail" })
   }
   steps.push({ id: "optimize", view: "optimize_tariff", titleKey: "stepOptimizeTitle", detailKey: "stepOptimizeDetail" })
-  steps.push({ id: "kuendigung", view: "prepare_kuendigung", titleKey: "kuendigungTitle", detailKey: "kuendigungDetail" })
+  steps.push({ id: "kuendigung", view: "prepare_kuendigung", titleKey: "stepKuendigungTitle", detailKey: "stepKuendigungDetail" })
   return steps.slice(0, 3)
 }
 
