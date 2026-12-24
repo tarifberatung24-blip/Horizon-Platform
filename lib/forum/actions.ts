@@ -60,20 +60,25 @@ export async function createForumPost(
   return { ok: true, message: "POSTED" }
 }
 
-export async function createForumComment(formData: FormData) {
+export async function createForumComment(
+  _previous: ForumActionState,
+  formData: FormData,
+): Promise<ForumActionState> {
   const path = forumPath(formData.get("locale"))
   const parsed = forumCommentSchema.safeParse({ postId: formData.get("postId"), body: formData.get("body") })
-  if (!path || !parsed.success) return
+  if (!path || !parsed.success) return { ok: false, message: "INVALID_COMMENT" }
 
   const { supabase, user } = await currentUser()
-  if (!user) return
+  if (!user) return { ok: false, message: "UNAUTHORIZED" }
   const { error } = await supabase.from("forum_comments").insert({
     post_id: parsed.data.postId,
     author_id: user.id,
     body: parsed.data.body,
     status: "published",
   })
-  if (!error) revalidatePath(path)
+  if (error) return { ok: false, message: "COMMENT_FAILED" }
+  revalidatePath(path)
+  return { ok: true, message: "COMMENTED" }
 }
 
 export async function toggleForumReaction(formData: FormData) {
