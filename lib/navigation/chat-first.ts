@@ -24,9 +24,9 @@ export const chatFirstRedirects: Readonly<Record<string, string>> = {
  * `/dashboard?view=…` values that are still real screens of the same page:
  * `overview` is the older dashboard (kept on purpose), `brief` the full letter
  * answer the chat and Control Tower link to, `mehr` its menu, `agency` the
- * worker's agency view, `jobs` "find work in Germany", `cv` its CV builder. Every other value was a screen the chat replaced.
+ * worker's agency view, `jobs` "find work in Germany", `cv` its CV builder, `rights` "what am I entitled to". Every other value was a screen the chat replaced.
  */
-const KEPT_VIEWS: ReadonlySet<string> = new Set(["overview", "brief", "mehr", "agency", "jobs", "cv"])
+const KEPT_VIEWS: ReadonlySet<string> = new Set(["overview", "brief", "mehr", "agency", "jobs", "cv", "rights"])
 
 /** A former `/dashboard?view=…` screen lands on the chat; a kept view returns `null`. */
 export function consumerDashboardViewRedirect(view: unknown, locale: string): string | null {

@@ -16,7 +16,7 @@ describe("chat-first consumer redirects", () => {
   it("sends the old `?view=` screens to the chat but keeps the real views", () => {
     expect(consumerDashboardViewRedirect("services", "de")).toBe("/de/dashboard")
     expect(consumerDashboardViewRedirect("whatever", "bg")).toBe("/bg/dashboard")
-    for (const view of ["overview", "brief", "mehr", "agency", "jobs", "cv", "", undefined, 42]) expect(consumerDashboardViewRedirect(view, "de")).toBeNull()
+    for (const view of ["overview", "brief", "mehr", "agency", "jobs", "cv", "rights", "", undefined, 42]) expect(consumerDashboardViewRedirect(view, "de")).toBeNull()
   })
 
   it("keeps the case workspace, Control Tower, Welcome Desk and public pages reachable", () => {

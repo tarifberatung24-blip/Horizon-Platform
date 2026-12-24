@@ -161,6 +161,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "автобиография сиви cv лебенслауф кандидатстване работа", de: "lebenslauf cv bewerbung bewerbungsunterlagen arbeit" },
   },
   {
+    id: "rights",
+    href: "/dashboard?view=rights",
+    title: { bg: "Какво ми се полага", de: "Was steht mir zu" },
+    detail: { bg: "Кратки въпроси, после кои помощи може да важат за теб", de: "Kurze Fragen, dann welche Hilfen für dich gelten können" },
+    terms: { bg: "помощи полага право kindergeld wohngeld elterngeld kinderzuschlag кредит kfw семейство деца наем", de: "anspruch ansprüche leistungen hilfen kindergeld wohngeld elterngeld kinderzuschlag kfw kredit familie förderung" },
+  },
+  {
     id: "forum",
     href: "/forum",
     title: { bg: "HORIZON Forum", de: "HORIZON Forum" },
