@@ -30,6 +30,9 @@ type ForumCopy = {
   reportHint: string
   reportReason: string
   reportSent: string
+  reportsOpen: string
+  reportAccept: string
+  reportDismiss: string
   announcementTitle: string
   announcementTopic: string
   publishAnnouncement: string
@@ -98,6 +101,9 @@ const copy: Record<Locale, ForumCopy> = {
     reportHint: "Сигналът се вижда само от екипа за модерация.",
     reportReason: "Какъв е проблемът?",
     reportSent: "Сигналът е изпратен.",
+    reportsOpen: "Отворени сигнали",
+    reportAccept: "Скрий съдържанието",
+    reportDismiss: "Отхвърли сигнала",
     announcementTitle: "Официална информация",
     announcementTopic: "Категория",
     publishAnnouncement: "Публикувай информация",
@@ -170,6 +176,9 @@ const copy: Record<Locale, ForumCopy> = {
     reportHint: "Die Meldung ist nur für das Moderationsteam sichtbar.",
     reportReason: "Was ist das Problem?",
     reportSent: "Die Meldung wurde gesendet.",
+    reportsOpen: "Offene Meldungen",
+    reportAccept: "Inhalt ausblenden",
+    reportDismiss: "Meldung ablehnen",
     announcementTitle: "Offizielle Information",
     announcementTopic: "Kategorie",
     publishAnnouncement: "Information veröffentlichen",

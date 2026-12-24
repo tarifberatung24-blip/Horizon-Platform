@@ -244,6 +244,40 @@ export async function setForumIdeaStatus(formData: FormData) {
   }
 }
 
+/**
+ * Close an open report. "accept" hides the reported post or comment and marks the report
+ * resolved; "dismiss" leaves the content visible and marks it reviewed.
+ */
+export async function resolveForumReport(formData: FormData) {
+  const locale = formData.get("locale")
+  const reportId = uuidSchema.safeParse(formData.get("reportId"))
+  const decision = formData.get("decision")
+  if (typeof locale !== "string" || !isLocale(locale) || !reportId.success) return
+  if (decision !== "accept" && decision !== "dismiss") return
+
+  const admin = await getAdmin()
+  const db = createJourneyDb()
+  if (!admin || !db) return
+  const { data: report } = await db.from("forum_reports").select("id,post_id,comment_id,status").eq("id", reportId.data).maybeSingle()
+  if (!report || report.status !== "open") return
+
+  if (decision === "accept") {
+    const hidden = report.post_id
+      ? await db.from("forum_posts").update({ status: "hidden" }).eq("id", report.post_id)
+      : await db.from("forum_comments").update({ status: "hidden" }).eq("id", report.comment_id)
+    if (hidden.error) return
+  }
+  const { error } = await db
+    .from("forum_reports")
+    .update({ status: decision === "accept" ? "resolved" : "reviewed" })
+    .eq("id", reportId.data)
+  if (!error) {
+    await recordAdminAudit(db, admin, "admin.resolve_forum_report", { reportId: reportId.data, decision })
+    for (const target of locales) revalidatePath(`/${target}/forum`)
+    revalidatePath(`/${locale}/admin/forum`)
+  }
+}
+
 export async function moderateForumPost(formData: FormData) {
   const locale = formData.get("locale")
   const postId = uuidSchema.safeParse(formData.get("postId"))
