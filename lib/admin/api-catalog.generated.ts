@@ -142,6 +142,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/service-requests", methods: ["POST"], summary: "What actually happened to a persisted request after saving." },
   { path: "/api/service-requests/claim", methods: ["POST"], summary: "" },
   { path: "/api/steuer/pdf", methods: ["POST"], summary: "Readiness-only endpoint for the legacy Steuer PDF path." },
+  { path: "/api/voice/[locale]/[id]", methods: ["GET"], summary: "Serves one recorded voice explanation (`public/audio/guide/<locale>/<id>.mp3`)." },
   { path: "/api/vollmacht/campaign-events", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents", methods: ["POST"], summary: "" },
   { path: "/api/vollmacht/documents/[id]", methods: ["GET", "DELETE"], summary: "" },

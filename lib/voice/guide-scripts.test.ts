@@ -27,6 +27,6 @@ describe("voice guide scripts", () => {
   })
 
   it("builds the recorded file path per language", () => {
-    expect(voiceAudioPath("bg", "guide")).toBe("/audio/guide/bg/guide.mp3")
+    expect(voiceAudioPath("bg", "guide")).toBe("/api/voice/bg/guide")
   })
 })
