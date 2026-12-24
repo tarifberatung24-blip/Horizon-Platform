@@ -722,7 +722,7 @@
           "paragraphs": [
             "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist in der Anwendung an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
             "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Die erforderlichen Zugangsdaten werden geschützt aufbewahrt und ausschließlich serverseitig verwendet. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
-            "Briefe erklären: Für die Erklärung eines hochgeladenen Briefes kann HORIZON den Dienst OVHcloud AI Endpoints (OVH SAS, Frankreich, Verarbeitung in der EU) mit dem Modell Qwen3.8 einsetzen. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI (Mistral AI SAS, Frankreich, EU-Endpunkt) verwendet werden, sofern dort ein Zugang konfiguriert ist. Der Brieftext geht jeweils nur an einen dieser Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten. Die Verträge zur Auftragsverarbeitung sind abzuschließen, bevor echte Briefe verarbeitet werden. Lebenslauf: Wählst du beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden deine Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit deiner angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert.",
+            "Briefe erklären: Für die Erklärung eines hochgeladenen Briefes kann HORIZON den Dienst OVHcloud AI Endpoints (OVH SAS, Frankreich, Verarbeitung in der EU) mit dem Modell Qwen3.8 einsetzen. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI (Mistral AI SAS, Frankreich, EU-Endpunkt) verwendet werden, sofern dort ein Zugang konfiguriert ist. Der Brieftext geht jeweils nur an einen dieser Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten. Die Verträge zur Auftragsverarbeitung sind abzuschließen, bevor echte Briefe verarbeitet werden. Lebenslauf: Wählst du beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden deine Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit deiner angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert. Nur wenn du das Profil für Firmen ankreuzt, werden Wunschberuf, Ort, Sprachen, Führerschein und Kontakt gespeichert, bis du sie löschst; das Profil kann jederzeit gelöscht werden und wird derzeit niemandem gezeigt.",
             "Eine allgemeine automatische Übermittlung sämtlicher gespeicherter Dokumente an einen KI-Anbieter findet nicht allein durch das Hochladen statt. Bei einer ausdrücklich angeforderten KI-Analyse können die für diese Analyse ausgewählten Inhalte und der nötige Kontext an den dann aktiven Anbieter übermittelt werden. Der konkrete Anbieter, dessen Verarbeitungsland, Speicherfristen und Vertragsbedingungen müssen anhand der aktiven Produktionskonfiguration geprüft werden.",
             "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
           ]
@@ -1080,7 +1080,16 @@
     "copied": "Kopiert",
     "print": "Drucken oder PDF",
     "edit": "Antworten ändern",
-    "mustSignIn": "Melde dich an, um die KI zu nutzen."
+    "mustSignIn": "Melde dich an, um die KI zu nutzen.",
+    "profileTitle": "Von Firmen gefunden werden?",
+    "profileText": "Wenn du möchtest, speichern wir Beruf, Ort, Sprachen, Führerschein und Kontakt. Im Moment siehst nur du sie. Wenn wir Firmen einladen, sehen sie dein Profil. Du kannst es jederzeit löschen.",
+    "profileConsent": "Ich bin einverstanden, dass mein Profil gespeichert und später Firmen gezeigt wird, die Arbeitskräfte suchen.",
+    "profileSave": "Profil speichern",
+    "profileSaved": "Profil gespeichert.",
+    "profileRemove": "Profil löschen",
+    "profileRemoved": "Profil gelöscht.",
+    "profileNeed": "Für ein Profil brauchst du einen Wunschberuf und Telefon oder E-Mail.",
+    "profileFailed": "Nicht gespeichert. Versuche es noch einmal."
   },
   "jobs": {
     "title": "Arbeit in Deutschland finden",

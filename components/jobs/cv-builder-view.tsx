@@ -1,10 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Check, Copy, Plus, Printer, Trash2 } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { cvToText, emptyCv, emptyJob, isCvReady, LANGUAGE_LEVELS, type CvData, type CvJob } from "@/lib/jobs/cv"
+import { profileFromCv } from "@/lib/jobs/profile"
 import { DeskPageHeader, GlassCard, PillButton, deskRail } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
 
@@ -28,6 +29,25 @@ export function CvBuilderView() {
   const [notice, setNotice] = useState("")
   const [result, setResult] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  // "unknown" until the profile API answered; "unavailable" hides the option (table not created yet).
+  const [profileState, setProfileState] = useState<"unknown" | "unavailable" | "none" | "saved">("unknown")
+  const [profileConsent, setProfileConsent] = useState(false)
+  const [profileMessage, setProfileMessage] = useState("")
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/horizon/jobs/profile")
+      .then(async (response) => {
+        if (!active) return
+        if (!response.ok) return setProfileState("unavailable")
+        const data = (await response.json().catch(() => null)) as { profile?: unknown } | null
+        setProfileState(data?.profile ? "saved" : "none")
+      })
+      .catch(() => active && setProfileState("unavailable"))
+    return () => {
+      active = false
+    }
+  }, [])
 
   const patch = (next: Partial<CvData>) => setCv((prev) => ({ ...prev, ...next }))
   const setJob = (i: number, next: Partial<CvJob>) => patch({ jobs: cv.jobs.map((j, n) => (n === i ? { ...j, ...next } : j)) })
@@ -49,6 +69,33 @@ export function CvBuilderView() {
       setResult(cvToText(cv))
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function saveProfile() {
+    const profile = profileFromCv(cv)
+    setProfileMessage("")
+    if (!profile) return setProfileMessage(copy.profileNeed)
+    try {
+      const response = await fetch("/api/horizon/jobs/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile, consent: true }) })
+      if (!response.ok) return setProfileMessage(copy.profileFailed)
+      setProfileState("saved")
+      setProfileMessage(copy.profileSaved)
+    } catch {
+      setProfileMessage(copy.profileFailed)
+    }
+  }
+
+  async function removeProfile() {
+    setProfileMessage("")
+    try {
+      const response = await fetch("/api/horizon/jobs/profile", { method: "DELETE" })
+      if (!response.ok) return setProfileMessage(copy.profileFailed)
+      setProfileState("none")
+      setProfileConsent(false)
+      setProfileMessage(copy.profileRemoved)
+    } catch {
+      setProfileMessage(copy.profileFailed)
     }
   }
 
@@ -83,7 +130,26 @@ export function CvBuilderView() {
               <PillButton variant="glass" onClick={() => setResult(null)}>{copy.edit}</PillButton>
             </div>
           </GlassCard>
-        ) : (
+        ) : null}
+        {result !== null && (profileState === "none" || profileState === "saved") ? (
+          <GlassCard className="space-y-3 print:hidden">
+            <h2 className="text-sm font-semibold text-[color:var(--text)]">{copy.profileTitle}</h2>
+            <p className="text-sm text-[color:var(--text-muted)]">{copy.profileText}</p>
+            {profileState === "none" ? (
+              <>
+                <label className="flex items-start gap-3 text-sm text-[color:var(--text)]">
+                  <input type="checkbox" className="mt-1 size-5" checked={profileConsent} onChange={(e) => setProfileConsent(e.target.checked)} />
+                  <span>{copy.profileConsent}</span>
+                </label>
+                <PillButton variant="accent" disabled={!profileConsent} onClick={saveProfile}>{copy.profileSave}</PillButton>
+              </>
+            ) : (
+              <PillButton variant="glass" icon={Trash2} onClick={removeProfile}>{copy.profileRemove}</PillButton>
+            )}
+            {profileMessage ? <p role="status" className="text-sm text-[color:var(--text)]">{profileMessage}</p> : null}
+          </GlassCard>
+        ) : null}
+        {result === null ? (
           <GlassCard className="space-y-4">
             <p className="text-xs font-medium uppercase tracking-[0.14em] text-[color:var(--text-muted)]">{copy.step.replace("{n}", String(step + 1)).replace("{total}", String(STEPS.length))}</p>
 
@@ -182,7 +248,7 @@ export function CvBuilderView() {
 
             {nav}
           </GlassCard>
-        )}
+        ) : null}
       </div>
     </div>
   )
