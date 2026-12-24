@@ -5,6 +5,7 @@ import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
+import { JobSearchView } from "@/components/jobs/job-search-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
 import { toDeadlineState } from "@/lib/letters/deadline-guard"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
@@ -29,6 +30,7 @@ import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grun
 
 const LETTER_VIEW = "brief"
 const OVERVIEW_VIEW = "overview"
+const JOBS_VIEW = "jobs"
 
 export default async function DashboardPage({
   searchParams,
@@ -68,6 +70,9 @@ export default async function DashboardPage({
     if (decision.kind === "redirect") redirect(decision.to)
     agencyOrganizationId = decision.organizationId
   }
+
+  // "Find work in Germany": links into other sites' public searches, no data of the person.
+  if (params.view === JOBS_VIEW) return <JobSearchView />
 
   const householdId = await ensureHousehold(supabase)
 
