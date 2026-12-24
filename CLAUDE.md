@@ -46,7 +46,9 @@ NODE_OPTIONS=--max-old-space-size=6144 pnpm exec next build
 - Never read or print `.env` files or secrets.
 - No customer or worker data to external LLMs (GDPR). Only exception: the letter explainer may send
   letter text to its configured LLM provider, and only once a signed DPA and Zero Data Retention are
-  in place. Don't extend this exception to anything else.
+  in place. Second exception (owner decision, 2026-12-24): the job seeker's CV builder (`lib/jobs/cv-ai.ts`)
+  may send the CV answers to OVHcloud AI Endpoints (EU), only after the person ticks the consent box, never
+  stored. Don't extend these exceptions to anything else.
 - One task = one branch from `main` = one PR. Never push to `main`.
 - Release (owner decision, 2026-12-24): a PR whose checks pass (typecheck, lint, tests, build, and the API catalog) may be merged and released from the manual Fly deploy workflow without asking the owner each time. Still ask first for: new costs, mail or letters to real companies or offices, deleting customer data, and legal decisions. Migrations stay owner-approved (see above).
 - Future ideas: follow only the current instruction in `AGENTS.md`; do not invent an ideas path,

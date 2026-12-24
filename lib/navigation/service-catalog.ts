@@ -140,6 +140,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "работа обяви търся работа джобцентър агенция по заетостта", de: "arbeit stellen job jobsuche stellenangebote arbeitssuche bewerbung" },
   },
   {
+    id: "cv",
+    href: "/dashboard?view=cv",
+    title: { bg: "Автобиография за Германия", de: "Lebenslauf für Deutschland" },
+    detail: { bg: "Кратки въпроси, готова автобиография на немски", de: "Kurze Fragen, fertiger Lebenslauf auf Deutsch" },
+    terms: { bg: "автобиография сиви cv лебенслауф кандидатстване работа", de: "lebenslauf cv bewerbung bewerbungsunterlagen arbeit" },
+  },
+  {
     id: "forum",
     href: "/forum",
     title: { bg: "HORIZON Forum", de: "HORIZON Forum" },

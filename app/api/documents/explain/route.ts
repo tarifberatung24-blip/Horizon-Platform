@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
+import { commitFreeDailyAiTask, peekFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { extractLetterText } from "@/lib/letters/letter-text"
 import { draftReplyWithAi, explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
 import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
@@ -133,6 +134,10 @@ export async function POST(request: Request) {
     // the text and before the text is stored.
     text = repairLawBookNumerals(text)
 
+    // The free daily AI task is checked here (read only) and only counted once the answer is good.
+    const free = await peekFreeDailyAiTask(user, "letter-explain")
+    if (!free.allowed) return json({ code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit }, 429, { "Retry-After": String(free.retryAfter) })
+
     let explanation
     try {
       explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale), new Date(), text)
@@ -147,6 +152,7 @@ export async function POST(request: Request) {
     }
     // A blurry photo can read wrong: the stored confidence never exceeds the
     // OCR's, and the screen asks the user to check dates and amounts.
+    await commitFreeDailyAiTask(user, "letter-explain")
     explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
     // A deadline the photo hid ("95.01.2027") must not read as "no deadline".
     if (!explanation.deadline && hasUnclearDate(text)) explanation = { ...explanation, deadlineUnclear: true }
