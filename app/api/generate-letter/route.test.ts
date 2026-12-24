@@ -7,6 +7,10 @@ const state = vi.hoisted(() => ({
   repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn() },
 }))
 
+vi.mock("@/lib/commercial/free-daily-ai", () => ({
+  DAILY_LIMIT_CODE: "DAILY_AI_LIMIT",
+  consumeFreeDailyAiTask: async () => ({ allowed: true }),
+}))
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: state.user } }) },
