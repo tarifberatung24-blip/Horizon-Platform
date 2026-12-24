@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { getAdmin } from "@/lib/admin/access"
-import { moderateForumPost, reviewForumDraft, setForumIdeaStatus } from "@/lib/forum/actions"
+import { moderateForumPost, resolveForumReport, reviewForumDraft, setForumIdeaStatus } from "@/lib/forum/actions"
 import { getForumCopy } from "@/lib/forum/copy"
 import { isLocale } from "@/lib/i18n/dictionaries"
 import { createJourneyDb } from "@/lib/journey/db"
@@ -49,13 +49,21 @@ export default async function ForumModerationPage({ params }: { params: Promise<
       </header>
 
       <section className="mt-8" aria-labelledby="open-reports">
-        <h2 id="open-reports" className="text-base font-bold">{copy.report}</h2>
+        <h2 id="open-reports" className="text-base font-bold">{copy.reportsOpen}</h2>
         <div className="mt-3 space-y-3">
           {(reports ?? []).length === 0 ? <p className="paper paper-empty px-4 py-6 text-sm text-muted-foreground">—</p> : null}
           {((reports ?? []) as AdminReport[]).map((report) => (
             <article key={report.id} className="paper p-4 text-sm">
               <p className="font-medium">{report.post_id ? postTitle.get(report.post_id) ?? report.post_id : report.comment_id}</p>
               <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{report.reason}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(["accept", "dismiss"] as const).map((decision) => (
+                  <form key={decision} action={resolveForumReport}>
+                    <input type="hidden" name="locale" value={locale} /><input type="hidden" name="reportId" value={report.id} /><input type="hidden" name="decision" value={decision} />
+                    <Button type="submit" variant="outline" size="sm">{decision === "accept" ? copy.reportAccept : copy.reportDismiss}</Button>
+                  </form>
+                ))}
+              </div>
             </article>
           ))}
         </div>
