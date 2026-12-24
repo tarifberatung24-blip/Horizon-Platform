@@ -5,6 +5,7 @@ import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
+import { CvBuilderView } from "@/components/jobs/cv-builder-view"
 import { JobSearchView } from "@/components/jobs/job-search-view"
 import { RightsView } from "@/components/benefits/rights-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
@@ -32,6 +33,7 @@ import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grun
 const LETTER_VIEW = "brief"
 const OVERVIEW_VIEW = "overview"
 const JOBS_VIEW = "jobs"
+const CV_VIEW = "cv"
 const RIGHTS_VIEW = "rights"
 
 export default async function DashboardPage({
@@ -75,6 +77,7 @@ export default async function DashboardPage({
 
   // "Find work in Germany": links into other sites' public searches, no data of the person.
   if (params.view === JOBS_VIEW) return <JobSearchView />
+  if (params.view === CV_VIEW) return <CvBuilderView />
 
   // "What am I entitled to": short questions, then the benefits that may apply. Nothing is stored.
   if (params.view === RIGHTS_VIEW) return <RightsView />
