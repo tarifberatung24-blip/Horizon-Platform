@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { serviceCatalog } from "@/lib/navigation/service-catalog"
-import { voiceAudioPath, voiceScripts } from "./guide-scripts"
+import { liveVoiceScripts, voiceAudioPath, voiceScripts } from "./guide-scripts"
 
 describe("voice guide scripts", () => {
   it("has a short text in both languages for every script", () => {
@@ -16,7 +16,7 @@ describe("voice guide scripts", () => {
 
   it("points only at routes that exist in the service catalog", () => {
     const hrefs = new Set(serviceCatalog.map((entry) => entry.href))
-    for (const script of voiceScripts) {
+    for (const script of liveVoiceScripts()) {
       if (script.href) expect(hrefs.has(script.href), script.id).toBe(true)
     }
   })

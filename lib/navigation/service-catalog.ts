@@ -131,6 +131,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "глас слушай аудио обяснение информатор какво можеш помощ", de: "stimme hören audio erklärung sprache hilfe was kannst du" },
   },
   {
+    id: "kindergeld",
+    href: "/kindergeld",
+    title: { bg: "Kindergeld", de: "Kindergeld" },
+    detail: { bg: "Заявление за Kindergeld със снимка на документ", de: "Kindergeld-Antrag mit Foto eines Dokuments" },
+    terms: { bg: "киндергелд детски добавки дете семейна каса familienkasse акт за раждане", de: "kindergeld familienkasse kind antrag geburtsurkunde" },
+  },
+  {
     id: "assistant",
     href: "/assistant",
     title: { bg: "HORIZON асистент", de: "HORIZON Assistent" },
