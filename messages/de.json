@@ -1067,7 +1067,7 @@
     "extraPlaceholder": "Kurse, Zeugnisse, Zertifikate",
     "finishTitle": "Bereit zum Erstellen",
     "consentLabel": "Ich bin einverstanden, dass mein Lebenslauf zur Formulierung an den KI-Dienst OVHcloud (EU) gesendet wird. Bei uns wird nichts gespeichert.",
-    "consentNote": "Ohne Einwilligung bekommst du einen Lebenslauf nach Vorlage, ohne KI.",
+    "consentNote": "Ohne Einwilligung bekommst du einen Lebenslauf nach Vorlage, ohne KI. Deine Texte bleiben in der Sprache, in der du sie geschrieben hast.",
     "makeAi": "Mit KI erstellen",
     "makeTemplate": "Ohne KI erstellen",
     "working": "Wird formuliert …",
