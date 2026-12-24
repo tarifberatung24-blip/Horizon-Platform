@@ -124,6 +124,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     benefit: { bg: "Подготви данъчните си документи", de: "Steuerunterlagen vorbereiten" }
   },
   {
+    id: "voice-guide",
+    href: "/hoeren",
+    title: { bg: "Чуй какво мога", de: "Hör, was ich kann" },
+    detail: { bg: "Кратко гласово обяснение на услугите", de: "Kurze Sprachbeschreibung der Dienste" },
+    terms: { bg: "глас слушай аудио обяснение информатор какво можеш помощ", de: "stimme hören audio erklärung sprache hilfe was kannst du" },
+  },
+  {
     id: "assistant",
     href: "/assistant",
     title: { bg: "HORIZON асистент", de: "HORIZON Assistent" },
