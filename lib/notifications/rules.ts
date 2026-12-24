@@ -82,10 +82,11 @@ export type Report = {
 }
 
 /**
- * The only kinds that are also e-mailed: a letter or contract deadline. Reports
- * and nudges stay in the in-app mailbox (owner decision, 2026-12-23).
+ * Letter and contract deadlines: the only notifications that are written for a
+ * user, shown in the mailbox and, when the user opted in, e-mailed. Reports and
+ * nudges are switched off (owner decision, 2026-12-24).
  */
-export const EMAILED_KINDS: readonly NotificationKind[] = [
+export const DEADLINE_KINDS: readonly NotificationKind[] = [
   "deadline_30",
   "deadline_7",
   "letter_deadline_7",

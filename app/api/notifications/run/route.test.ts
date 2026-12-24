@@ -14,6 +14,8 @@ vi.mock("@/lib/notifications/service", () => ({
 }))
 
 const resolveSmtpConfig = vi.fn()
+const send = vi.fn()
+vi.mock("@/lib/horizon/send/smtp-provider", () => ({ createSmtpProvider: () => ({ send }) }))
 const testSmtpConnection = vi.fn()
 vi.mock("@/lib/horizon/connectors/store", () => ({ resolveSmtpConfig: () => resolveSmtpConfig() }))
 vi.mock("@/lib/horizon/connectors/test", () => ({ testSmtpConnection: () => testSmtpConnection() }))
@@ -51,6 +53,20 @@ describe("notifications run retention", () => {
     expect(await (await POST(check)).json()).toEqual({ mail: "ok", source: "environment" })
     expect(listUsers).not.toHaveBeenCalled()
     expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it("sends the test message to the sender address only", async () => {
+    resolveSmtpConfig.mockResolvedValue({ config: { ok: true, config: { from: "sender@example.com" } }, source: "environment" })
+    testSmtpConnection.mockResolvedValue({ ok: true, latencyMs: 1 })
+    send.mockResolvedValue({ status: "SENT" })
+    const check = new Request("http://localhost/api/notifications/run?check=send", {
+      method: "POST",
+      headers: { "x-horizon-cron-secret": SECRET },
+    })
+
+    expect(await (await POST(check)).json()).toEqual({ mail: "sent", source: "environment" })
+    expect(send.mock.calls[0][0].to).toBe("sender@example.com")
+    expect(listUsers).not.toHaveBeenCalled()
   })
 
   it("lists expired pages, deletes the objects, then deletes the rows", async () => {

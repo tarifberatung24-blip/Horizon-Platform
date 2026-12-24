@@ -7,13 +7,13 @@ import { createSmtpProvider } from "@/lib/horizon/send/smtp-provider"
 import { buildSnapshotLetters, type AnalysisRow, type DeadlineStatusRow } from "@/lib/letters/deadline-guard"
 import { LETTER_EXPLANATION_KIND } from "@/lib/letters/explanation"
 import { renderNotificationEmail } from "./copy"
-import { computeDueNotifications, DAY_MS, EMAILED_KINDS, type ActivitySnapshot, type NotificationKind } from "./rules"
+import { computeDueNotifications, DAY_MS, DEADLINE_KINDS, type ActivitySnapshot, type NotificationKind } from "./rules"
 
 /**
  * Server side of the notifications: load a user's own data, write the due
  * notifications (idempotent through the unique (user_id, dedupe_key)), and
- * e-mail new deadline reminders through the existing P11 SMTP transport when it
- * is configured.
+ * e-mail new ones through the existing P11 SMTP transport to users who switched
+ * e-mail reminders on.
  *
  * Runs with the service role because the rows are generated for the user, not by
  * the user; clients can only read them and mark them as read (RLS).
@@ -105,7 +105,7 @@ export async function loadActivitySnapshot(client: SupabaseClient, userId: strin
 export async function syncNotifications(client: SupabaseClient, userId: string, now: Date = new Date()): Promise<number> {
   const snapshot = await loadActivitySnapshot(client, userId)
   if (!snapshot) return 0
-  const drafts = computeDueNotifications(snapshot, now)
+  const drafts = computeDueNotifications(snapshot, now).filter((draft) => DEADLINE_KINDS.includes(draft.kind))
   if (drafts.length === 0) return 0
   const { error } = await client.from("user_notifications").upsert(
     drafts.map((draft) => ({ user_id: userId, kind: draft.kind, dedupe_key: draft.dedupeKey, payload: draft.payload })),
@@ -128,13 +128,14 @@ export async function emailPendingNotifications(
 ): Promise<{ result: EmailRunResult; sent: number }> {
   if (!user.email) return { result: "nothing", sent: 0 }
   const { data: preference } = await client.from("notification_preferences").select("email_enabled").eq("user_id", user.id).maybeSingle()
-  if (preference && preference.email_enabled === false) return { result: "disabled", sent: 0 }
+  // Opt-in: nothing is e-mailed until the user has switched reminders on.
+  if (preference?.email_enabled !== true) return { result: "disabled", sent: 0 }
 
   const { data: pending, error } = await client
     .from("user_notifications")
     .select("id,kind,payload,created_at")
     .eq("user_id", user.id)
-    .in("kind", [...EMAILED_KINDS])
+    .in("kind", [...DEADLINE_KINDS])
     .is("emailed_at", null)
     .gte("created_at", new Date(now.getTime() - EMAIL_MAX_AGE_MS).toISOString())
     .order("created_at", { ascending: true })

@@ -11,6 +11,7 @@ import { GlassCard, DeskPageHeader, DeskSectionHeader, DeskStatusBadge, deskRail
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
 import type { LetterDeadlineState } from "@/lib/letters/deadline-guard"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
+import { EmailReminderSwitch } from "@/components/notifications/email-reminder-switch"
 
 /** Same floor as the server's OCR check (`LOW_OCR_CONFIDENCE`); kept here to stay client-safe. */
 const LOW_CONFIDENCE = 0.6
@@ -233,6 +234,7 @@ export function LetterExplainerView({
               </button>
             </div>
           )}
+          {deadline && !deadlineState.done ? <EmailReminderSwitch buttonClassName="border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]" /> : null}
           {saveFailed ? <p role="alert" className="text-xs text-red-700">{copy.deadline.saveFailed}</p> : null}
         </GlassCard>
 

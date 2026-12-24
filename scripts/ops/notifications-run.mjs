@@ -1,8 +1,9 @@
 /**
  * Runs inside the Fly machine (see .github/workflows/notifications.yml), so the
- * cron secret never leaves the app: `node scripts/ops/notifications-run.mjs check|run`.
+ * cron secret never leaves the app: `node scripts/ops/notifications-run.mjs check|test-send|run`.
  *
- * `check` only tests the mail server. `run` tests it first and writes and sends
+ * `check` only tests the mail server; `test-send` also sends one message to the
+ * configured sender address. `run` tests it first and writes and sends
  * reminders only when it works; expired pending uploads are swept either way.
  */
 
@@ -26,9 +27,9 @@ async function post(path) {
   return response.ok ? JSON.parse(body) : null
 }
 
-const mode = process.argv[2] === "run" ? "run" : "check"
-const mail = await post("/api/notifications/run?check=mail")
-if (mail && mail.mail !== "ok") process.exitCode = 1
+const mode = ["run", "test-send"].includes(process.argv[2]) ? process.argv[2] : "check"
+const mail = await post(`/api/notifications/run?check=${mode === "test-send" ? "send" : "mail"}`)
+if (mail && mail.mail !== "ok" && mail.mail !== "sent") process.exitCode = 1
 if (mode === "run") {
   if (mail?.mail === "ok") await post("/api/notifications/run")
   await post("/api/horizon/maintenance/pending-uploads/sweep")
