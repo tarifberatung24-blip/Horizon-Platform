@@ -12,7 +12,7 @@ import { createJourneyDb } from "@/lib/journey/db"
 export const dynamic = "force-dynamic"
 export const metadata: Metadata = { robots: { index: false, follow: false } }
 
-type AdminPost = { id: string; title: string; status: "published" | "hidden" | "draft"; is_locked: boolean; created_at: string; language: string; category: string; idea_status: string | null; source_url: string | null }
+type AdminPost = { id: string; title: string; status: "published" | "hidden" | "draft"; is_locked: boolean; created_at: string; language: string; category: string; idea_status: string | null; source_url: string | null; author_id: string | null }
 type AdminReport = { id: string; post_id: string | null; comment_id: string | null; reason: string; status: string; created_at: string }
 
 /**
@@ -27,7 +27,7 @@ export default async function ForumModerationPage({ params }: { params: Promise<
   if (!admin || !db) notFound()
 
   const [{ data: posts }, { data: reports }] = await Promise.all([
-    db.from("forum_posts").select("id,title,status,is_locked,created_at,language,category,idea_status,source_url").order("created_at", { ascending: false }).limit(100),
+    db.from("forum_posts").select("id,title,status,is_locked,created_at,language,category,idea_status,source_url,author_id").order("created_at", { ascending: false }).limit(100),
     db.from("forum_reports").select("id,post_id,comment_id,reason,status,created_at").eq("status", "open").order("created_at", { ascending: true }).limit(100),
   ])
   const allRows = (posts ?? []) as AdminPost[]
@@ -69,7 +69,7 @@ export default async function ForumModerationPage({ params }: { params: Promise<
             <article key={post.id} className="paper flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-medium">{post.title}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()}{post.source_url ? ` · ${post.source_url}` : ""}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()}{post.author_id === null ? " · API" : ""}{post.source_url ? ` · ${post.source_url}` : ""}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {(["publish", "delete"] as const).map((decision) => (
@@ -89,7 +89,7 @@ export default async function ForumModerationPage({ params }: { params: Promise<
         <div className="mt-3 space-y-3">
           {postRows.map((post) => (
             <article key={post.id} className="paper flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div><p className="font-medium">{post.title}</p><p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()} · {post.status} · {post.is_locked ? copy.locked : ""}</p></div>
+              <div><p className="font-medium">{post.title}</p><p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()}{post.author_id === null ? " · API" : ""} · {post.status} · {post.is_locked ? copy.locked : ""}</p></div>
               <div className="flex flex-wrap gap-2">
                 {post.category === "feedback" ? (
                   <form action={setForumIdeaStatus} className="flex gap-2">
