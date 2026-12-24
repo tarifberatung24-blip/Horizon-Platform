@@ -25,6 +25,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/contracts", methods: ["POST"], summary: "" },
   { path: "/api/contracts/[id]", methods: ["PATCH", "DELETE"], summary: "" },
   { path: "/api/contracts/[id]/reminder", methods: ["POST"], summary: "" },
+  { path: "/api/cost-reduction/read-bill", methods: ["POST"], summary: "Reads an energy bill in memory (local OCR, nothing stored, nothing sent to an" },
   { path: "/api/customer-assistant", methods: ["POST"], summary: "" },
   { path: "/api/documents/[id]", methods: ["DELETE"], summary: "Deletes one uploaded document of the signed-in user: the file in storage first, then the row." },
   { path: "/api/documents/[id]/deadline", methods: ["POST"], summary: "A corrected date must be a plausible letter deadline, not a typo years away." },

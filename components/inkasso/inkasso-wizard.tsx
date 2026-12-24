@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, Check, FileUp, Loader2, Plus } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -16,6 +16,7 @@ import { localizedPath } from "@/lib/i18n/routing"
  */
 
 type Step = 0 | 1 | 2 | 3 | 4
+type CaseFacts = ReturnType<typeof emptyCase>
 
 interface Position {
   rule: string
@@ -116,6 +117,17 @@ export function InkassoWizard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const openedFromLetter = useRef(false)
+  useEffect(() => {
+    if (openedFromLetter.current) return
+    const id = new URLSearchParams(window.location.search).get("doc")
+    if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return
+    openedFromLetter.current = true
+    setBusy(true)
+    void processDocument(id).catch(() => setError(c.uploadFailed)).finally(() => setBusy(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const steps = [c.stepUpload, c.stepConfirm, c.stepResult, c.stepDrafts, c.stepReview]
 
   const createCase = useCallback(async (sourceDocumentId?: string | null) => {
@@ -134,6 +146,26 @@ export function InkassoWizard() {
   // The case is created when the user actually submits something, not on mount:
   // an empty visit should not hit the database, and a misconfigured backend
   // should not greet the user with an error before they have done anything.
+  // One press: read the letter, and when every value was found with confidence,
+  // evaluate it and prepare the drafts without more steps. Shared by a fresh
+  // upload and by a letter the person already uploaded (opened from its explanation).
+  async function processDocument(id: string) {
+    const extract = await fetch("/api/documents/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ documentId: id }),
+    })
+    const extractPayload = await extract.json().catch(() => null) as { status?: string; code?: string } | null
+    if (!extract.ok || extractPayload?.status !== "extracted") {
+      setError(extractPayload?.status === "ocr_required" || extractPayload?.code === "OCR_NOT_CONFIGURED" ? c.ocrRequired : c.uploadFailed)
+      return
+    }
+    setDocumentId(id)
+    setUploadMessage(c.uploaded)
+    const review = await runExtract(id)
+    if (review && review.needsReview.length === 0) await autoFinish(review.id, review.facts)
+  }
+
   async function uploadDocument(file: File | undefined) {
     if (!file) return
     setBusy(true)
@@ -146,19 +178,7 @@ export function InkassoWizard() {
       const uploadPayload = await upload.json().catch(() => null) as { document?: { id?: string }; code?: string } | null
       if (!upload.ok || !uploadPayload?.document?.id) throw new Error(uploadPayload?.code ?? "UPLOAD_FAILED")
 
-      const extract = await fetch("/api/documents/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ documentId: uploadPayload.document.id }),
-      })
-      const extractPayload = await extract.json().catch(() => null) as { status?: string; code?: string } | null
-      if (!extract.ok || extractPayload?.status !== "extracted") {
-        setError(extractPayload?.status === "ocr_required" || extractPayload?.code === "OCR_NOT_CONFIGURED" ? c.ocrRequired : c.uploadFailed)
-        return
-      }
-
-      setDocumentId(uploadPayload.document.id)
-      setUploadMessage(c.uploaded)
+      await processDocument(uploadPayload.document.id)
     } catch {
       setError(c.uploadFailed)
     } finally {
@@ -166,25 +186,26 @@ export function InkassoWizard() {
     }
   }
 
-  async function runExtract() {
-    if (!text.trim() && !documentId) {
+  async function runExtract(uploadedDocumentId?: string) {
+    const sourceDocumentId = uploadedDocumentId ?? documentId
+    if (!text.trim() && !sourceDocumentId) {
       setError(readableError("NO_TEXT_TO_EXTRACT", locale))
-      return
+      return null
     }
     setBusy(true)
     setError(null)
     try {
-      const id = caseId ?? (await createCase(documentId))
+      const id = caseId ?? (await createCase(sourceDocumentId))
       const res = await fetch(`/api/inkasso/cases/${id}/extract`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, documentId }),
+        body: JSON.stringify({ text, documentId: sourceDocumentId }),
       })
       if (!res.ok) throw new Error((await res.json()).code)
       const data = await res.json()
       const pick = (group: string, key: string, fallback: string | number | null) =>
         data.extracted?.[group]?.[key]?.value ?? fallback
-      setFacts({
+      const nextFacts: CaseFacts = {
         ...facts,
         parties: {
           creditor: String(pick("parties", "creditor", "")),
@@ -204,11 +225,44 @@ export function InkassoWizard() {
           consumption_kwh: Number(pick("evidence", "consumption_kwh", 0)),
           meter_no: String(pick("evidence", "meter_no", "")),
         },
-      })
-      setNeedsReview(data.needs_review ?? [])
+      }
+      const review = (data.needs_review ?? []) as string[]
+      setFacts(nextFacts)
+      setNeedsReview(review)
       setStep(1)
+      return { id, facts: nextFacts, needsReview: review }
     } catch (e) {
       setError(readableError(String(e), locale))
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function autoFinish(id: string, confirmed: CaseFacts) {
+    setBusy(true)
+    try {
+      const factsRes = await fetch(`/api/inkasso/cases/${id}/facts`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(confirmed),
+      })
+      if (!factsRes.ok) return
+      const evalRes = await fetch(`/api/inkasso/cases/${id}/evaluate`, { method: "POST" })
+      if (!evalRes.ok) return
+      const evaluated = await evalRes.json()
+      setRecord((r) => (r ? { ...r, evaluation: evaluated.evaluation } : r))
+      const draftRes = await fetch(`/api/inkasso/cases/${id}/drafts`, { method: "POST" })
+      if (!draftRes.ok) {
+        setStep(2)
+        return
+      }
+      const data = await draftRes.json()
+      setDrafts(data.drafts ?? [])
+      setGuidance(data.guidance ?? [])
+      setStep(3)
+    } catch {
+      // The manual steps stay available: the person confirms the values by hand.
     } finally {
       setBusy(false)
     }
@@ -348,7 +402,7 @@ export function InkassoWizard() {
           <p className="text-xs text-muted-foreground">{c.pasteHint}</p>
           <button
             type="button"
-            onClick={runExtract}
+            onClick={() => void runExtract()}
             disabled={busy || !text.trim()}
             className="inline-flex w-fit items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
           >
@@ -451,6 +505,18 @@ export function InkassoWizard() {
 
       {(step === 3 || step === 4) && (
         <section className="mt-8 flex flex-col gap-6">
+          <div className="paper p-4">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <KeyFact label={c.creditor} value={facts.parties.creditor} />
+              <KeyFact label={c.caseNo} value={facts.parties.case_no} />
+              <KeyFact label={c.total} value={money(facts.claim.total)} />
+              <KeyFact label={c.serviceDate} value={(facts.dates.service_date ?? "").split("-").reverse().join(".")} />
+            </dl>
+            <button type="button" onClick={() => setStep(1)} disabled={busy}
+              className="mt-3 min-h-11 rounded-lg border border-border px-4 text-xs font-semibold disabled:opacity-50">
+              {locale === "de" ? "Angaben korrigieren" : "Поправи данните"}
+            </button>
+          </div>
           {drafts.map((d) => (
             <article key={d.action} className="paper p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -484,6 +550,15 @@ export function InkassoWizard() {
           )}
         </section>
       )}
+    </div>
+  )
+}
+
+function KeyFact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 font-medium">{value || "–"}</dd>
     </div>
   )
 }
