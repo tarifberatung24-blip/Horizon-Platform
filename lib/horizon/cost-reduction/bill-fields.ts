@@ -39,14 +39,18 @@ export function parseBillText(text: string): BillFields {
   const plz = flat.match(/\b(\d{5})\s+[A-ZÄÖÜ][a-zäöüß]+/)
   if (plz) out.postcode = plz[1]
 
-  const hasStrom = /\bStrom\b|\bkWh\b/i.test(flat)
+  const hasStrom = /\bStrom/i.test(flat)
   const hasGas = /\b(Erd)?gas\b/i.test(flat)
   if (hasStrom && !hasGas) out.energyType = "Strom"
   else if (hasGas && !hasStrom) out.energyType = "Gas"
 
-  const head = text.split("\n").slice(0, 25)
-  const prov = head.find((l) => /(Stadtwerke|Energie|GmbH|AG\b|SE\b|Vattenfall|E\.ON|EnBW|RWE)/i.test(l) && l.trim().length <= 60)
-  if (prov) out.provider = prov.trim()
+  // OCR often returns one long line, so look for a company name in the first
+  // part of the text instead of relying on line breaks.
+  const head = flat.slice(0, 200)
+  const prov =
+    head.match(/([A-ZÄÖÜ][\wÄÖÜäöüß.&-]*(?: [A-ZÄÖÜ][\wÄÖÜäöüß.&-]*){0,4} (?:GmbH|AG|SE|KG|eG))\b/) ??
+    head.match(/(Stadtwerke(?: [A-ZÄÖÜ][\wÄÖÜäöüß-]*){1,2})/)
+  if (prov) out.provider = prov[1].trim()
 
   return out
 }
