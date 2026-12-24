@@ -77,6 +77,14 @@ export type LetterExplanation = {
   /** `YYYY-MM-DD` or null when the letter states no unambiguous date. */
   deadline: string | null
   deadlineEvidence: string
+  /**
+   * Set by the server when no deadline was found but the text holds a date that
+   * cannot be one ("95.01.2027"): the photo hid a deadline. The screen then says
+   * so instead of "no deadline" and offers to enter the date.
+   */
+  deadlineUnclear?: boolean
+  /** Pages (1-based) of a scanned PDF that could not be read; the deadline may be on them. */
+  unreadPages?: number[]
   urgency: Urgency
   consequences: string
   /** Empty when the letter names no law. Older stored rows have none. */
@@ -125,6 +133,22 @@ export function parseIsoDate(value: string | null | undefined): string | null {
   const date = new Date(time)
   if (date.getUTCFullYear() !== Number(y) || date.getUTCMonth() !== Number(m) - 1 || date.getUTCDate() !== Number(d)) return null
   return `${y}-${m}-${d}`
+}
+
+/**
+ * True when the reading holds a dd.mm.yyyy date that cannot exist (day over 31, month over 12,
+ * zero) or one with a letter where a digit belongs ("O5.01.2027"): OCR damaged a date.
+ * A "no deadline" answer for such a text must not look like a letter without a deadline.
+ */
+export function hasUnclearDate(text: string): boolean {
+  const confusable = "[0-9OolISB|]"
+  for (const m of text.matchAll(new RegExp(`(?<![\\w.])(${confusable}{1,2})\\s?[.,]\\s?(${confusable}{1,2})\\s?[.,]\\s?(2${confusable}{3})(?![\\w])`, "g"))) {
+    const parts = [m[1], m[2], m[3]]
+    if (parts.some((part) => /\D/.test(part))) return true
+    const day = Number(parts[0]), month = Number(parts[1])
+    if (day < 1 || day > 31 || month < 1 || month > 12) return true
+  }
+  return false
 }
 
 /** Whole calendar days from `today` (its UTC date) until `deadline`. Negative = missed. */

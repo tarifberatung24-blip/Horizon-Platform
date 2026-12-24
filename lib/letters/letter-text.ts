@@ -29,6 +29,8 @@ export type LetterTextResult =
        * blank back side or an unreadable page, so the original must be kept.
        */
       complete: boolean
+      /** Pages (1-based) that have no text layer and gave no usable OCR text: they may hold the deadline. */
+      unreadPages: number[]
     }
   | { status: "no_text" }
   /** More scanned pages than one OCR run reads: explaining the rest would silently drop pages. */
@@ -47,6 +49,14 @@ const SCAN_TEXT_THRESHOLD = 200
 /** Below this OCR confidence the explanation is shown as "check the details". */
 export const LOW_OCR_CONFIDENCE = 0.6
 
+/**
+ * Below this a photo is not read at all: the reading is mostly noise (a test with
+ * blurred, dark phone photos gave 0.29, readable ones 0.89-0.94). The reader is asked
+ * for a new photo instead of getting an explanation of garbage, and the garbage text
+ * is not sent to the AI provider.
+ */
+export const MIN_OCR_CONFIDENCE = 0.4
+
 type Deps = {
   ocr?: OcrProvider
   readPdfPages?: typeof extractPdfPages
@@ -59,8 +69,8 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   if (mimeType === "image/jpeg" || mimeType === "image/png") {
     const result = await (deps.ocr ?? new TesseractOcrProvider()).recognize(bytes)
     const text = clean(result.text)
-    return text.length >= MIN_LETTER_CHARS
-      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true }
+    return text.length >= MIN_LETTER_CHARS && result.confidence >= MIN_OCR_CONFIDENCE
+      ? { status: "extracted", text, source: "ocr", ocrConfidence: result.confidence, complete: true, unreadPages: [] }
       : { status: "no_text" }
   }
 
@@ -77,13 +87,19 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   const ocrPages = scanned.length > 0 ? await (deps.ocrPdfPages ?? ocrScannedPdfPages)(bytes, scanned) : []
   const confidences: number[] = []
   let complete = true
+  const unreadPages: number[] = []
   const text = clean(
     pages
       .map((page) => {
         const ocr = ocrPages.find((entry) => entry.pageNo === page.pageNo)
-        const ocrText = ocr ? clean(ocr.text) : ""
-        if (page.needsOcr && !ocrText) complete = false
-        if (!ocr) return page.text
+        // A page read at noise level adds nothing: it is treated as unread.
+        const readable = ocr && ocr.confidence >= MIN_OCR_CONFIDENCE
+        const ocrText = readable ? clean(ocr.text) : ""
+        if (page.needsOcr && !ocrText) {
+          complete = false
+          unreadPages.push(page.pageNo)
+        }
+        if (!readable) return page.text
         // OCR only adds to a page: a blank back side adds nothing, and the
         // exact embedded text (a date, an amount) is always kept beside it.
         if (ocrText.length <= page.text.length) return page.text
@@ -95,6 +111,6 @@ export async function extractLetterText(bytes: Uint8Array, mimeType: string, dep
   )
   if (text.length < MIN_LETTER_CHARS) return { status: "no_text" }
   return confidences.length > 0
-    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences), complete }
-    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1, complete }
+    ? { status: "extracted", text, source: "ocr", ocrConfidence: Math.min(...confidences), complete, unreadPages }
+    : { status: "extracted", text, source: "pdf_text", ocrConfidence: 1, complete, unreadPages }
 }

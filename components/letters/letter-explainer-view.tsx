@@ -174,7 +174,9 @@ export function LetterExplainerView({
                 {copy.deadline.label.replace("{date}", dateFormat.format(new Date(`${deadline}T00:00:00Z`)))}{daysText && !deadlineState.done ? ` · ${daysText}` : ""}
               </DeskStatusBadge>
             ) : (
-              <DeskStatusBadge className="text-xs">{copy.deadline.none}</DeskStatusBadge>
+              e.deadlineUnclear
+                ? <DeskStatusBadge tone="warning" className="text-xs"><TriangleAlert className="mr-1 inline size-3.5" aria-hidden="true" />{copy.deadline.unclear}</DeskStatusBadge>
+                : <DeskStatusBadge className="text-xs">{copy.deadline.none}</DeskStatusBadge>
             )}
             {deadline && deadlineState.done ? (
               <DeskStatusBadge tone="success" className="text-xs">
@@ -233,6 +235,13 @@ export function LetterExplainerView({
           )}
           {saveFailed ? <p role="alert" className="text-xs text-red-700">{copy.deadline.saveFailed}</p> : null}
         </GlassCard>
+
+        {e.unreadPages && e.unreadPages.length > 0 ? (
+          <GlassCard hover={false} className="flex items-start gap-2 border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p role="status">{copy.unreadPages.replace("{pages}", e.unreadPages.join(", "))}</p>
+          </GlassCard>
+        ) : null}
 
         {e.confidence < LOW_CONFIDENCE ? (
           <GlassCard hover={false} className="flex items-start gap-2 border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
