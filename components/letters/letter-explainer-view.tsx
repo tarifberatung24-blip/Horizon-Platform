@@ -234,7 +234,7 @@ export function LetterExplainerView({
               </button>
             </div>
           )}
-          {deadline && !deadlineState.done ? <EmailReminderSwitch buttonClassName="border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]" /> : null}
+          {deadline && !deadlineState.done ? <EmailReminderSwitch buttonClassName="rounded-lg border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]" /> : null}
           {saveFailed ? <p role="alert" className="text-xs text-red-700">{copy.deadline.saveFailed}</p> : null}
         </GlassCard>
 
