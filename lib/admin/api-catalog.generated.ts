@@ -71,6 +71,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/chat", methods: ["POST"], summary: "POST /api/horizon/chat — one text turn of the chat-first dashboard." },
   { path: "/api/horizon/chat/letter", methods: ["POST"], summary: "POST /api/horizon/chat/letter — files an already explained letter in the chat's case." },
   { path: "/api/horizon/jobs/cv", methods: ["POST"], summary: "POST /api/horizon/jobs/cv — improves the wording of a CV with the EU-hosted AI." },
+  { path: "/api/horizon/jobs/profile", methods: ["GET", "POST", "DELETE"], summary: "/api/horizon/jobs/profile — the signed-in person's own job seeker profile." },
   { path: "/api/horizon/maintenance/pending-uploads/sweep", methods: ["POST"], summary: "Sweeps expired, never-finalized direct uploads (docs/DIRECT_UPLOADS.md)." },
   { path: "/api/horizon/onboarding/contract", methods: ["POST"], summary: "Reads an uploaded contract for the onboarding first task, shows extracted data" },
   { path: "/api/horizon/scan/extract", methods: ["POST"], summary: "Reads a scanned document and returns structured fields with evidence." },
