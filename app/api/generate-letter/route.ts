@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { consumeFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { createClient } from "@/lib/supabase/server"
 import { checkNoNewIdentifiers } from "@/lib/welcome-desk/translation-guard"
 import { ChatModelError, chatCompletionChain, resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
@@ -97,6 +98,14 @@ export async function POST(request: Request) {
   if (providers.length === 0) return missingProviderError()
 
   const { description, recipient } = parsed
+
+  const free = await consumeFreeDailyAiTask(user)
+  if (!free.allowed) {
+    return NextResponse.json(
+      { code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit },
+      { status: 429, headers: { "Retry-After": String(free.retryAfter) } },
+    )
+  }
 
   let userName = null
   const { data: profile } = await supabase

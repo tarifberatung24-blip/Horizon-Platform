@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
+import { consumeFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { extractLetterText } from "@/lib/letters/letter-text"
 import { draftReplyWithAi, explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
 import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
@@ -132,6 +133,10 @@ export async function POST(request: Request) {
     // OCR reads the Roman numeral of "SGB I" as "|" or "l": repair it before the model reads
     // the text and before the text is stored.
     text = repairLawBookNumerals(text)
+
+    // The free daily AI task is used here, after the cheap checks, right before the model call.
+    const free = await consumeFreeDailyAiTask(user)
+    if (!free.allowed) return json({ code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit }, 429, { "Retry-After": String(free.retryAfter) })
 
     let explanation
     try {
