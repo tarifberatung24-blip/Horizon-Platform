@@ -8,6 +8,8 @@ name: notifications
 on:
   schedule:
     - cron: "0 6 * * *"
+    # TEMPORARY (2026-12-24): proves that the schedule fires; remove after the first run.
+    - cron: "*/5 * * * *"
   workflow_dispatch:
     inputs:
       mode:
