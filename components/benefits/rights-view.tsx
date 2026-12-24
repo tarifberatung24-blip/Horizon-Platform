@@ -80,7 +80,7 @@ export function RightsView() {
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {step.options.map((option) => (
-                <PillButton key={String(option.value)} variant="glass" onClick={() => choose(option.value)} className="justify-start text-left">
+                <PillButton key={String(option.value)} variant="glass" onClick={() => choose(option.value)} className="h-auto justify-start py-2 text-left [&_span]:whitespace-normal [&_span]:overflow-visible">
                   {option.label}
                 </PillButton>
               ))}
