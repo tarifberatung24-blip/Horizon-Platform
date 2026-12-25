@@ -13,6 +13,7 @@ import { cameraSupport } from "@/lib/scanner/camera"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+import { unwrapFilledGaps } from "@/lib/letters/letter-details"
 import { requestLetter, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 
 const ACCEPT = "application/pdf,image/jpeg,image/png"
@@ -29,7 +30,7 @@ type Phase = "edit" | "translating" | "review" | "sending" | "sent"
  * from the user's own Gmail. Reuses the live scanner, the letter generator
  * (`/api/generate-letter`), the Horizon document upload and the per-user Gmail.
  */
-export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnected: boolean; gmailAvailable: boolean }) {
+export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = "" }: { gmailConnected: boolean; gmailAvailable: boolean; senderName?: string }) {
   const { locale, t } = useLanguage()
   const copy = t.outgoingLetter
   const scanCopy = { ...scannerCopy[locale], cameraTitle: copy.scan }
@@ -39,10 +40,12 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
   const [scanning, setScanning] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [to, setTo] = useState("")
+  const [name, setName] = useState(senderName)
   const [recipientType, setRecipientType] = useState<Recipient>("Other")
   const [description, setDescription] = useState("")
   const [draft, setDraft] = useState<Draft | null>(null)
   const [german, setGerman] = useState("")
+  const [gaps, setGaps] = useState<string[]>([])
   const [subject, setSubject] = useState("")
   const [saveHorizon, setSaveHorizon] = useState(true)
   const [saveDevice, setSaveDevice] = useState(false)
@@ -53,10 +56,10 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
   const [notes, setNotes] = useState<string[]>([])
 
   const errorText = (code?: string) => (code && code in copy.errors ? copy.errors[code as keyof typeof copy.errors] : copy.errors.generic)
-  const placeholders = remainingPlaceholders(german)
+  const openGaps = gaps.filter((gap) => german.includes(gap))
   const emailOk = /^[^\s@,;:"'<>()[\]]+@[^\s@,;:"'<>()[\]]+\.[A-Za-z]{2,}$/.test(to.trim())
-  const canTranslate = phase === "edit" && emailOk && description.trim().length > 0
-  const canSend = phase === "review" && german.trim().length > 0 && placeholders.length === 0 && subject.trim().length > 0 && emailOk
+  const canTranslate = phase === "edit" && emailOk && name.trim().length > 0 && description.trim().length > 0
+  const canSend = phase === "review" && german.trim().length > 0 && openGaps.length === 0 && subject.trim().length > 0 && emailOk
 
   async function onScanned(pages: Parameters<typeof scanPagesToPdf>[0]) {
     setScanning(false)
@@ -72,7 +75,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
   async function translate() {
     setError(null)
     setPhase("translating")
-    const result = await requestLetter({ description, recipient: recipientType, locale })
+    const result = await requestLetter({ description, recipient: recipientType, locale, senderName: name.trim() })
     if ("error" in result) {
       setError(errorText(result.code))
       setPhase("edit")
@@ -80,8 +83,14 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
     }
     setDraft({ german: result.german, bulgarian: result.bulgarian })
     setGerman(withHorizonSignature(result.german))
+    setGaps(remainingPlaceholders(result.german))
     setSubject(defaultSubject(recipientType))
     setPhase("review")
+  }
+
+  function fillGap(gap: string, value: string) {
+    const text = value.trim()
+    if (text) setGerman((current) => current.split(gap).join(text))
   }
 
   async function send() {
@@ -91,7 +100,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
     const form = new FormData()
     form.set("to", to.trim())
     form.set("subject", subject)
-    form.set("body", german)
+    form.set("body", unwrapFilledGaps(german, openGaps))
     form.set("confirmRecipient", "true")
     form.set("confirmContent", "true")
     if (file) form.set("file", file)
@@ -243,6 +252,19 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
         </div>
 
         <label className="block space-y-1">
+          <span className="text-sm font-semibold text-[color:var(--text)]">{copy.nameLabel}</span>
+          <input
+            autoComplete="name"
+            value={name}
+            disabled={locked}
+            maxLength={100}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Ivan Petrov"
+            className={field}
+          />
+        </label>
+
+        <label className="block space-y-1">
           <span className="text-sm font-semibold text-[color:var(--text)]">{copy.toLabel}</span>
           <input
             type="email"
@@ -297,15 +319,29 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable }: { gmailConnec
               value={german}
               disabled={locked}
               onChange={(event) => setGerman(event.target.value)}
+              onBlur={() => setGerman((current) => unwrapFilledGaps(current, gaps))}
               rows={12}
               lang="de"
               className={`${field} py-3 leading-6`}
             />
           </label>
-          {placeholders.length > 0 ? (
-            <p role="status" className="rounded-xl bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)]">
-              {copy.placeholders}: {placeholders.join(" ")}
-            </p>
+          {openGaps.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-[color:var(--text)]">{copy.placeholders}</p>
+              {openGaps.map((gap) => (
+                <label key={gap} className="block space-y-1">
+                  <span lang="de" className="text-sm text-[color:var(--text)]">{gap.slice(1, -1)}</span>
+                  <input
+                    disabled={locked}
+                    onBlur={(event) => fillGap(gap, event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.currentTarget.blur()
+                    }}
+                    className={field}
+                  />
+                </label>
+              ))}
+            </div>
           ) : null}
           <details className="rounded-xl bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)]">
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">{copy.bulgarianLabel}</summary>

@@ -13,12 +13,6 @@ export type LetterResult =
       german: string
       bulgarian: string
       caseId?: string
-      placeholders: {
-        name: string
-        address: string
-        date: string
-        customerNumber: string
-      }
     }
 
 export async function requestLetter({
@@ -26,11 +20,13 @@ export async function requestLetter({
   recipient,
   locale,
   caseId,
+  senderName,
 }: {
   description: string
   recipient: Recipient
   locale: string
   caseId?: string | null
+  senderName?: string
 }): Promise<LetterResult> {
   const response = await fetch("/api/generate-letter", {
     method: "POST",
@@ -40,6 +36,7 @@ export async function requestLetter({
       recipient,
       userLanguage: locale === "bg" ? "bg" : "de",
       ...(caseId ? { caseId } : {}),
+      ...(senderName ? { senderName } : {}),
     }),
   })
 
@@ -59,23 +56,11 @@ export async function requestLetter({
     german?: string
     bulgarian?: string
     caseId?: string
-    placeholders?: {
-      name?: string
-      address?: string
-      date?: string
-      customerNumber?: string
-    }
   }
 
   return {
     german: json.german ?? "",
     bulgarian: json.bulgarian ?? "",
     ...(typeof json.caseId === "string" && json.caseId ? { caseId: json.caseId } : {}),
-    placeholders: {
-      name: json.placeholders?.name ?? "[Name]",
-      address: json.placeholders?.address ?? "[Your Address]",
-      date: json.placeholders?.date ?? "[Date]",
-      customerNumber: json.placeholders?.customerNumber ?? "[Customer Number]",
-    },
   }
 }
