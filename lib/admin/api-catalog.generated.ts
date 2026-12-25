@@ -33,6 +33,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/documents/explain", methods: ["POST"], summary: "Per user: a few letters in a row, and a daily ceiling." },
   { path: "/api/documents/extract", methods: ["POST"], summary: "" },
   { path: "/api/documents/review", methods: ["POST"], summary: "" },
+  { path: "/api/documents/text-to-pdf", methods: ["POST"], summary: "POST /api/documents/text-to-pdf — turns a long pasted letter into a PDF that the chat then" },
   { path: "/api/documents/upload", methods: ["POST"], summary: "" },
   { path: "/api/forms/read-document", methods: ["POST"], summary: "Reads a document for the Kindergeld or tax wizard in memory (local OCR," },
   { path: "/api/forum/news", methods: ["POST"], summary: "Intake for an external news editor." },
