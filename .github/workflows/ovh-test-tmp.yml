@@ -1,0 +1,24 @@
+name: OVH live test (temporary, invented texts only)
+on:
+  push:
+    branches: [claude/project-thread-cwta4m]
+    paths: [lib/zz-ovh-live.test.ts]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pnpm install --frozen-lockfile
+      - name: Run the real prompts against OVH
+        env:
+          OVH_AI_ENDPOINTS_ACCESS_TOKEN: ${{ secrets.OVH_AI_ENDPOINTS_ACCESS_TOKEN }}
+          OVH_OUT: /tmp/live.jsonl
+        run: pnpm exec vitest run lib/zz-ovh-live.test.ts --testTimeout 600000
+      - if: always()
+        run: cat /tmp/live.jsonl
