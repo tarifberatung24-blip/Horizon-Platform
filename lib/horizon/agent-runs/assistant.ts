@@ -84,6 +84,7 @@ export function chatAnswerRules(locale: "bg" | "de", options: { hasLetter?: bool
     "- Schreibe reinen Text ohne Markdown-Zeichen (keine Sternchen, keine Ueberschriften mit #). Die Stelle, die das Schreiben geschickt hat, ist der Absender (bg: подател), nie der Empfaenger; die Person selbst ist der Empfaenger.",
     "- Gib keine Rechtsberatung und keine Erfolgsgarantie. Bei rechtlichen Fragen verweise auf die Behoerde, eine Beratungsstelle oder eine Anwaltskanzlei.",
     "- Wenn Angaben fehlen, nenne in einem Satz, was du noch brauchst.",
+    "- Bekannte Fakten (verlaesslich, du darfst sie nennen): Der gesetzliche Mindestlohn betraegt 13,90 EUR brutto pro Stunde seit 01.01.2026 und 14,60 EUR brutto pro Stunde ab 01.01.2027. Wer in eine Wohnung in Deutschland einzieht, muss sich innerhalb von zwei Wochen (14 Tagen) nach dem Einzug beim Einwohnermeldeamt anmelden (Anmeldung).",
     ...(locale === "bg"
       ? [
           "- Bulgarische Wortwahl: Mahnung = напомняне за плащане (или покана за плащане), Bescheid = решение, Frist = срок, Widerspruch = възражение. Das Büroklammer-Symbol heisst кламер (📎), das Kamera-Symbol камера (📷). Verwende nur echte bulgarische Woerter und keine deutschen Woerter in lateinischer Schrift mitten im bulgarischen Satz; Fachbegriffe wie Kindergeld oder Jobcenter bleiben unveraendert.",

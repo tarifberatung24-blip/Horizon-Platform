@@ -18,14 +18,13 @@ import type { ScanPage } from "@/lib/scanner/session"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency } from "@/lib/letters/explanation"
-import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
 import { renderBold } from "@/lib/chat/render-bold"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
-import { MAX_CHAT_MESSAGE, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
+import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -711,7 +710,7 @@ export function ChatDashboard({
             }}
             aria-label={copy.inputLabel}
             placeholder={copy.placeholder}
-            maxLength={CHAT_MESSAGE_MAX}
+            maxLength={MAX_PASTED_CHARS}
             rows={2}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text)] focus-visible:outline-none"
           />

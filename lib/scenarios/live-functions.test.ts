@@ -53,7 +53,7 @@ describe("CV builder, three invented people", () => {
   it("open-ended job says 'heute' and empty parts are left out", () => {
     const t = cvToText(nurse)
     expect(t).toContain("2018 – heute")
-    expect(t).toContain("2017 | Pflegefachfrau, Meditsinski kolezh")
+    expect(t).toContain("2017 | Pflegefachfrau, Meditsinski College")
     expect(t).not.toContain("SPRACHEN")
     expect(t).not.toContain("FÜHRERSCHEIN")
   })
@@ -149,9 +149,9 @@ describe("CV for a German reader (Muse retest 2026-12-25)", () => {
   })
 
   it.each([
-    ["Георги Тестов", "Пловдив", "Пример Метал ЕООД", "Професионална гимназия по механотехника", "български", "заварчик", ["Georgi Testov", "Plovdiv", "Primer Metal EOOD", "Bulgarisch", "Schweißer"]],
-    ["Стоян Примеров", "София", "Пример Дърво ООД", "Професионална гимназия по дървообработване", "Български език", "дърводелец", ["Stoyan Primerov", "Sofia", "Bulgarisch", "Tischler"]],
-    ["Петър Пробен", "Варна", "Пример Транспорт ЕООД", "Професионална гимназия по транспорт", "румънски", "шофьор", ["Petar Proben", "Varna", "Rumänisch", "Fahrer"]],
+    ["Георги Тестов", "Пловдив, България", "Пример Метал ЕООД", "Професионална гимназия по механотехника", "български", "заварчик", ["Georgi Testov", "Plovdiv, Bulgarien", "Beispiel Metall EOOD", "Berufliches Gymnasium für Mechanotechnik", "Bulgarisch", "Schweißer"]],
+    ["Стоян Примеров", "София", "Пример Дърво ООД", "Професионална гимназия по дървообработване", "Български език", "дърводелец", ["Stoyan Primerov", "Sofia", "Beispiel Holz OOD", "Bulgarisch", "Tischler"]],
+    ["Петър Пробен", "Варна", "Пример Транспорт ЕООД", "Професионална гимназия по транспорт", "румънски", "шофьор", ["Petar Proben", "Varna", "Beispiel Transport EOOD", "Rumänisch", "Fahrer"]],
   ])("writes %s without any Cyrillic", (name, city, employer, school, language, role, expected) => {
     const text = cvToText(person(name, city, employer, school, language, role))
     expect(/[\u0400-\u04FF]/.test(text)).toBe(false)
