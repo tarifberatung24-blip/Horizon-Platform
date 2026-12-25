@@ -49,12 +49,13 @@ export function GuidedWizard({ kind }: { kind: WizardKind }) {
   function applyFound(fields: Record<string, string>, lowConfidence: boolean) {
     const found = Object.entries(fields).filter(([id]) => config.steps.some((item) => item.fields.some((field) => field.id === id)))
     const added = found.filter(([id]) => !String(answers[id] ?? "").trim())
+    const uncertain = (fields._uncertain ?? "").split(",").filter((id) => added.some(([addedId]) => addedId === id)).length > 0
     if (!added.length) { setNotice(de ? "Im Dokument wurden keine passenden Angaben gefunden. Du kannst sie von Hand eintragen." : "В документа не са намерени подходящи данни. Можеш да ги въведеш ръчно."); return }
     const merged = { ...answers, ...Object.fromEntries(added) }
     setAnswers(merged); setSaveState("idle")
     const firstMissing = config.steps.findIndex((item) => item.fields.some((field) => field.required && !String(merged[field.id] ?? "").trim()))
     if (firstMissing === -1) setReview(true); else { setReview(false); setStep(firstMissing) }
-    setNotice((de ? `${added.length} Angaben aus dem Dokument übernommen. Bitte prüfe sie.` : `${added.length} данни са взети от документа. Провери ги.`) + (lowConfidence ? (de ? " Das Foto war unscharf, die Werte können falsch sein." : " Снимката е неясна, стойностите може да са грешни.") : ""))
+    setNotice((de ? `${added.length} Angaben aus dem Dokument übernommen. Bitte prüfe sie.` : `${added.length} данни са взети от документа. Провери ги.`) + (uncertain ? (de ? " Der Scan war beschädigt: Bruttolohn oder Lohnsteuer sind geraten. Vergleiche sie mit dem Papier." : " Скенът е повреден: брутната заплата или данъкът са налучкани. Сравни ги с хартията.") : "") + (lowConfidence ? (de ? " Das Foto war unscharf, die Werte können falsch sein." : " Снимката е неясна, стойностите може да са грешни.") : ""))
   }
   // A document read in the chat hands its values over once, in this tab only.
   useEffect(() => { const handed = takePrefill(kind); if (handed) applyFound(handed, false) // eslint-disable-next-line react-hooks/exhaustive-deps
