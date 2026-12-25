@@ -282,4 +282,12 @@ describe("assistant step runner: model failures", () => {
     expect(rules).not.toContain("antworte NICHT allgemein")
   })
 
+
+  it("lets general procedure questions be answered and fixes Bulgarian wording", () => {
+    const bg = chatAnswerRules("bg")
+    expect(bg).toContain("кламер")
+    expect(bg).toContain("напомняне за плащане")
+    expect(chatAnswerRules("de")).not.toContain("кламер")
+  })
+
 })
