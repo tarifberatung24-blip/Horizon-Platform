@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Bell, Building2, CalendarClock, FileText, GraduationCap, Home, MessageCircle, ScrollText, type LucideIcon } from "lucide-react"
+import { ArrowRight, Bell, Building2, CalendarClock, FileText, GraduationCap, Home, MailQuestion, MessageCircle, ScrollText, type LucideIcon } from "lucide-react"
 import { WorkerInstallButton } from "@/components/welcome-desk/worker-install-button"
 import { WorkerJoin } from "@/components/welcome-desk/worker-join"
 import { WorkerSharedDocuments } from "@/components/welcome-desk/worker-shared-documents"
@@ -99,6 +99,7 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
     pendingReceipts: pendingReceipts(sharedDocuments),
   })
   const badges = workerBadges(feed)
+  const onboardingDone = !feed.some((item) => item.kind === "documents_missing")
   const base = `/${locale}/welcome-desk/join/${encodeURIComponent(token)}`
   const href = (target: WorkerTab) => (target === "home" ? base : `${base}?tab=${target}`)
   const dateFormat = new Intl.DateTimeFormat(language === "de" ? "de-DE" : language === "ro" ? "ro-RO" : "bg-BG", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" })
@@ -159,6 +160,16 @@ export default async function WorkerInvitePage({ params, searchParams }: Params)
                 {feedList(feed.slice(0, 5))}
               </section>
             )}
+            {/* Shown once onboarding is finished (no open document step). Personal HORIZON profile: a separate sign-up. The link carries no token or case id, so the employer's case is never tied to the worker's private letters. */}
+            {onboardingDone ? (
+            <section aria-labelledby="profile" className="rounded-xl border border-slate-200 bg-white p-4">
+              <h2 id="profile" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MailQuestion className="size-4 text-slate-500" aria-hidden="true" />{app.profileTitle}</h2>
+              <p className="mt-1 text-sm text-slate-600">{app.profileHint}</p>
+              <a href={`/${locale}/auth/sign-up`} rel="noopener" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2">
+                {app.profileCta}<ArrowRight className="size-4" aria-hidden="true" />
+              </a>
+            </section>
+            ) : null}
             <WorkerInstallButton label={app.install} iosHint={app.installIos} />
           </div>
         ) : tab === "documents" ? (

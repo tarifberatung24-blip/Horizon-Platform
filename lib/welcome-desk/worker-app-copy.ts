@@ -27,6 +27,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
   notificationsEmpty: string
   install: string
   installIos: string
+  profileTitle: string
+  profileHint: string
+  profileCta: string
 }> = {
   bg: {
     tabs: { home: "Начало", documents: "Документи", trainings: "Обучения", chat: "Чат", conditions: "Условия", notifications: "Известия" },
@@ -54,6 +57,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Няма нови известия.",
     install: "Добави на началния екран",
     installIos: "iPhone: Сподели → „Добави към началния екран“.",
+    profileTitle: "Има ли писмо, което не разбирате?",
+    profileHint: "Качете снимка и получете обяснение на български. Това е Вашият личен профил: работодателят не вижда нищо от него.",
+    profileCta: "Към моя профил",
   },
   ro: {
     tabs: { home: "Acasă", documents: "Documente", trainings: "Instruiri", chat: "Chat", conditions: "Condiții", notifications: "Notificări" },
@@ -81,6 +87,9 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Nu există notificări noi.",
     install: "Adaugă pe ecranul principal",
     installIos: "iPhone: Partajare → „Adaugă pe ecranul principal”.",
+    profileTitle: "Aveți o scrisoare pe care nu o înțelegeți?",
+    profileHint: "Încărcați o poză și primiți explicația în română. Este profilul dumneavoastră personal: angajatorul nu vede nimic din el.",
+    profileCta: "Spre profilul meu",
   },
   de: {
     tabs: { home: "Start", documents: "Dokumente", trainings: "Unterweisungen", chat: "Chat", conditions: "Bedingungen", notifications: "Hinweise" },
@@ -108,5 +117,8 @@ export const workerAppCopy: Record<TrainingLanguage, {
     notificationsEmpty: "Keine neuen Hinweise.",
     install: "Zum Startbildschirm hinzufügen",
     installIos: "iPhone: Teilen → „Zum Home-Bildschirm“.",
+    profileTitle: "Ein Brief, den Sie nicht verstehen?",
+    profileHint: "Foto hochladen und eine Erklärung erhalten. Das ist Ihr persönliches Profil: Ihr Arbeitgeber sieht nichts davon.",
+    profileCta: "Zu meinem Profil",
   },
 }
