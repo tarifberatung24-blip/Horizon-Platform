@@ -1,5 +1,7 @@
 import { isAwinConfigured } from "@/lib/affiliate/awin"
+import { resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
 import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
+import { resolveTranslationProviders } from "@/lib/welcome-desk/translation"
 
 /**
  * The platform's own readiness, computed once and read by both `/api/health` and
@@ -35,6 +37,11 @@ export type PlatformStatus = {
    */
   emailDelivery: "configured" | "unavailable"
   integrations: { awin: boolean }
+  /**
+   * The AI provider asked first: `chat` also covers new letters, `translation` the Welcome Desk
+   * messages. A provider id (the privacy notice names them) or "none", never a key or host.
+   */
+  ai: { chat: string; translation: string }
 }
 
 /**
@@ -99,5 +106,9 @@ export function readPlatformStatus(
     sendSource: send?.source ?? (smtp.ok ? "environment" : "none"),
     emailDelivery: (send?.configured ?? smtp.ok) ? "configured" : "unavailable",
     integrations: { awin: isAwinConfigured(env) },
+    ai: {
+      chat: resolveChatProviders(env)[0]?.id ?? "none",
+      translation: resolveTranslationProviders(env)[0]?.id ?? "none",
+    },
   }
 }

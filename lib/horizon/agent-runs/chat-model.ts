@@ -52,6 +52,13 @@ export type ChatModelConfig = {
 
 export type ChatModelMessage = { role: "user" | "assistant"; content: string }
 
+export type ChatModelInput = {
+  system: string
+  messages: ChatModelMessage[]
+  /** Ask for one JSON object; its length is then not cut, because a cut object is unreadable. */
+  json?: boolean
+}
+
 export type ChatModelAnswer = { text: string; provider: string; model: string }
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -145,6 +152,11 @@ function euProviders(env: Env): ChatModelConfig[] | null {
   return providers
 }
 
+/** The EU providers when OVH is configured and allowed; otherwise an empty list (callers keep their older provider). */
+export function resolveEuProviders(env: Env = process.env): ChatModelConfig[] {
+  return euProviders(env) ?? []
+}
+
 function chatBaseUrl(endpoint: string): string {
   return endpoint.replace(/\/chat\/completions$/, "")
 }
@@ -177,7 +189,7 @@ export function resolveChatProviders(env: Env = process.env): ChatModelConfig[] 
 
 async function requestOne(
   config: ChatModelConfig,
-  input: { system: string; messages: ChatModelMessage[] },
+  input: ChatModelInput,
   signal: AbortSignal,
   fetchImpl: typeof fetch,
 ): Promise<{ ok: true; text: string } | { ok: false; status: number | "timeout" | "network" | "empty" }> {
@@ -191,6 +203,7 @@ async function requestOne(
         messages: [{ role: "system", content: input.system }, ...input.messages],
         temperature: 0.2,
         max_tokens: config.maxTokens ?? CHAT_MODEL_MAX_TOKENS,
+        ...(input.json ? { response_format: { type: "json_object" } } : {}),
       }),
       redirect: "error",
       signal,
@@ -203,7 +216,7 @@ async function requestOne(
     const payload = (await response.json()) as { choices?: Array<{ message?: { content?: string | null } }> }
     // Reasoning models return their reasoning separately (or inline in think tags): only the answer is used.
     const text = payload.choices?.[0]?.message?.content?.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
-    return text ? { ok: true, text: text.slice(0, 4000) } : { ok: false, status: "empty" }
+    return text ? { ok: true, text: input.json ? text : text.slice(0, 4000) } : { ok: false, status: "empty" }
   } catch {
     return { ok: false, status: "empty" }
   }
@@ -225,7 +238,7 @@ export class ChatModelError extends Error {
  */
 export async function chatCompletionChain(
   providers: readonly ChatModelConfig[],
-  input: { system: string; messages: ChatModelMessage[]; signal?: AbortSignal },
+  input: ChatModelInput & { signal?: AbortSignal },
   fetchImpl: typeof fetch = fetch,
 ): Promise<ChatModelAnswer> {
   if (providers.length === 0) throw new ChatModelError("CHAT_MODEL_NOT_CONFIGURED", [])
