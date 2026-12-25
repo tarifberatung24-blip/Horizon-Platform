@@ -59,6 +59,17 @@ describe("parseFormText steuer amounts in other print styles", () => {
   })
 })
 
+describe("parseFormText steuer with garbled labels", () => {
+  it("reads gross wage and tax from a scan whose labels are damaged", () => {
+    const text = "Ausdruck Lohnsteuerbescheinigung 2025 Zeitraum 01.01.-31.12. Brut oarbeitslohn 27.650,00 EUR Lohnsteuer 2.980,00 EUR Solidaritaetszuschlag 0,00"
+    expect(parseFormText("steuer", text, NOW)).toMatchObject({ taxYear: "2025", grossWage: "27650.00", wageTax: "2980.00" })
+  })
+  it("reads a decimal comma that OCR turned into a dot", () => {
+    const text = "Lohnsteuerbescheinigung 2025 Bruttoarbeitslohn 52.300.00 einbehaltene Lohnsteuer 9.450.00"
+    expect(parseFormText("steuer", text, NOW)).toMatchObject({ grossWage: "52300.00", wageTax: "9450.00" })
+  })
+})
+
 describe("detectFormKind", () => {
   it("sends a wage tax statement to the tax return and a certificate to Kindergeld", async () => {
     const { detectFormKind } = await import("./form-fields")

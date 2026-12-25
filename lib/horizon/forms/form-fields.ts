@@ -74,12 +74,14 @@ function kindergeld(flat: string, now: Date): FormFields {
 function euroAfter(flat: string, label: RegExp): string | undefined {
   const at = flat.search(label)
   if (at < 0) return undefined
-  const window = flat.slice(at, at + 160)
+  const window = flat.slice(at, at + 260)
   const candidates: Array<{ index: number; value: number }> = []
   const add = (match: RegExpMatchArray | null, digits: (m: RegExpMatchArray) => string) => {
     if (match?.index !== undefined) candidates.push({ index: match.index, value: Number(digits(match)) })
   }
   add(window.match(/(\d{1,3}(?:[. ]\d{3})*|\d+),(\d{2})\b/), (m) => `${m[1].replace(/[. ]/g, "")}.${m[2]}`)
+  // OCR sometimes reads the decimal comma as a dot: 27.650.00
+  add(window.match(/(\d{1,3}(?:\.\d{3})+)\.(\d{2})\b/), (m) => `${m[1].replace(/\./g, "")}.${m[2]}`)
   add(window.match(/(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})\b/), (m) => `${m[1].replace(/,/g, "")}.${m[2]}`)
   add(window.match(/(\d{1,3}(?:[. ]\d{3})+|\d{3,7})\s*(?:€|EUR\b|Euro\b)/i), (m) => m[1].replace(/[. ]/g, ""))
   const first = candidates.filter((c) => c.value > 0 && c.value < 1_000_000).sort((x, y) => x.index - y.index)[0]
@@ -107,9 +109,21 @@ function tax(flat: string, now: Date): FormFields {
   }
   if (year) out.taxYear = String(year)
 
-  const gross = euroAfter(flat, /Brutto[\s-]?arbeits[\s-]?lohn/i)
+  let gross = euroAfter(flat, /Brutto[\s-]?arbeits[\s-]?lohn|Brutto[\s-]?lohn|Jahres[\s-]?brutto|Bruttojahres/i)
+  let withheld = euroAfter(flat, /einbehaltene\s+Lohn\s?steuer|Lohnsteuer\s+(?:von|aus)\s+(?:Nr\.?\s*)?3/i)
+  // A document that is clearly a wage tax statement but whose labels the scan garbled: the largest
+  // amount is the gross wage, and the tax is the amount after a "Lohnsteuer" label (shown to the person to check).
+  if ((!gross || !withheld) && /Lohnsteuer|Steuerbescheinigung|Arbeitslohn/i.test(flat)) {
+    const amounts = [...flat.matchAll(/(\d{1,3}(?:\.\d{3})*),(\d{2})\b/g)]
+      .map((m) => Number(`${m[1].replace(/\./g, "")}.${m[2]}`))
+      .filter((value) => value >= 1000 && value < 1_000_000)
+    if (!gross && amounts.length) gross = Math.max(...amounts).toFixed(2)
+    if (!withheld && gross) {
+      const afterLabel = euroAfter(flat, /Lohn\s?steuer(?!\s?bescheinigung)/i)
+      if (afterLabel && Number(afterLabel) < Number(gross) * 0.5 && Number(afterLabel) !== Number(gross)) withheld = afterLabel
+    }
+  }
   if (gross) out.grossWage = gross
-  const withheld = euroAfter(flat, /einbehaltene\s+Lohn\s?steuer/i)
   if (withheld) out.wageTax = withheld
   return out
 }

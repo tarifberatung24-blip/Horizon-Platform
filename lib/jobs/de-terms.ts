@@ -44,9 +44,27 @@ export function toGermanPlace(value: string): string {
   return lookup(PLACES, value)
 }
 
-/** For the CV text: the German name when known, otherwise Latin letters (never Cyrillic). */
+/** For the CV text: the German name when known, otherwise Latin letters (never Cyrillic). "Пловдив, България" is read part by part. */
 export function toCvPlace(value: string): string {
-  return toLatinName(lookup(PLACES, value))
+  return value.split(",").map((part) => toLatinName(lookup(PLACES, part.trim()))).filter(Boolean).join(", ")
+}
+
+/** Words that appear in names of firms and schools and have a normal German word. */
+const ORG_WORDS: Record<string, string> = {
+  "гимназия": "Gymnasium", "професионална": "Berufliches", "техникум": "Technikum", "университет": "Universität", "колеж": "College",
+  "училище": "Schule", "средно": "Mittel", "основно": "Grund", "по": "für", "и": "und", "ресторант": "Restaurant", "транспорт": "Transport",
+  "метал": "Metall", "дърво": "Holz", "строителство": "Bau", "строителна": "Bau", "фирма": "Firma", "хотел": "Hotel", "магазин": "Geschäft",
+  "склад": "Lager", "завод": "Werk", "болница": "Krankenhaus", "клиника": "Klinik", "пример": "Beispiel", "машиностроене": "Maschinenbau",
+  "механотехника": "Mechanotechnik", "дървообработване": "Holzverarbeitung", "електротехника": "Elektrotechnik", "туризъм": "Tourismus",
+}
+
+/** A firm or school name for a German reader: known words in German, the rest (names) in Latin letters. */
+export function toCvOrg(value: string): string {
+  if (!hasCyrillic(value)) return value
+  return value
+    .split(/(\s+)/)
+    .map((part) => (/^\s+$/.test(part) ? part : ORG_WORDS[part.toLowerCase()] ?? toLatinName(part)))
+    .join("")
 }
 
 export function hasCyrillic(value: string): boolean {
