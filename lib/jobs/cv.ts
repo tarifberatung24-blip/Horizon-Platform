@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { toGermanLanguage, toGermanPlace } from "./de-terms"
+
 /**
  * CV data for "find work in Germany". Pure helpers only (no server imports), so the
  * builder screen, the API route and the tests share one shape and one German template.
@@ -60,7 +62,7 @@ function range(from: string, to: string): string {
  */
 export function cvToText(cv: CvData): string {
   const lines: string[] = []
-  const contact = [cv.city, cv.phone, cv.email].map((v) => v.trim()).filter(Boolean).join(" · ")
+  const contact = [toGermanPlace(cv.city), cv.phone, cv.email].map((v) => v.trim()).filter(Boolean).join(" · ")
   lines.push(cv.name.trim() || "Lebenslauf")
   if (contact) lines.push(contact)
   if (cv.goal.trim()) lines.push("", "BERUFSZIEL", cv.goal.trim())
@@ -68,7 +70,7 @@ export function cvToText(cv: CvData): string {
   if (jobs.length) {
     lines.push("", "BERUFSERFAHRUNG")
     for (const j of jobs) {
-      const head = [range(j.from, j.to), [j.role.trim(), j.employer.trim()].filter(Boolean).join(", "), j.place.trim()].filter(Boolean).join(" | ")
+      const head = [range(j.from, j.to), [j.role.trim(), j.employer.trim()].filter(Boolean).join(", "), toGermanPlace(j.place.trim())].filter(Boolean).join(" | ")
       lines.push(head)
       if (j.tasks.trim()) lines.push(...j.tasks.split(/\n+/).map((t) => `- ${t.trim()}`).filter((t) => t !== "-"))
     }
@@ -81,7 +83,7 @@ export function cvToText(cv: CvData): string {
   const languages = cv.languages.filter((l) => l.language.trim())
   if (languages.length) {
     lines.push("", "SPRACHEN")
-    for (const l of languages) lines.push(`${l.language.trim()}${l.level ? `: ${l.level === "native" ? "Muttersprache" : l.level}` : ""}`)
+    for (const l of languages) lines.push(`${toGermanLanguage(l.language.trim())}${l.level ? `: ${l.level === "native" ? "Muttersprache" : l.level}` : ""}`)
   }
   if (cv.licence.trim()) lines.push("", "FÜHRERSCHEIN", cv.licence.trim())
   if (cv.extra.trim()) lines.push("", "WEITERE ANGABEN", cv.extra.trim())

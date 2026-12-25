@@ -120,3 +120,22 @@ describe("Kindergeld and tax readers, three invented documents each", () => {
     expect(out[2]).toMatchObject({ taxYear: "2023", grossWage: "9800.50" })
   })
 })
+
+describe("Bulgarian words in the German CV and job search", () => {
+  it("language names and places typed in Bulgarian come out in German", () => {
+    const cv = person({ name: "Елена Пробна", city: "Хамбург", jobs: [{ employer: "Пример ООД", place: "Берлин", role: "Продавач", from: "2019", to: "", tasks: "" }], languages: [{ language: "немски", level: "A2" }, { language: "Български", level: "native" }] })
+    const t = cvToText(cv)
+    expect(t).toContain("Hamburg")
+    expect(t).toContain("| Berlin")
+    expect(t).toContain("Deutsch: A2")
+    expect(t).toContain("Bulgarisch: Muttersprache")
+    expect(t).not.toContain("немски")
+  })
+  it("job search translates common Bulgarian words and leaves unknown ones as typed", () => {
+    const u = new URL(buildJobSearchSources({ what: "болногледачка", where: "Хамбург" })[0].href)
+    expect(u.searchParams.get("was")).toBe("Pflegekraft")
+    expect(u.searchParams.get("wo")).toBe("Hamburg")
+    const v = new URL(buildJobSearchSources({ what: "дизайнер на сгради", where: "Bremen" })[0].href)
+    expect(v.searchParams.get("was")).toBe("дизайнер на сгради")
+  })
+})

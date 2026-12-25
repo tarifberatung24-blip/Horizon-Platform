@@ -5,7 +5,8 @@ import { Briefcase, ExternalLink, FileText, MessageCircle } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { buildJobSearchSources, hasJobSearchTerms, type JobSearchSourceId } from "@/lib/jobs/search-links"
+import { buildJobSearchSources, cleanJobSearchTerm, hasJobSearchTerms, type JobSearchSourceId } from "@/lib/jobs/search-links"
+import { hasCyrillic, toGermanJobWord, toGermanPlace } from "@/lib/jobs/de-terms"
 import { DeskPageHeader, GlassCard, PillButton, deskRail } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
 
@@ -26,6 +27,8 @@ export function JobSearchView() {
 
   const ready = hasJobSearchTerms({ what, where })
   const sources = buildJobSearchSources({ what, where })
+  // A Bulgarian word we cannot translate would search the German exchange for nothing: say so.
+  const leftover = hasCyrillic(toGermanJobWord(cleanJobSearchTerm(what))) || hasCyrillic(toGermanPlace(cleanJobSearchTerm(where)))
   const labels: Record<JobSearchSourceId, string> = {
     arbeitsagentur: copy.sourceArbeitsagentur,
   }
@@ -79,6 +82,7 @@ export function JobSearchView() {
                 </li>
               ))}
             </ul>
+            {ready && leftover ? <p role="status" className="text-xs text-[color:var(--text-muted)]">{copy.germanHint}</p> : null}
             {touched && !ready ? <p role="status" className="text-xs text-[color:var(--text-muted)]">{copy.needTerm}</p> : null}
             <p className="flex items-start gap-1.5 text-xs text-[color:var(--text-muted)]">
               <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
