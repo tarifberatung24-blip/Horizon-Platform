@@ -9,6 +9,8 @@
  * Indeed is deliberately not used (owner decision, 2026-12-24).
  */
 
+import { toGermanJobWord, toGermanPlace } from "./de-terms"
+
 const MAX_TERM_LENGTH = 80
 
 export type JobSearchInput = { what: string; where: string }
@@ -34,8 +36,8 @@ function withParams(base: string, params: Record<string, string>): string {
 
 /** The links for one search. Empty fields are left out; the sites then show their own start page. */
 export function buildJobSearchSources(input: JobSearchInput): JobSearchSource[] {
-  const what = cleanJobSearchTerm(input.what)
-  const where = cleanJobSearchTerm(input.where)
+  const what = toGermanJobWord(cleanJobSearchTerm(input.what))
+  const where = toGermanPlace(cleanJobSearchTerm(input.where))
   return [
     {
       id: "arbeitsagentur",
