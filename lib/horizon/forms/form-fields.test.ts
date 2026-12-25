@@ -28,7 +28,7 @@ describe("parseFormText kindergeld", () => {
 describe("parseFormText steuer", () => {
   it("reads the year and employment from an invented wage tax statement", () => {
     const text = "Ausdruck der elektronischen Lohnsteuerbescheinigung für 2025 Bruttoarbeitslohn 31.200,00 EUR Arbeitgeber Muster GmbH Bescheinigungszeitraum 01.01.-31.12.2025"
-    expect(parseFormText("steuer", text, NOW)).toEqual({ taxYear: "2025", employmentType: "Arbeitnehmer" })
+    expect(parseFormText("steuer", text, NOW)).toEqual({ taxYear: "2025", grossWage: "31200.00" })
   })
 
   it("falls back to the most frequent plausible year", () => {
@@ -38,6 +38,13 @@ describe("parseFormText steuer", () => {
 
   it("ignores years outside the plausible range", () => {
     expect(parseFormText("steuer", "Steuerjahr 2099", NOW).taxYear).toBeUndefined()
+  })
+})
+
+describe("parseFormText steuer amounts", () => {
+  it("reads gross wage and withheld wage tax from a one-line OCR text", () => {
+    const text = "Lohnsteuerbescheinigung 2025 3. Bruttoarbeitslohn einschl. Sachbezüge ohne 9. und 10. 45.123,45 EUR 4. Einbehaltene Lohnsteuer von 3. 6.012,00 EUR 5. Einbehaltener Solidaritätszuschlag 0,00"
+    expect(parseFormText("steuer", text, NOW)).toMatchObject({ grossWage: "45123.45", wageTax: "6012.00" })
   })
 })
 
