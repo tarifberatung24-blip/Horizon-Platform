@@ -109,6 +109,7 @@ function tax(flat: string, now: Date): FormFields {
   }
   if (year) out.taxYear = String(year)
 
+  const guessed: string[] = []
   let gross = euroAfter(flat, /Brutto[\s-]?arbeits[\s-]?lohn|Brutto[\s-]?lohn|Jahres[\s-]?brutto|Bruttojahres/i)
   let withheld = euroAfter(flat, /einbehaltene\s+Lohn\s?steuer|Lohnsteuer\s+(?:von|aus)\s+(?:Nr\.?\s*)?3/i)
   // A document that is clearly a wage tax statement but whose labels the scan garbled: the largest
@@ -117,14 +118,16 @@ function tax(flat: string, now: Date): FormFields {
     const amounts = [...flat.matchAll(/(\d{1,3}(?:\.\d{3})*),(\d{2})\b/g)]
       .map((m) => Number(`${m[1].replace(/\./g, "")}.${m[2]}`))
       .filter((value) => value >= 1000 && value < 1_000_000)
-    if (!gross && amounts.length) gross = Math.max(...amounts).toFixed(2)
+    if (!gross && amounts.length) { gross = Math.max(...amounts).toFixed(2); guessed.push("grossWage") }
     if (!withheld && gross) {
       const afterLabel = euroAfter(flat, /Lohn\s?steuer(?!\s?bescheinigung)/i)
-      if (afterLabel && Number(afterLabel) < Number(gross) * 0.5 && Number(afterLabel) !== Number(gross)) withheld = afterLabel
+      if (afterLabel && Number(afterLabel) < Number(gross) * 0.5 && Number(afterLabel) !== Number(gross)) { withheld = afterLabel; guessed.push("wageTax") }
     }
   }
   if (gross) out.grossWage = gross
   if (withheld) out.wageTax = withheld
+  // Values guessed from a damaged scan are marked, so the screen tells the person to check them on the paper.
+  if (guessed.length) out._uncertain = guessed.join(",")
   return out
 }
 
