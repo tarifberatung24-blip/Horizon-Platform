@@ -22,7 +22,8 @@ import { CHAT_MESSAGE_MAX } from "@/lib/chat/turn"
 import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
-import { FormOfferCard } from "@/components/chat/form-offer-card"
+import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
+import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -436,6 +437,13 @@ export function ChatDashboard({
     setSending(true)
     setDraft("")
     add({ id: nextId(), kind: "user", text: message })
+    // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
+    const intent = detectAssistantIntent(message)
+    if (intent) {
+      add({ id: nextId(), kind: "assistant_start", form: intent })
+      setSending(false)
+      return
+    }
     try {
       const outcome = await postTurn(message, crypto.randomUUID())
       // A letter is explained from the document itself: point at the upload buttons right away
@@ -811,6 +819,8 @@ function ChatBubble({
       </p>
     )
   }
+
+  if (item.kind === "assistant_start") return <AssistantStartCard form={item.form} locale={locale} />
 
   if (item.kind === "task") {
     return (
