@@ -34,8 +34,7 @@ Copy this structure for any new "AI explains a user's document" feature.
 7. **Rate limit before the AI call.** `checkRateLimitDurable` (`lib/rate-limit-durable.ts`;
    table `rate_limit_buckets`, falls back to memory) per user: burst 5 / 10 min, daily 20.
    Answer 429 with `Retry-After`. Showing a stored result is free and not limited.
-   The free daily allowance (`lib/commercial/free-daily-ai.ts`) counts the finished task, not each try:
-   a letter is used up when it is sent (`letter-send`); drafts have their own cap (`letter-write`, 5).
+   There is no free-daily-allowance counter any more (removed 2026-12-25 by owner decision); do not re-add one without the owner.
 8. **Never log the document.** Log `JSON.stringify({ source, code })` only. The test asserts the
    letter text is absent from every `console` call.
 9. **Work without the key.** No `GROQ_API_KEY` → `explainLetterWithAi` throws
