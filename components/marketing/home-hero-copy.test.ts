@@ -18,14 +18,15 @@ describe("home hero", () => {
     expect(messages("bg").trialBadge).toBeUndefined()
   })
 
-  it("puts login first and the service catalogue second, directly under the headline", () => {
+  it("puts the letter upload first and login second, directly under the headline", () => {
     const h1End = source.indexOf("</h1>")
+    const letter = source.indexOf('localizedPath("/brief", locale)')
     const login = source.indexOf('localizedPath("/auth/login", locale)')
-    const how = source.indexOf('localizedPath("/service-center", locale)')
-    expect(login).toBeGreaterThan(h1End)
-    expect(how).toBeGreaterThan(login)
+    expect(letter).toBeGreaterThan(h1End)
+    expect(login).toBeGreaterThan(letter)
+    expect(messages("bg").letterCta).toBe("Качи писмо")
+    expect(messages("de").letterCta).toBe("Brief hochladen")
     expect(messages("bg").loginCta).toBe("Вход")
-    expect(messages("bg").howCta).toBe("Разгледай услугите")
   })
 
   it("has the same hero keys in both locales and no dashes or exclamation marks", () => {

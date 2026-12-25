@@ -137,6 +137,8 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/optimize/[sessionId]", methods: ["GET"], summary: "" },
   { path: "/api/optimize/[sessionId]/confirm", methods: ["POST"], summary: "" },
   { path: "/api/optimize/start", methods: ["POST"], summary: "" },
+  { path: "/api/public/letter", methods: ["POST"], summary: "POST /api/public/letter — explain one letter without an account." },
+  { path: "/api/public/letter/claim", methods: ["POST"], summary: "POST /api/public/letter/claim — a visitor who just registered keeps the explanation they were" },
   { path: "/api/radar", methods: ["GET"], summary: "" },
   { path: "/api/schufa/analyze", methods: ["POST"], summary: "Turns the text of a SCHUFA data copy into a recovery plan." },
   { path: "/api/schufa/extract", methods: ["POST"], summary: "Reads the text out of an uploaded SCHUFA data copy." },

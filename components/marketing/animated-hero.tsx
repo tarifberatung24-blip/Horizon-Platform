@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { BrandText, HorizonWordmark } from "@/components/brand/horizon-wordmark"
+import { HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { BrandPicture } from "@/components/brand/brand-picture"
 
 /**
@@ -53,12 +53,12 @@ export function AnimatedHero() {
           <p className="max-w-[30rem] text-base leading-7 text-white/90 sm:text-lg">{t.home.hero.subline}</p>
 
           <div className="flex flex-wrap items-center gap-4">
-            <Link href={localizedPath("/auth/login", locale)} className="btn-brand">
-              {t.home.hero.loginCta}
+            <Link href={localizedPath("/brief", locale)} className="btn-brand">
+              {t.home.hero.letterCta}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link href={localizedPath("/service-center", locale)} className="btn-glass">
-              <BrandText text={t.home.hero.howCta} />
+            <Link href={localizedPath("/auth/login", locale)} className="btn-glass">
+              {t.home.hero.loginCta}
             </Link>
           </div>
         </div>

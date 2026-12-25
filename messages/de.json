@@ -41,6 +41,7 @@
       "headline2": "Eine klare Zukunft für dein Leben in Deutschland",
       "subline": "Briefe, Arbeit und Hilfen, in deiner Sprache erklärt. Kostenlos starten.",
       "loginCta": "Anmelden",
+      "letterCta": "Brief hochladen",
       "howCta": "Leistungen entdecken"
     },
     "ctaPrimary": "Möglichkeiten prüfen",
@@ -1507,6 +1508,28 @@
       "UPLOAD_NOT_AUTHENTICATED": "Bitte melde dich erneut an.",
       "DELETE_FAILED": "Der Brief konnte nicht gelöscht werden. Bitte versuche es gleich noch einmal.",
       "generic": "Das Hochladen hat nicht geklappt. Bitte versuche es gleich noch einmal."
+    }
+  },
+  "letterPublic": {
+    "title": "Brief hochladen",
+    "lead": "Fotografiere oder lade einen Brief hoch und sieh sofort, was er bedeutet und was du tun sollst. Ohne Registrierung.",
+    "camera": "Brief fotografieren",
+    "file": "Datei hochladen",
+    "reading": "Brief wird gelesen …",
+    "remind": "Frist-Erinnerung",
+    "remindHint": "Kostenlos registrieren. Wir speichern den Brief und erinnern dich vor der Frist.",
+    "another": "Anderen Brief hochladen",
+    "errors": {
+      "FILE_TYPE_NOT_ALLOWED": "Erlaubt sind ein Foto (JPG, PNG) oder ein PDF.",
+      "FILE_TOO_LARGE": "Die Datei ist größer als 10 MB.",
+      "FILE_EMPTY": "Die Datei ist leer.",
+      "FILE_INVALID_SIGNATURE": "Die Datei ist kein gültiges Foto oder PDF.",
+      "FILE_NAME_INVALID": "Der Dateiname ist ungültig. Benenne die Datei um und versuche es erneut.",
+      "LETTER_TEXT_UNAVAILABLE": "Wir konnten den Brief nicht lesen. Fotografiere ihn ganz, bei Licht und ohne Schatten.",
+      "LETTER_TOO_MANY_PAGES": "Der Brief hat zu viele Seiten. Lade bis zu 10 hoch.",
+      "LETTER_RATE_LIMITED": "Heute waren sehr viele Briefe da. Versuche es später oder melde dich an.",
+      "PUBLIC_LETTER_DISABLED": "Im Moment nicht verfügbar.",
+      "generic": "Wir konnten den Brief nicht erklären. Versuche es gleich noch einmal."
     }
   },
   "letterExplainer": {
