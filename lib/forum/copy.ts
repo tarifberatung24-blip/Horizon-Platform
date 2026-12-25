@@ -28,6 +28,7 @@ type ForumCopy = {
   send: string
   report: string
   deleteMine: string
+  deleteFailed: string
   reportHint: string
   reportReason: string
   reportSent: string
@@ -100,6 +101,7 @@ const copy: Record<Locale, ForumCopy> = {
     send: "Изпрати",
     report: "Сигнал",
     deleteMine: "Изтрий",
+    deleteFailed: "Не успяхме да изтрием. Опитай пак.",
     reportHint: "Сигналът се вижда само от екипа за модерация.",
     reportReason: "Какъв е проблемът?",
     reportSent: "Сигналът е изпратен.",
@@ -176,6 +178,7 @@ const copy: Record<Locale, ForumCopy> = {
     send: "Senden",
     report: "Melden",
     deleteMine: "Löschen",
+    deleteFailed: "Das Löschen hat nicht geklappt. Versuche es noch einmal.",
     reportHint: "Die Meldung ist nur für das Moderationsteam sichtbar.",
     reportReason: "Was ist das Problem?",
     reportSent: "Die Meldung wurde gesendet.",

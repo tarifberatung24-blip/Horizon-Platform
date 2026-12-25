@@ -25,6 +25,7 @@ import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
 import { renderBold } from "@/lib/chat/render-bold"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
+import { MAX_CHAT_MESSAGE, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -438,6 +439,11 @@ export function ChatDashboard({
     setSending(true)
     setDraft("")
     add({ id: nextId(), kind: "user", text: message })
+    if (message.length > MAX_CHAT_MESSAGE) {
+      say(copy.errors.tooLong)
+      setSending(false)
+      return
+    }
     // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
     const intent = detectAssistantIntent(message)
     if (intent) {
@@ -449,7 +455,7 @@ export function ChatDashboard({
       const outcome = await postTurn(message, crypto.randomUUID())
       // A letter is explained from the document itself: point at the upload buttons right away
       // (a model answer already does that, so only when the task is still waiting).
-      if (outcome === "run" && mentionsLetter(message)) say(copy.letterHint)
+      if (outcome === "run" && mentionsLetter(message) && message.length < PASTED_LETTER_CHARS) say(copy.letterHint)
     } finally {
       setSending(false)
     }

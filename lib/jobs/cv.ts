@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { hasCyrillic, toGermanLanguage, toGermanPlace } from "./de-terms"
+import { hasCyrillic, toGermanJobWord, toGermanLanguage, toCvPlace, toLatinName } from "./de-terms"
 
 /**
  * CV data for "find work in Germany". Pure helpers only (no server imports), so the
@@ -62,15 +62,15 @@ function range(from: string, to: string): string {
  */
 export function cvToText(cv: CvData): string {
   const lines: string[] = []
-  const contact = [toGermanPlace(cv.city), cv.phone, cv.email].map((v) => v.trim()).filter(Boolean).join(" · ")
-  lines.push(cv.name.trim() || "Lebenslauf")
+  const contact = [toCvPlace(cv.city), cv.phone, cv.email].map((v) => v.trim()).filter(Boolean).join(" · ")
+  lines.push(toLatinName(cv.name.trim()) || "Lebenslauf")
   if (contact) lines.push(contact)
   if (cv.goal.trim()) lines.push("", "BERUFSZIEL", cv.goal.trim())
   const jobs = cv.jobs.filter((j) => j.role.trim() || j.employer.trim())
   if (jobs.length) {
     lines.push("", "BERUFSERFAHRUNG")
     for (const j of jobs) {
-      const head = [range(j.from, j.to), [j.role.trim(), j.employer.trim()].filter(Boolean).join(", "), toGermanPlace(j.place.trim())].filter(Boolean).join(" | ")
+      const head = [range(j.from, j.to), [toGermanJobWord(j.role.trim()), toLatinName(j.employer.trim())].filter(Boolean).join(", "), toCvPlace(j.place.trim())].filter(Boolean).join(" | ")
       lines.push(head)
       if (j.tasks.trim()) lines.push(...j.tasks.split(/\n+/).map((t) => `- ${t.trim()}`).filter((t) => t !== "-"))
     }
@@ -78,7 +78,7 @@ export function cvToText(cv: CvData): string {
   const schools = cv.schools.filter((s) => s.school.trim() || s.degree.trim())
   if (schools.length) {
     lines.push("", "AUSBILDUNG")
-    for (const s of schools) lines.push([s.year.trim(), [s.degree.trim(), s.school.trim()].filter(Boolean).join(", ")].filter(Boolean).join(" | "))
+    for (const s of schools) lines.push([s.year.trim(), [toGermanJobWord(s.degree.trim()), toLatinName(s.school.trim())].filter(Boolean).join(", ")].filter(Boolean).join(" | "))
   }
   const languages = cv.languages.filter((l) => l.language.trim())
   if (languages.length) {

@@ -1250,6 +1250,7 @@
     "notFiled": "Die Nachricht konnte nicht im Fall gespeichert werden. Der Auftrag enthält sie trotzdem.",
     "errors": {
       "generic": "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.",
+      "tooLong": "Der Text ist für eine Nachricht zu lang. Lade das Schreiben als Foto oder PDF hoch (📎 oder 📷).",
       "RATE_LIMITED": "Zu viele Nachrichten auf einmal. Bitte später noch einmal.",
       "ENGINE_MIGRATION_NOT_APPLIED": "Der Assistent ist in dieser Umgebung noch nicht bereit.",
       "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",

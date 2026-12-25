@@ -86,23 +86,28 @@ export async function createForumComment(
   return { ok: true, message: "COMMENTED" }
 }
 
-/** A member deletes their own post or comment. Row-level security allows it only for the author. */
-async function deleteOwn(table: "forum_posts" | "forum_comments", formData: FormData) {
+/**
+ * A member deletes their own post or comment. Row-level security lets only the author delete, so the
+ * query must not filter on `author_id`: members have no column privilege on it and the filter would fail.
+ */
+async function deleteOwn(table: "forum_posts" | "forum_comments", formData: FormData): Promise<ForumActionState> {
   const path = forumPath(formData.get("locale"))
   const id = uuidSchema.safeParse(formData.get("id"))
-  if (!path || !id.success) return
+  if (!path || !id.success) return { ok: false, message: "INVALID_DELETE" }
   const { supabase, user } = await currentUser()
-  if (!user) return
-  const { error } = await supabase.from(table).delete().eq("id", id.data).eq("author_id", user.id)
-  if (!error) revalidatePath(path)
+  if (!user) return { ok: false, message: "UNAUTHORIZED" }
+  const { data, error } = await supabase.from(table).delete().eq("id", id.data).select("id")
+  if (error || !data || data.length === 0) return { ok: false, message: "DELETE_FAILED" }
+  revalidatePath(path)
+  return { ok: true, message: "DELETED" }
 }
 
-export async function deleteForumPost(formData: FormData) {
-  await deleteOwn("forum_posts", formData)
+export async function deleteForumPost(_previous: ForumActionState, formData: FormData): Promise<ForumActionState> {
+  return deleteOwn("forum_posts", formData)
 }
 
-export async function deleteForumComment(formData: FormData) {
-  await deleteOwn("forum_comments", formData)
+export async function deleteForumComment(_previous: ForumActionState, formData: FormData): Promise<ForumActionState> {
+  return deleteOwn("forum_comments", formData)
 }
 
 export async function toggleForumReaction(formData: FormData) {

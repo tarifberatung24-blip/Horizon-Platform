@@ -138,6 +138,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "киндергелд детски добавки дете семейна каса familienkasse акт за раждане", de: "kindergeld familienkasse kind antrag geburtsurkunde" },
   },
   {
+    id: "welcome-desk",
+    href: "/welcome-desk",
+    title: { bg: "Welcome Desk за работодатели", de: "Welcome Desk für Arbeitgeber" },
+    detail: { bg: "Въвеждане на нови служители от чужбина, на техния език", de: "Neue Mitarbeitende aus dem Ausland in ihrer Sprache einarbeiten" },
+    terms: { bg: "работодател welcome desk служители наемане онбординг чуждестранни работници", de: "arbeitgeber welcome desk mitarbeiter einstellung onboarding ausland" },
+  },
+  {
     id: "assistant",
     href: "/assistant",
     title: { bg: "HORIZON асистент", de: "HORIZON Assistent" },

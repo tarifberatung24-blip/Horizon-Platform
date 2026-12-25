@@ -56,7 +56,7 @@ export const voiceScripts: readonly VoiceScript[] = [
   },
   {
     id: "welcome-desk",
-    href: null,
+    href: "/welcome-desk",
     title: { bg: "За работодатели", de: "Für Arbeitgeber" },
     text: {
       bg: "Работодател ли си и наемаш хора от чужбина? В Welcome Desk водиш новите служители през първите стъпки и им пишеш на техния език, а те те разбират.",

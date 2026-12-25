@@ -274,4 +274,12 @@ describe("assistant step runner: model failures", () => {
     expect(outcome.errorCode).toBe("STEP_OPERATION_FAILED")
     expect(JSON.stringify(outcome)).not.toContain("sk-secret-value")
   })
+
+  it("tells the model to explain a letter whose text is already in the message", () => {
+    const rules = chatAnswerRules("bg", { pastedLetter: true })
+    expect(rules).toContain("Wortlaut eines Schreibens")
+    expect(rules).toContain("NICHT um Foto, Upload oder den Text")
+    expect(rules).not.toContain("antworte NICHT allgemein")
+  })
+
 })
