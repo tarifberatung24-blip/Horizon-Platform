@@ -4,7 +4,6 @@ const state = vi.hoisted(() => ({
   user: { id: "u1" } as null | { id: string },
   send: vi.fn(),
   provider: true,
-  count: vi.fn(),
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -15,8 +14,6 @@ vi.mock("@/lib/horizon/send/registry", () => ({
 }))
 vi.mock("@/lib/office/supabase/record-audit-event", () => ({ recordAuditEvent: async () => true }))
 vi.mock("@/lib/rate-limit", () => ({ checkRateLimit: () => ({ allowed: true, retryAfter: 0 }) }))
-
-vi.mock("@/lib/commercial/free-daily-ai", () => ({ commitFreeDailyAiTask: state.count }))
 
 import { POST } from "./route"
 
@@ -33,7 +30,6 @@ beforeEach(() => {
   state.user = { id: "u1" }
   state.provider = true
   state.send.mockReset()
-  state.count.mockReset()
   state.send.mockResolvedValue({ status: "SENT", providerMessageId: "m1", acceptedAt: "now", metadata: {} })
 })
 
@@ -69,11 +65,9 @@ describe("POST /api/letters/send", () => {
     expect(message.to).toBe("amt@example.de")
     expect(message.attachments).toHaveLength(1)
     expect(message.attachments[0].filename).toBe("scan.pdf")
-    expect(state.count).toHaveBeenCalledExactlyOnceWith({ id: "u1" }, "letter-send")
   })
   it("does not claim success when the provider fails", async () => {
     state.send.mockResolvedValue({ status: "FAILED", classification: "transport_error", detail: "x" })
     expect((await POST(form(ok))).status).toBe(502)
-    expect(state.count).not.toHaveBeenCalled()
   })
 })

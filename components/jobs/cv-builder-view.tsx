@@ -62,7 +62,7 @@ export function CvBuilderView() {
       const response = await fetch("/api/horizon/jobs/cv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cv, consent: true }) })
       const data = (await response.json().catch(() => null)) as { cv?: CvData; code?: string } | null
       if (response.ok && data?.cv) return setResult(cvToText(data.cv))
-      setNotice(data?.code === "AUTHENTICATION_REQUIRED" ? copy.mustSignIn : data?.code === "DAILY_AI_LIMIT" ? copy.dailyLimit : copy.aiFailed)
+      setNotice(data?.code === "AUTHENTICATION_REQUIRED" ? copy.mustSignIn : copy.aiFailed)
       setResult(cvToText(cv))
     } catch {
       setNotice(copy.aiFailed)
