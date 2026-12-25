@@ -440,12 +440,25 @@ export function ChatDashboard({
     if (!message || sending) return
     setSending(true)
     setDraft("")
-    add({ id: nextId(), kind: "user", text: message })
     if (message.length > MAX_CHAT_MESSAGE) {
-      say(copy.errors.tooLong)
-      setSending(false)
+      // A long pasted letter goes the way an uploaded letter goes: as a PDF made from the text.
+      try {
+        const response = await fetch("/api/documents/text-to-pdf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: message }),
+        })
+        if (!response.ok) throw new Error("PDF_FAILED")
+        const blob = await response.blob()
+        await sendFile(new File([blob], "brief.pdf", { type: "application/pdf" }))
+      } catch {
+        say(copy.errors.tooLong)
+      } finally {
+        setSending(false)
+      }
       return
     }
+    add({ id: nextId(), kind: "user", text: message })
     // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
     const intent = detectAssistantIntent(message)
     if (intent) {
