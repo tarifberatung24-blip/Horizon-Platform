@@ -4,7 +4,6 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 import { checkRateLimit } from "@/lib/rate-limit"
 import { cvSchema } from "@/lib/jobs/cv"
-import { commitFreeDailyAiTask, peekFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { cvAiConfigured, polishCvWithAi } from "@/lib/jobs/cv-ai"
 
 export const runtime = "nodejs"
@@ -30,13 +29,9 @@ export async function POST(request: Request) {
   if (!rate.allowed) return NextResponse.json({ code: "RATE_LIMITED", retryAfter: rate.retryAfter }, { status: 429 })
 
   if (!cvAiConfigured()) return NextResponse.json({ code: "AI_NOT_CONFIGURED" }, { status: 503 })
-  // One whole CV = one free AI task a day; it is counted only after a good answer.
-  const free = await peekFreeDailyAiTask(user, "cv")
-  if (!free.allowed) return NextResponse.json({ code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit }, { status: 429, headers: { "Retry-After": String(free.retryAfter) } })
   try {
     const cv = await polishCvWithAi(parsed.data.cv)
     if (!cv) return NextResponse.json({ code: "AI_INVALID_ANSWER" }, { status: 502 })
-    await commitFreeDailyAiTask(user, "cv")
     return NextResponse.json({ cv }, { headers: { "Cache-Control": "no-store" } })
   } catch {
     return NextResponse.json({ code: "AI_UNAVAILABLE" }, { status: 502 })

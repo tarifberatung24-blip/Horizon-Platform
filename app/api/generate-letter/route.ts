@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { checkRateLimit } from "@/lib/rate-limit"
-import { commitFreeDailyAiTask, peekFreeDailyAiTask, DAILY_LIMIT_CODE } from "@/lib/commercial/free-daily-ai"
 import { createClient } from "@/lib/supabase/server"
 import { checkNoNewIdentifiers } from "@/lib/welcome-desk/translation-guard"
 import { ChatModelError, chatCompletionChain, resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
@@ -101,15 +100,6 @@ export async function POST(request: Request) {
 
   const { description, recipient } = parsed
 
-  const sent = await peekFreeDailyAiTask(user, "letter-send")
-  const free = sent.allowed ? await peekFreeDailyAiTask(user, "letter-write") : sent
-  if (!free.allowed) {
-    return NextResponse.json(
-      { code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit },
-      { status: 429, headers: { "Retry-After": String(free.retryAfter) } },
-    )
-  }
-
   const { data: profile } = await supabase
     .from("profiles")
     .select("first_name,last_name")
@@ -185,8 +175,6 @@ export async function POST(request: Request) {
       { status: 502 },
     )
   }
-
-  await commitFreeDailyAiTask(user, "letter-write")
 
   // Asked once: a typed name completes an empty profile, it never overwrites one.
   if (typedName && !profile?.first_name && !profile?.last_name) {
