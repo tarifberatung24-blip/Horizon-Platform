@@ -32,6 +32,14 @@ export const guideCategories: GuideCategory[] = [
     },
   },
   {
+    id: "letters",
+    title: { bg: "Писма, които не разбираш", de: "Briefe, die du nicht verstehst" },
+    intro: {
+      bg: "Какво означава писмото, кой срок тече от получаването му и какво да провериш, преди да отговориш.",
+      de: "Was das Schreiben bedeutet, welche Frist ab Erhalt läuft und was du vor einer Antwort prüfst.",
+    },
+  },
+  {
     id: "everyday",
     title: { bg: "Ежедневие в Германия", de: "Alltag in Deutschland" },
     intro: {

@@ -1,6 +1,7 @@
 import { guideTopics as coreTopics } from "./topics"
 import { guideTopicsAuthorities } from "./topics-authorities"
 import { guideTopicsEveryday } from "./topics-everyday"
+import { guideTopicsLetters } from "./topics-letters"
 import type { GuideCategoryId, GuideTopic } from "./types"
 
 export { guideCategories } from "./topics"
@@ -14,7 +15,7 @@ export type { GuideCategory, GuideCategoryId, GuideLocaleContent, GuideSource, G
  * read this array, so a new topic becomes reachable everywhere by being added here
  * — there is no second list to update and therefore none to forget.
  */
-export const guideTopics: GuideTopic[] = [...coreTopics, ...guideTopicsAuthorities, ...guideTopicsEveryday]
+export const guideTopics: GuideTopic[] = [...coreTopics, ...guideTopicsAuthorities, ...guideTopicsEveryday, ...guideTopicsLetters]
 
 export function findGuideTopic(slug: string): GuideTopic | undefined {
   return guideTopics.find((topic) => topic.slug === slug)
