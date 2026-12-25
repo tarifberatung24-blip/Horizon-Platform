@@ -52,7 +52,7 @@ function kindergeld(flat: string, now: Date): FormFields {
 
   const given = flat.match(new RegExp(String.raw`(?:Vornamen?(?:\(n\))?|Име)\s*[:：]?\s*(${NAME}(?: (?!${LABEL})${NAME})?)`))
   const family = flat.match(new RegExp(String.raw`(?:Familienname|Nachname|Фамилия)\s*[:：]?\s*(${NAME}(?:-${NAME})?)`))
-  const childNamed = flat.match(new RegExp(String.raw`(?:Name des Kindes|Име на детето)\s*[:：]?\s*(${NAME} ${NAME})`))
+  const childNamed = flat.match(new RegExp(String.raw`(?:Name des Kindes|Име на детето|\bKind(?=\s*[:：])|Дете(?=\s*[:：]))\s*[:：]?\s*(${NAME} ${NAME})`))
 
   if (childNamed) out.childName = childNamed[1]
   else if (isBirthCertificate && given && family) out.childName = `${given[1]} ${family[1]}`
