@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildMailtoHref, replyDraftSubject, suggestLetterRecipient } from "./reply-draft"
+import { buildGmailComposeHref, buildMailtoHref, buildOwnMailHref, replyDraftSubject, suggestLetterRecipient } from "./reply-draft"
 
 describe("suggestLetterRecipient", () => {
   it("finds the authority address and ignores the user's own email", () => {
@@ -61,6 +61,22 @@ describe("reply email draft helpers", () => {
     })
     expect(href).toMatch(/^mailto:leistungen@jobcenter\.de\?/)
     expect(href).toContain("subject=Mitwirkung")
-    expect(href).toContain(encodeURIComponent("Sehr geehrte Damen und Herren,\n\nanbei die Unterlagen."))
+    expect(href).toContain(encodeURIComponent("Sehr geehrte Damen und Herren,\r\n\r\nanbei die Unterlagen."))
+  })
+})
+
+describe("own mail links", () => {
+  const letter = { to: "amt@example.de", subject: "Frist & Zahlung", body: "Grüße\nIvan" }
+  it("prefills Gmail's compose window", () => {
+    const url = new URL(buildGmailComposeHref(letter))
+    expect(url.origin).toBe("https://mail.google.com")
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ to: letter.to, su: letter.subject, body: letter.body })
+  })
+  it("leaves a long text out of a desktop mailto: link, never on a phone", () => {
+    const long = { ...letter, body: "ä".repeat(1_000) }
+    expect(buildOwnMailHref(letter, false)).toContain("body=")
+    expect(buildOwnMailHref(long, false)).not.toContain("body=")
+    expect(buildOwnMailHref(long, false)).toContain("mailto:amt@example.de?subject=Frist%20%26%20Zahlung")
+    expect(buildOwnMailHref(long, true)).toContain("body=")
   })
 })

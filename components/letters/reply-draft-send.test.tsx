@@ -47,22 +47,23 @@ describe("ReplyDraftSend", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" })
     expect(html).toContain(bg.letterExplainer.reply.recipientLabel)
     expect(html).toMatch(/<input[^>]*type="email"[^>]*value="leistungen@jobcenter\.de"/)
-    expect(html).toContain(bg.letterExplainer.reply.prepare)
   })
 
-  it("shows the existing Gmail connect flow and a prefilled mailto fallback when Gmail is not connected", () => {
+  it("leads with the own mail app, prefilled, when Gmail is not connected", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de", gmailConnected: false })
     expect(html).toContain(bg.letterExplainer.reply.connectGmail)
     expect(html).toContain('href="/bg/konto/integrationen/email"')
-    expect(html).toContain(bg.letterExplainer.reply.mailto)
+    expect(html).toContain(bg.ownMail.open)
+    expect(html).toContain("https://mail.google.com/mail/?view=cm")
     expect(html).toMatch(/mailto:leistungen@jobcenter\.de\?subject=Mitwirkung&amp;body=Sehr%20geehrte/)
-    expect(html).toContain(bg.letterExplainer.reply.noGmail)
+    expect(html).not.toContain(bg.letterExplainer.reply.prepare)
   })
 
-  it("hides the connect and mailto fallback when Gmail is connected", () => {
+  it("sends through Horizon when Gmail is connected", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de", gmailConnected: true })
     expect(html).not.toContain(bg.letterExplainer.reply.connectGmail)
-    expect(html).not.toContain(bg.letterExplainer.reply.mailto)
+    expect(html).not.toContain(bg.ownMail.open)
+    expect(html).toContain(bg.letterExplainer.reply.prepare)
     expect(html).not.toContain("mailto:")
   })
 
@@ -86,7 +87,7 @@ describe("ReplyDraftSend", () => {
   it("speaks German on the German page", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" }, "de")
     expect(html).toContain(de.letterExplainer.reply.connectGmail)
-    expect(html).toContain(de.letterExplainer.reply.prepare)
+    expect(html).toContain(de.ownMail.open)
     expect(html).not.toContain(bg.letterExplainer.reply.connectGmail)
   })
 })
