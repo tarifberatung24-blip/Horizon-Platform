@@ -4,13 +4,15 @@ const state = vi.hoisted(() => ({
   user: null as null | { id: string },
   profile: { first_name: "Test", last_name: "User" } as { first_name: string | null; last_name: string | null },
   update: vi.fn(),
+  used: [] as string[],
   fetch: vi.fn(),
   repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn() },
 }))
 
 vi.mock("@/lib/commercial/free-daily-ai", () => ({
   DAILY_LIMIT_CODE: "DAILY_AI_LIMIT",
-  peekFreeDailyAiTask: async () => ({ allowed: true }),
+  peekFreeDailyAiTask: async (_user: unknown, kind: string) =>
+    state.used.includes(kind) ? { allowed: false, retryAfter: 60, limit: 1 } : { allowed: true },
   commitFreeDailyAiTask: async () => undefined,
 }))
 vi.mock("@/lib/supabase/server", () => ({
@@ -76,6 +78,7 @@ beforeEach(() => {
   vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
   state.user = { id: crypto.randomUUID() }
   state.profile = { first_name: "Test", last_name: "User" }
+  state.used = []
   state.repository.getMine.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.createCase.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.addMessage.mockReset().mockResolvedValue({ data: { id: "m-1" }, error: null })
@@ -149,6 +152,15 @@ describe("POST /api/generate-letter", () => {
     expect((await response.json()).german).toMatch(/Viele Grüße\nIvan Petrov$/)
     expect(state.update).toHaveBeenCalledWith({ first_name: "Ivan", last_name: "Petrov" })
     expect(String(state.fetch.mock.calls[0][1]?.body)).not.toContain("Petrov")
+  })
+
+  it.each(["letter-send", "letter-write"])("refuses before the model call when %s is used up", async (kind) => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.used = [kind]
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(429)
+    expect((await response.json()).code).toBe("DAILY_AI_LIMIT")
+    expect(state.fetch).not.toHaveBeenCalled()
   })
 
   it("stores the description and German letter on the caller's case", async () => {

@@ -7,6 +7,7 @@ import { computeSha256 } from "@/lib/horizon/pdf/source"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { DocumentValidationError, validateDocument } from "@/lib/documents/validation"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { commitFreeDailyAiTask } from "@/lib/commercial/free-daily-ai"
 import {
   OUTGOING_MAX_BODY,
   remainingPlaceholders,
@@ -103,6 +104,9 @@ export async function POST(request: Request) {
 
   if (outcome.status === "UNAVAILABLE") return json({ code: "CUSTOMER_GMAIL_UNAVAILABLE" }, 409)
   if (outcome.status !== "SENT") return json({ code: "EMAIL_SEND_FAILED" }, 502)
+
+  // The day's free letter is used now, not when a draft was written. Sending itself is never limited by it.
+  await commitFreeDailyAiTask(user, "letter-send")
 
   // Best effort: the mail is out; a failed audit row must not turn that into an error.
   try {
