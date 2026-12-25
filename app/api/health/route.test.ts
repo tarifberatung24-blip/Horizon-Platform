@@ -89,4 +89,15 @@ describe("health endpoint", () => {
     ;({ body } = await readHealth())
     expect((body.capabilities as { automationHandoff: boolean }).automationHandoff).toBe(false)
   })
+
+  it("names the AI provider that is asked first, never its key", async () => {
+    vi.stubEnv("HORIZON_BUILD_MODE", "on")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
+    vi.stubEnv("WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS", "")
+    vi.stubEnv("GROQ_API_KEY", "gk-secret")
+    vi.stubEnv("OVH_AI_ENDPOINTS_ACCESS_TOKEN", "ovh-secret")
+    const { body } = await readHealth()
+    expect(body.ai).toEqual({ chat: "ovh", translation: "ovh" })
+    expect(JSON.stringify(body)).not.toContain("secret")
+  })
 })

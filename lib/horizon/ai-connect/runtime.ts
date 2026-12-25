@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createClient } from "@supabase/supabase-js"
+import { resolveEuProviders } from "@/lib/horizon/agent-runs/chat-model"
 import { openAiCredential } from "@/lib/horizon/ai-connect/credentials"
 import { listCustomProviders, listRemovedProviderIds } from "@/lib/horizon/ai-connect/provider-store"
 import type { AiConnectProviderId } from "@/lib/horizon/ai-connect/providers"
@@ -13,10 +14,12 @@ import {
 } from "@/lib/horizon/ai-connect/provider-resilience"
 
 type RuntimeProvider = {
-  id: AiConnectProviderId | "groq"
+  id: AiConnectProviderId | "groq" | "ovh"
   baseUrl: string
   apiKey: string
   model: string
+  /** Output tokens, including the thinking of a reasoning model; default 700. */
+  maxTokens?: number
   protocol: "openai" | "anthropic" | "ollama"
 }
 
@@ -69,7 +72,15 @@ function normalizeBaseUrl(value: string) {
 }
 
 async function resolveProvider(requestedRaw?: string): Promise<RuntimeProvider> {
-  const requested = (requestedRaw ?? process.env.HORIZON_AI_ROUTING_PROVIDER ?? "groq").trim() as AiConnectProviderId | "groq"
+  // The default is OVH (EU) once it is configured; `groq` stays the default only without it.
+  // Another provider answers only when the owner names it in HORIZON_AI_ROUTING_PROVIDER.
+  const chosen = (requestedRaw ?? process.env.HORIZON_AI_ROUTING_PROVIDER ?? "").trim()
+  const [eu] = resolveEuProviders()
+  if (eu && (!chosen || chosen === "groq" || chosen === "ovh")) {
+    return { id: "ovh", baseUrl: eu.baseUrl, apiKey: eu.apiKey, model: eu.model, maxTokens: eu.maxTokens, protocol: "openai" }
+  }
+
+  const requested = (chosen || "groq") as AiConnectProviderId | "groq"
 
   // A provider the owner removed from the console is refused before anything else, so
   // an env var pointing at a removed provider fails loudly instead of quietly calling
@@ -109,6 +120,8 @@ const KNOWN_PROVIDER_IDS = new Set(["groq", "ollama", "openai", "anthropic", "op
 
 /** Opt-in only. Empty, the same provider, or a value that is not a provider id means no fallback. */
 function configuredFallbackId(primaryId: string): string | null {
+  // Case content stays with the EU provider: no fallback to another group.
+  if (primaryId === "ovh") return null
   const raw = process.env.HORIZON_AI_FALLBACK_PROVIDER?.trim() ?? ""
   if (!raw || raw === primaryId) return null
   if (KNOWN_PROVIDER_IDS.has(raw) || /^[a-z0-9][a-z0-9-]{1,31}$/.test(raw)) return raw
@@ -135,7 +148,7 @@ function chatTarget(
     ? { model: provider.model, max_tokens: 700, system: input.system, messages: input.messages, stream: true, temperature: 0.2 }
     : provider.protocol === "ollama"
       ? { model: provider.model, messages: [{ role: "system", content: input.system }, ...input.messages], stream: true, options: { temperature: 0.2, num_predict: 700 } }
-      : { model: provider.model, messages: [{ role: "system", content: input.system }, ...input.messages], stream: true, max_tokens: 700, temperature: 0.2 }
+      : { model: provider.model, messages: [{ role: "system", content: input.system }, ...input.messages], stream: true, max_tokens: provider.maxTokens ?? 700, temperature: 0.2 }
   return {
     id: provider.id,
     warmup: provider.id === "hermes",
