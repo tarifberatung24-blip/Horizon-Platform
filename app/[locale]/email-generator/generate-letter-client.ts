@@ -12,6 +12,8 @@ export type LetterResult =
   | {
       german: string
       bulgarian: string
+      /** Proposed from the letter itself; empty when the model gave none that can be used. */
+      subject: string
       caseId?: string
     }
 
@@ -55,12 +57,14 @@ export async function requestLetter({
   const json = (await response.json()) as {
     german?: string
     bulgarian?: string
+    subject?: string
     caseId?: string
   }
 
   return {
     german: json.german ?? "",
     bulgarian: json.bulgarian ?? "",
+    subject: json.subject ?? "",
     ...(typeof json.caseId === "string" && json.caseId ? { caseId: json.caseId } : {}),
   }
 }
