@@ -102,7 +102,7 @@ export async function loadForum(query: ForumQuery): Promise<{ posts: ForumPost[]
   }
   const postIds = postRows.map((post) => post.id)
 
-  const [{ data: commentsData }, { data: mineData }, reactionResult] = await Promise.all([
+  const [{ data: commentsData }, { data: mineData }, reactionResult, own] = await Promise.all([
     supabase
       .from("forum_comments")
       .select("id,post_id,body,created_at")
@@ -115,6 +115,7 @@ export async function loadForum(query: ForumQuery): Promise<{ posts: ForumPost[]
       .select("post_id")
       .in("post_id", postIds),
     loadReactionCounts(postIds),
+    loadOwnIds(supabase, postIds),
   ])
 
   const comments = ((commentsData ?? []) as DbComment[]).map((comment) => ({
@@ -122,6 +123,7 @@ export async function loadForum(query: ForumQuery): Promise<{ posts: ForumPost[]
     postId: comment.post_id,
     body: comment.body,
     createdAt: comment.created_at,
+    own: own.comments.has(comment.id),
   }))
   const commentCounts = new Map<string, number>()
   for (const comment of comments) {
@@ -147,12 +149,36 @@ export async function loadForum(query: ForumQuery): Promise<{ posts: ForumPost[]
       commentCount: commentCounts.get(post.id) ?? 0,
       helpfulCount: reactionResult.get(post.id) ?? 0,
       reacted: mine.has(post.id),
+      own: own.posts.has(post.id),
   }))
   if (query.view === "ideas") {
     // Most supported ideas first; the focused post (if any) keeps the top place.
     posts.sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId) || b.helpfulCount - a.helpfulCount)
   }
   return { comments, posts }
+}
+
+/**
+ * Ids of the posts and comments the signed-in member wrote. Authors are never sent to the browser;
+ * the server only asks which of the shown rows belong to this member, so the page can offer "delete".
+ */
+async function loadOwnIds(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  postIds: readonly string[],
+): Promise<{ posts: Set<string>; comments: Set<string> }> {
+  const empty = { posts: new Set<string>(), comments: new Set<string>() }
+  const { data: { user } } = await supabase.auth.getUser()
+  const db = createJourneyDb()
+  if (!user || !db || postIds.length === 0) return empty
+
+  const [posts, comments] = await Promise.all([
+    db.from("forum_posts").select("id").eq("author_id", user.id).in("id", postIds),
+    db.from("forum_comments").select("id").eq("author_id", user.id).in("post_id", postIds),
+  ])
+  return {
+    posts: new Set(((posts.data ?? []) as Array<{ id: string }>).map((row) => row.id)),
+    comments: new Set(((comments.data ?? []) as Array<{ id: string }>).map((row) => row.id)),
+  }
 }
 
 async function loadReactionCounts(postIds: readonly string[]): Promise<Map<string, number>> {

@@ -1,7 +1,7 @@
 import "server-only"
 
 import { OVH_ENDPOINT, OVH_MODEL } from "@/lib/letters/explainer-ai"
-import { cvAiAnswerSchema, cvPolishPrompt, type CvData } from "./cv"
+import { cvAiAnswerSchema, cvFreeTextHasCyrillic, cvPolishPrompt, type CvData } from "./cv"
 
 /**
  * Polishes a CV with the EU-hosted OVHcloud AI Endpoints model, only after the person
@@ -13,8 +13,7 @@ export function cvAiConfigured(env: Record<string, string | undefined> = process
   return Boolean(env.OVH_AI_ENDPOINTS_ACCESS_TOKEN?.trim())
 }
 
-export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
-  if (!cvAiConfigured()) return null
+async function askOnce(cv: CvData, stricter: boolean): Promise<CvData | null> {
   const response = await fetch(OVH_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN}` },
@@ -24,7 +23,7 @@ export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
       max_tokens: 8000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: cvPolishPrompt() },
+        { role: "system", content: cvPolishPrompt() + (stricter ? "\nYour previous answer still contained Cyrillic text in free-text fields. Translate those fields into German now." : "") },
         { role: "user", content: JSON.stringify(cv) },
       ],
     }),
@@ -47,11 +46,20 @@ export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
       phone: cv.phone,
       email: cv.email,
       jobs: cv.jobs.map((job, i) => ({ ...job, role: out.jobs[i]?.role || job.role, tasks: out.jobs[i]?.tasks || job.tasks })),
-      schools: cv.schools,
+      schools: cv.schools.map((school, i) => ({ ...school, degree: out.schools[i]?.degree || school.degree })),
       languages: cv.languages,
       licence: cv.licence,
     }
   } catch {
     return null
   }
+}
+
+/** One request, and one stricter retry when the answer still has Cyrillic free text. */
+export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
+  if (!cvAiConfigured()) return null
+  const first = await askOnce(cv, false)
+  if (!first || !cvFreeTextHasCyrillic(first)) return first
+  const second = await askOnce(cv, true).catch(() => null)
+  return second ?? first
 }

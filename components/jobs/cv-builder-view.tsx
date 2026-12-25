@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Check, Copy, Plus, Printer, Trash2 } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
-import { cvToText, emptyCv, emptyJob, isCvReady, LANGUAGE_LEVELS, type CvData, type CvJob } from "@/lib/jobs/cv"
+import { cvFreeTextHasCyrillic, cvToText, emptyCv, emptyJob, isCvReady, LANGUAGE_LEVELS, type CvData, type CvJob } from "@/lib/jobs/cv"
 import { profileFromCv } from "@/lib/jobs/profile"
 import { DeskPageHeader, GlassCard, PillButton, deskRail } from "@/components/ui/desk"
 import { cn } from "@/lib/utils"
@@ -27,6 +27,7 @@ export function CvBuilderView() {
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState("")
+  const [leftover, setLeftover] = useState(false)
   const [result, setResult] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   // "unknown" until the profile API answered; "unavailable" hides the option (table not created yet).
@@ -56,16 +57,25 @@ export function CvBuilderView() {
 
   async function make(withAi: boolean) {
     setNotice("")
-    if (!withAi) return setResult(cvToText(cv))
+    setLeftover(false)
+    if (!withAi) {
+      setLeftover(cvFreeTextHasCyrillic(cv))
+      return setResult(cvToText(cv))
+    }
     setBusy(true)
     try {
       const response = await fetch("/api/horizon/jobs/cv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ cv, consent: true }) })
       const data = (await response.json().catch(() => null)) as { cv?: CvData; code?: string } | null
-      if (response.ok && data?.cv) return setResult(cvToText(data.cv))
+      if (response.ok && data?.cv) {
+        setLeftover(cvFreeTextHasCyrillic(data.cv))
+        return setResult(cvToText(data.cv))
+      }
       setNotice(data?.code === "AUTHENTICATION_REQUIRED" ? copy.mustSignIn : copy.aiFailed)
+      setLeftover(cvFreeTextHasCyrillic(cv))
       setResult(cvToText(cv))
     } catch {
       setNotice(copy.aiFailed)
+      setLeftover(cvFreeTextHasCyrillic(cv))
       setResult(cvToText(cv))
     } finally {
       setBusy(false)
@@ -123,6 +133,7 @@ export function CvBuilderView() {
             <h2 className="text-sm font-semibold text-[color:var(--text)] print:hidden">{copy.resultTitle}</h2>
             <p className="text-xs text-[color:var(--text-muted)] print:hidden">{copy.resultHint}</p>
             {notice ? <p role="status" className="text-sm text-[color:var(--text)] print:hidden">{notice}</p> : null}
+            {leftover ? <p role="status" className="text-sm text-[color:var(--text)] print:hidden">{copy.leftoverBulgarian}</p> : null}
             <pre data-testid="cv-result" className="whitespace-pre-wrap break-words rounded-lg bg-[var(--chip)] p-4 font-sans text-sm text-[color:var(--text)] print:bg-transparent">{result}</pre>
             <div className="flex flex-wrap gap-2 print:hidden">
               <PillButton variant="accent" onClick={copyText}>{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{copied ? copy.copied : copy.copy}</PillButton>

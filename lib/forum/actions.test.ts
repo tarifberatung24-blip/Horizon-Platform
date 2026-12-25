@@ -61,3 +61,48 @@ describe("createForumPost", () => {
     vi.doUnmock("@/lib/supabase/server")
   })
 })
+
+describe("deleting one's own post or comment", () => {
+  function run(userId: string | null) {
+    const calls: Array<{ table: string; filters: Array<[string, unknown]> }> = []
+    vi.resetModules()
+    vi.doMock("@/lib/supabase/server", () => ({
+      createClient: async () => ({
+        auth: { getUser: async () => ({ data: { user: userId ? { id: userId } : null } }) },
+        from: (table: string) => {
+          const call = { table, filters: [] as Array<[string, unknown]> }
+          calls.push(call)
+          const chain = {
+            delete: () => chain,
+            eq: (column: string, value: unknown) => { call.filters.push([column, value]); return call.filters.length >= 2 ? Promise.resolve({ error: null }) : chain },
+          }
+          return chain
+        },
+      }),
+    }))
+    return calls
+  }
+  const id = "22222222-2222-4222-8222-222222222222"
+  const data = (value = id, locale = "bg") => { const fd = new FormData(); fd.set("locale", locale); fd.set("id", value); return fd }
+
+  it("deletes a post and a comment only with the member's own id as author", async () => {
+    const calls = run("me")
+    const { deleteForumPost, deleteForumComment } = await import("./actions")
+    await deleteForumPost(data())
+    await deleteForumComment(data())
+    expect(calls.map((c) => c.table)).toEqual(["forum_posts", "forum_comments"])
+    for (const call of calls) expect(call.filters).toEqual([["id", id], ["author_id", "me"]])
+  })
+
+  it("does nothing for a signed-out person or an invalid id", async () => {
+    let calls = run(null)
+    let actions = await import("./actions")
+    await actions.deleteForumPost(data())
+    expect(calls).toHaveLength(0)
+    calls = run("me")
+    actions = await import("./actions")
+    await actions.deleteForumComment(data("not-an-id"))
+    await actions.deleteForumPost(data(id, "xx"))
+    expect(calls).toHaveLength(0)
+  })
+})

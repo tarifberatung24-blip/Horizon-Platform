@@ -96,6 +96,8 @@ export type ForumPost = {
   commentCount: number
   helpfulCount: number
   reacted: boolean
+  /** True when the signed-in member wrote this post (only then the delete button shows). */
+  own: boolean
 }
 
 export type ForumComment = {
@@ -103,4 +105,6 @@ export type ForumComment = {
   postId: string
   body: string
   createdAt: string
+  /** True when the signed-in member wrote this comment. */
+  own: boolean
 }

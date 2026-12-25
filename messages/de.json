@@ -1072,6 +1072,7 @@
     "makeTemplate": "Ohne KI erstellen",
     "working": "Wird formuliert …",
     "aiFailed": "Die KI hat nicht geantwortet. Hier ist der Lebenslauf nach Vorlage.",
+    "leftoverBulgarian": "Im Lebenslauf steht noch Text auf Bulgarisch. Ein deutscher Arbeitgeber liest ihn nicht: ändere ihn auf Deutsch oder versuche es mit der KI, die ihn übersetzt.",
     "needMore": "Schreibe mindestens deinen Namen und einen Wunschberuf oder eine Arbeitsstelle.",
     "resultTitle": "Dein Lebenslauf",
     "resultHint": "Lies ihn durch und korrigiere Fehler. Prüfe die Jahreszahlen.",
