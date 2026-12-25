@@ -48,6 +48,17 @@ describe("parseFormText steuer amounts", () => {
   })
 })
 
+describe("parseFormText steuer amounts in other print styles", () => {
+  it.each([
+    ["Lohnsteuerbescheinigung 2025 Bruttoarbeitslohn 41 500,00 EUR einbehaltene Lohnsteuer 6 200,00 EUR", "41500.00", "6200.00"],
+    ["Lohnsteuerbescheinigung 2025 Brutto-Arbeitslohn 41,500.00 EUR einbehaltene Lohnsteuer 6,200.00 EUR", "41500.00", "6200.00"],
+    ["Lohnsteuerbescheinigung 2025 Bruttoarbeitslohn: 41.500 € Einbehaltene Lohnsteuer: 6.200 €", "41500.00", "6200.00"],
+    ["Lohnsteuerbescheinigung 2025 Bruttoarbeits lohn 41500,00 einbehaltene Lohn steuer 6200,00", "41500.00", "6200.00"],
+  ])("reads %s", (text, gross, tax) => {
+    expect(parseFormText("steuer", text, NOW)).toMatchObject({ grossWage: gross, wageTax: tax })
+  })
+})
+
 describe("detectFormKind", () => {
   it("sends a wage tax statement to the tax return and a certificate to Kindergeld", async () => {
     const { detectFormKind } = await import("./form-fields")

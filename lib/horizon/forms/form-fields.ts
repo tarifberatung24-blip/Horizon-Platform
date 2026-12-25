@@ -66,14 +66,24 @@ function kindergeld(flat: string, now: Date): FormFields {
   return out
 }
 
-/** The first amount like 31.200,00 within a short distance after a label, as "31200.00". Implausible values are dropped. */
+/**
+ * The first amount within a short distance after a label, as "31200.00". Reads the German way
+ * (31.200,00 or 31 200,00), the English way (31,200.00) and whole euros with a currency sign
+ * (31.200 EUR). Implausible values are dropped.
+ */
 function euroAfter(flat: string, label: RegExp): string | undefined {
   const at = flat.search(label)
   if (at < 0) return undefined
-  const m = flat.slice(at, at + 140).match(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\b/)
-  if (!m) return undefined
-  const value = Number(`${m[1].replace(/\./g, "")}.${m[2]}`)
-  return value > 0 && value < 1_000_000 ? value.toFixed(2) : undefined
+  const window = flat.slice(at, at + 160)
+  const candidates: Array<{ index: number; value: number }> = []
+  const add = (match: RegExpMatchArray | null, digits: (m: RegExpMatchArray) => string) => {
+    if (match?.index !== undefined) candidates.push({ index: match.index, value: Number(digits(match)) })
+  }
+  add(window.match(/(\d{1,3}(?:[. ]\d{3})*|\d+),(\d{2})\b/), (m) => `${m[1].replace(/[. ]/g, "")}.${m[2]}`)
+  add(window.match(/(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})\b/), (m) => `${m[1].replace(/,/g, "")}.${m[2]}`)
+  add(window.match(/(\d{1,3}(?:[. ]\d{3})+|\d{3,7})\s*(?:€|EUR\b|Euro\b)/i), (m) => m[1].replace(/[. ]/g, ""))
+  const first = candidates.filter((c) => c.value > 0 && c.value < 1_000_000).sort((x, y) => x.index - y.index)[0]
+  return first ? first.value.toFixed(2) : undefined
 }
 
 function tax(flat: string, now: Date): FormFields {
@@ -97,9 +107,9 @@ function tax(flat: string, now: Date): FormFields {
   }
   if (year) out.taxYear = String(year)
 
-  const gross = euroAfter(flat, /Bruttoarbeitslohn(?: einschließlich Sachbezüge)?/i)
+  const gross = euroAfter(flat, /Brutto[\s-]?arbeits[\s-]?lohn/i)
   if (gross) out.grossWage = gross
-  const withheld = euroAfter(flat, /(?:einbehaltene|Einbehaltene)\s+Lohnsteuer/i)
+  const withheld = euroAfter(flat, /einbehaltene\s+Lohn\s?steuer/i)
   if (withheld) out.wageTax = withheld
   return out
 }

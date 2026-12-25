@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { evaluateRights, type RightsAnswers } from "@/lib/benefits/rights"
-import { cvSchema, cvToText, emptyCv, isCvReady, type CvData } from "@/lib/jobs/cv"
+import { cvSchema, cvToText, emptyCv, emptyJob, isCvReady, type CvData } from "@/lib/jobs/cv"
 import { profileFromCv, profileSchema } from "@/lib/jobs/profile"
 import { buildJobSearchSources } from "@/lib/jobs/search-links"
 import { detectFormKind, parseFormText } from "@/lib/horizon/forms/form-fields"
@@ -53,7 +53,7 @@ describe("CV builder, three invented people", () => {
   it("open-ended job says 'heute' and empty parts are left out", () => {
     const t = cvToText(nurse)
     expect(t).toContain("2018 – heute")
-    expect(t).toContain("2017 | Pflegefachfrau, Медицински колеж")
+    expect(t).toContain("2017 | Pflegefachfrau, Meditsinski kolezh")
     expect(t).not.toContain("SPRACHEN")
     expect(t).not.toContain("FÜHRERSCHEIN")
   })
@@ -137,5 +137,24 @@ describe("Bulgarian words in the German CV and job search", () => {
     expect(u.searchParams.get("wo")).toBe("Hamburg")
     const v = new URL(buildJobSearchSources({ what: "дизайнер на сгради", where: "Bremen" })[0].href)
     expect(v.searchParams.get("was")).toBe("дизайнер на сгради")
+  })
+})
+
+describe("CV for a German reader (Muse retest 2026-12-25)", () => {
+  const person = (name: string, city: string, employer: string, school: string, language: string, role: string) => ({
+    ...emptyCv(), name, city, goal: "", licence: "",
+    jobs: [{ ...emptyJob(), role, employer, place: city, from: "2019", to: "2025", tasks: "" }],
+    schools: [{ school, degree: role, year: "2018" }],
+    languages: [{ language, level: "native" }],
+  })
+
+  it.each([
+    ["Георги Тестов", "Пловдив", "Пример Метал ЕООД", "Професионална гимназия по механотехника", "български", "заварчик", ["Georgi Testov", "Plovdiv", "Primer Metal EOOD", "Bulgarisch", "Schweißer"]],
+    ["Стоян Примеров", "София", "Пример Дърво ООД", "Професионална гимназия по дървообработване", "Български език", "дърводелец", ["Stoyan Primerov", "Sofia", "Bulgarisch", "Tischler"]],
+    ["Петър Пробен", "Варна", "Пример Транспорт ЕООД", "Професионална гимназия по транспорт", "румънски", "шофьор", ["Petar Proben", "Varna", "Rumänisch", "Fahrer"]],
+  ])("writes %s without any Cyrillic", (name, city, employer, school, language, role, expected) => {
+    const text = cvToText(person(name, city, employer, school, language, role))
+    expect(/[\u0400-\u04FF]/.test(text)).toBe(false)
+    for (const part of expected) expect(text).toContain(part)
   })
 })

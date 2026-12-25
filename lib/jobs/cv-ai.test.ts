@@ -59,23 +59,24 @@ describe("polishCvWithAi", () => {
     await expect(polishCvWithAi(input)).rejects.toThrow("AI_FAILED_500")
   })
 
-  it("asks once more when the answer still has Bulgarian free text, and takes the better answer", async () => {
+  it("does not ask twice: leftover Bulgarian is handled in code, and degree/extra come from the AI", async () => {
     const withSchool: CvData = { ...input, schools: [{ school: "Техникум Пловдив", degree: "заварчик", year: "2014" }], extra: "работя в екип" }
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(answer({ ...withSchool, goal: "Schweißer", jobs: [{ ...withSchool.jobs[0], role: "Schweißer", tasks: "MAG заваряване" }], extra: "Teamarbeit" }))
-      .mockResolvedValueOnce(answer({ ...withSchool, goal: "Schweißer", jobs: [{ ...withSchool.jobs[0], role: "Schweißer", tasks: "MAG-Schweißen" }], schools: [{ ...withSchool.schools[0], degree: "Schweißer" }], extra: "Teamarbeit" }))
+      .mockResolvedValue(answer({ ...withSchool, goal: "Schweißer", jobs: [{ ...withSchool.jobs[0], role: "Schweißer", tasks: "MAG-Schweißen" }], schools: [{ ...withSchool.schools[0], degree: "Schweißer" }], extra: "Teamarbeit" }))
     const out = await polishCvWithAi(withSchool)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(String((fetchMock.mock.calls[1][1] as RequestInit).body)).toContain("still contained Cyrillic")
-    expect(out?.jobs[0].tasks).toBe("MAG-Schweißen")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(out?.schools[0]).toMatchObject({ school: "Техникум Пловдив", degree: "Schweißer" })
     expect(out?.extra).toBe("Teamarbeit")
   })
 
-  it("does not ask twice when the first answer is already German", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer({ ...input, goal: "Schweißer", jobs: [{ ...input.jobs[0], role: "Schweißer", tasks: "MAG-Schweißen" }] }))
-    await polishCvWithAi(input)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+  it("survives a code fence, a missing field and an oversized answer instead of losing the CV", async () => {
+    const wrapped = "```json\n" + JSON.stringify({ goal: "Schweißer", jobs: [{ role: "Schweißer", tasks: "x".repeat(900) }] }) + "\n```"
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: wrapped } }] }), { status: 200 }))
+    const out = await polishCvWithAi(input)
+    expect(out?.goal).toBe("Schweißer")
+    expect(out?.jobs[0].tasks).toHaveLength(600)
+    expect(out?.jobs[0].employer).toBe("Metal OOD")
+    expect(out?.extra).toBe("")
   })
 })

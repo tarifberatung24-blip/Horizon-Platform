@@ -120,11 +120,14 @@ export function ForumFeed({
 }
 
 function DeleteForm({ locale, id, kind, label }: { locale: Locale; id: string; kind: "post" | "comment"; label: string }) {
+  const copy = getForumCopy(locale)
+  const [state, action, pending] = useActionState(kind === "post" ? deleteForumPost : deleteForumComment, initialForumActionState)
   return (
-    <form action={kind === "post" ? deleteForumPost : deleteForumComment}>
+    <form action={action}>
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" size="sm" variant="ghost"><Trash2 className="size-4" /> {label}</Button>
+      <Button type="submit" size="sm" variant="ghost" disabled={pending}><Trash2 className="size-4" /> {label}</Button>
+      {state.message && !state.ok ? <p role="alert" className="text-xs text-destructive">{copy.deleteFailed}</p> : null}
     </form>
   )
 }

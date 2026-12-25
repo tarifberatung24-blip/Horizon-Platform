@@ -63,7 +63,7 @@ describe("createForumPost", () => {
 })
 
 describe("deleting one's own post or comment", () => {
-  function run(userId: string | null) {
+  function run(userId: string | null, rows: unknown[] = [{ id: "x" }]) {
     const calls: Array<{ table: string; filters: Array<[string, unknown]> }> = []
     vi.resetModules()
     vi.doMock("@/lib/supabase/server", () => ({
@@ -74,7 +74,8 @@ describe("deleting one's own post or comment", () => {
           calls.push(call)
           const chain = {
             delete: () => chain,
-            eq: (column: string, value: unknown) => { call.filters.push([column, value]); return call.filters.length >= 2 ? Promise.resolve({ error: null }) : chain },
+            eq: (column: string, value: unknown) => { call.filters.push([column, value]); return chain },
+            select: () => Promise.resolve({ data: rows, error: null }),
           }
           return chain
         },
@@ -84,25 +85,25 @@ describe("deleting one's own post or comment", () => {
   }
   const id = "22222222-2222-4222-8222-222222222222"
   const data = (value = id, locale = "bg") => { const fd = new FormData(); fd.set("locale", locale); fd.set("id", value); return fd }
+  const idle = { ok: false, message: null }
 
-  it("deletes a post and a comment only with the member's own id as author", async () => {
+  it("deletes by id only (members cannot filter on author_id; RLS limits it to the author)", async () => {
     const calls = run("me")
     const { deleteForumPost, deleteForumComment } = await import("./actions")
-    await deleteForumPost(data())
-    await deleteForumComment(data())
+    expect(await deleteForumPost(idle, data())).toEqual({ ok: true, message: "DELETED" })
+    expect(await deleteForumComment(idle, data())).toEqual({ ok: true, message: "DELETED" })
     expect(calls.map((c) => c.table)).toEqual(["forum_posts", "forum_comments"])
-    for (const call of calls) expect(call.filters).toEqual([["id", id], ["author_id", "me"]])
+    for (const call of calls) expect(call.filters).toEqual([["id", id]])
   })
 
-  it("does nothing for a signed-out person or an invalid id", async () => {
-    let calls = run(null)
+  it("says so when nothing was deleted, and refuses a signed-out person or an invalid id", async () => {
+    run("me", [])
     let actions = await import("./actions")
-    await actions.deleteForumPost(data())
-    expect(calls).toHaveLength(0)
-    calls = run("me")
+    expect(await actions.deleteForumPost(idle, data())).toEqual({ ok: false, message: "DELETE_FAILED" })
+    const calls = run(null)
     actions = await import("./actions")
-    await actions.deleteForumComment(data("not-an-id"))
-    await actions.deleteForumPost(data(id, "xx"))
+    expect(await actions.deleteForumPost(idle, data())).toEqual({ ok: false, message: "UNAUTHORIZED" })
+    expect(await actions.deleteForumComment(idle, data("not-an-id"))).toEqual({ ok: false, message: "INVALID_DELETE" })
     expect(calls).toHaveLength(0)
   })
 })

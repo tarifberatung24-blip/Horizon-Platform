@@ -1,7 +1,7 @@
 import "server-only"
 
 import { OVH_ENDPOINT, OVH_MODEL } from "@/lib/letters/explainer-ai"
-import { cvAiAnswerSchema, cvFreeTextHasCyrillic, cvPolishPrompt, type CvData } from "./cv"
+import { cvPolishPrompt, type CvData } from "./cv"
 
 /**
  * Polishes a CV with the EU-hosted OVHcloud AI Endpoints model, only after the person
@@ -13,7 +13,43 @@ export function cvAiConfigured(env: Record<string, string | undefined> = process
   return Boolean(env.OVH_AI_ENDPOINTS_ACCESS_TOKEN?.trim())
 }
 
-async function askOnce(cv: CvData, stricter: boolean): Promise<CvData | null> {
+const CUT = { short: 120, text: 600 }
+const cut = (value: unknown, max: number, fallback: string) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : fallback
+
+/** The JSON object in the model's answer, also when it is wrapped in a code fence or has text around it. */
+function extractJson(content: string): unknown {
+  const start = content.indexOf("{")
+  const end = content.lastIndexOf("}")
+  if (start < 0 || end <= start) return null
+  return JSON.parse(content.slice(start, end + 1))
+}
+
+/**
+ * Takes only the wording from the AI and keeps every fact from the input. A missing or oddly shaped
+ * field falls back to what the person typed, so a small slip in the answer does not lose the whole CV.
+ */
+function mergeAnswer(cv: CvData, raw: unknown): CvData | null {
+  if (!raw || typeof raw !== "object") return null
+  const out = raw as { goal?: unknown; extra?: unknown; jobs?: unknown; schools?: unknown }
+  if (typeof out.goal !== "string" && !Array.isArray(out.jobs)) return null
+  const jobs = Array.isArray(out.jobs) ? (out.jobs as Array<{ role?: unknown; tasks?: unknown }>) : []
+  const schools = Array.isArray(out.schools) ? (out.schools as Array<{ degree?: unknown }>) : []
+  return {
+    ...cv,
+    goal: cut(out.goal, CUT.short, cv.goal),
+    extra: cut(out.extra, CUT.text, cv.extra),
+    jobs: cv.jobs.map((job, i) => ({ ...job, role: cut(jobs[i]?.role, CUT.short, job.role), tasks: cut(jobs[i]?.tasks, CUT.text, job.tasks) })),
+    schools: cv.schools.map((school, i) => ({ ...school, degree: cut(schools[i]?.degree, CUT.short, school.degree) })),
+  }
+}
+
+/**
+ * One request (no second try: the model thinks for a while and a retry would run past the time limit).
+ * Bulgarian that is left over is handled in code by `cvToText`, not by asking the AI again.
+ */
+export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
+  if (!cvAiConfigured()) return null
   const response = await fetch(OVH_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OVH_AI_ENDPOINTS_ACCESS_TOKEN}` },
@@ -23,11 +59,11 @@ async function askOnce(cv: CvData, stricter: boolean): Promise<CvData | null> {
       max_tokens: 8000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: cvPolishPrompt() + (stricter ? "\nYour previous answer still contained Cyrillic text in free-text fields. Translate those fields into German now." : "") },
+        { role: "system", content: cvPolishPrompt() },
         { role: "user", content: JSON.stringify(cv) },
       ],
     }),
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(100_000),
     cache: "no-store",
   })
   if (!response.ok) throw new Error(`AI_FAILED_${response.status}`)
@@ -35,31 +71,8 @@ async function askOnce(cv: CvData, stricter: boolean): Promise<CvData | null> {
   const content = (data as { choices?: Array<{ message?: { content?: unknown } }> })?.choices?.[0]?.message?.content
   if (typeof content !== "string") return null
   try {
-    const parsed = cvAiAnswerSchema.safeParse(JSON.parse(content))
-    if (!parsed.success) return null
-    const out = parsed.data
-    // Facts stay the person's: contact data and counts of entries are taken from the input.
-    return {
-      ...out,
-      name: cv.name,
-      city: cv.city,
-      phone: cv.phone,
-      email: cv.email,
-      jobs: cv.jobs.map((job, i) => ({ ...job, role: out.jobs[i]?.role || job.role, tasks: out.jobs[i]?.tasks || job.tasks })),
-      schools: cv.schools.map((school, i) => ({ ...school, degree: out.schools[i]?.degree || school.degree })),
-      languages: cv.languages,
-      licence: cv.licence,
-    }
+    return mergeAnswer(cv, extractJson(content))
   } catch {
     return null
   }
-}
-
-/** One request, and one stricter retry when the answer still has Cyrillic free text. */
-export async function polishCvWithAi(cv: CvData): Promise<CvData | null> {
-  if (!cvAiConfigured()) return null
-  const first = await askOnce(cv, false)
-  if (!first || !cvFreeTextHasCyrillic(first)) return first
-  const second = await askOnce(cv, true).catch(() => null)
-  return second ?? first
 }
