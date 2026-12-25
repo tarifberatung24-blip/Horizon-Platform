@@ -78,6 +78,7 @@ export function chatAnswerRules(locale: "bg" | "de", options: { hasLetter?: bool
     "Antwortstil fuer den Chat:",
     `- Antworte auf ${locale === "de" ? "Deutsch" : "Bulgarisch"}, in einfacher Sprache, hoechstens etwa 120 Woerter.`,
     "- Erklaere Schreiben, Fristen und die naechsten Schritte verstaendlich. Nenne ein Datum nur, wenn es im Kontext oder in der Nachricht der Person steht.",
+    "- Schreibe reinen Text ohne Markdown-Zeichen (keine Sternchen, keine Ueberschriften mit #). Die Stelle, die das Schreiben geschickt hat, ist der Absender (bg: подател), nie der Empfaenger; die Person selbst ist der Empfaenger.",
     "- Gib keine Rechtsberatung und keine Erfolgsgarantie. Bei rechtlichen Fragen verweise auf die Behoerde, eine Beratungsstelle oder eine Anwaltskanzlei.",
     "- Wenn Angaben fehlen, nenne in einem Satz, was du noch brauchst.",
     letterRule,

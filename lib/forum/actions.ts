@@ -86,6 +86,25 @@ export async function createForumComment(
   return { ok: true, message: "COMMENTED" }
 }
 
+/** A member deletes their own post or comment. Row-level security allows it only for the author. */
+async function deleteOwn(table: "forum_posts" | "forum_comments", formData: FormData) {
+  const path = forumPath(formData.get("locale"))
+  const id = uuidSchema.safeParse(formData.get("id"))
+  if (!path || !id.success) return
+  const { supabase, user } = await currentUser()
+  if (!user) return
+  const { error } = await supabase.from(table).delete().eq("id", id.data).eq("author_id", user.id)
+  if (!error) revalidatePath(path)
+}
+
+export async function deleteForumPost(formData: FormData) {
+  await deleteOwn("forum_posts", formData)
+}
+
+export async function deleteForumComment(formData: FormData) {
+  await deleteOwn("forum_comments", formData)
+}
+
 export async function toggleForumReaction(formData: FormData) {
   const path = forumPath(formData.get("locale"))
   const postId = uuidSchema.safeParse(formData.get("postId"))

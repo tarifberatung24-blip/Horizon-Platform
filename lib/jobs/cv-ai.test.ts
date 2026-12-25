@@ -58,4 +58,24 @@ describe("polishCvWithAi", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("x", { status: 500 }))
     await expect(polishCvWithAi(input)).rejects.toThrow("AI_FAILED_500")
   })
+
+  it("asks once more when the answer still has Bulgarian free text, and takes the better answer", async () => {
+    const withSchool: CvData = { ...input, schools: [{ school: "Техникум Пловдив", degree: "заварчик", year: "2014" }], extra: "работя в екип" }
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(answer({ ...withSchool, goal: "Schweißer", jobs: [{ ...withSchool.jobs[0], role: "Schweißer", tasks: "MAG заваряване" }], extra: "Teamarbeit" }))
+      .mockResolvedValueOnce(answer({ ...withSchool, goal: "Schweißer", jobs: [{ ...withSchool.jobs[0], role: "Schweißer", tasks: "MAG-Schweißen" }], schools: [{ ...withSchool.schools[0], degree: "Schweißer" }], extra: "Teamarbeit" }))
+    const out = await polishCvWithAi(withSchool)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String((fetchMock.mock.calls[1][1] as RequestInit).body)).toContain("still contained Cyrillic")
+    expect(out?.jobs[0].tasks).toBe("MAG-Schweißen")
+    expect(out?.schools[0]).toMatchObject({ school: "Техникум Пловдив", degree: "Schweißer" })
+    expect(out?.extra).toBe("Teamarbeit")
+  })
+
+  it("does not ask twice when the first answer is already German", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(answer({ ...input, goal: "Schweißer", jobs: [{ ...input.jobs[0], role: "Schweißer", tasks: "MAG-Schweißen" }] }))
+    await polishCvWithAi(input)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
 })

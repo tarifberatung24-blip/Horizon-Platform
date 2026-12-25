@@ -2,11 +2,13 @@
 
 import Link from "next/link"
 import { useActionState } from "react"
-import { MessageCircle, Pin, ThumbsUp } from "lucide-react"
+import { MessageCircle, Pin, ThumbsUp, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
   createForumComment,
+  deleteForumComment,
+  deleteForumPost,
   reportForumContent,
   toggleForumReaction,
   type ForumActionState,
@@ -92,6 +94,7 @@ export function ForumFeed({
             <span className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground"><MessageCircle className="size-4" /> {post.commentCount} {copy.comment}</span>
             {post.isLocked ? <span className="text-xs text-muted-foreground">{copy.locked}</span> : null}
             <ReportForm locale={locale} targetType="post" targetId={post.id} />
+            {post.own ? <DeleteForm locale={locale} id={post.id} kind="post" label={copy.deleteMine} /> : null}
           </div>
 
           <div className="mt-4 space-y-3 border-l-2 border-border pl-4">
@@ -101,6 +104,7 @@ export function ForumFeed({
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   <span>{copy.member} · {formatDate(comment.createdAt, locale)}</span>
                   <ReportForm locale={locale} targetType="comment" targetId={comment.id} />
+                  {comment.own ? <DeleteForm locale={locale} id={comment.id} kind="comment" label={copy.deleteMine} /> : null}
                 </div>
               </div>
             ))}
@@ -112,6 +116,16 @@ export function ForumFeed({
         </article>
       ))}
     </section>
+  )
+}
+
+function DeleteForm({ locale, id, kind, label }: { locale: Locale; id: string; kind: "post" | "comment"; label: string }) {
+  return (
+    <form action={kind === "post" ? deleteForumPost : deleteForumComment}>
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" size="sm" variant="ghost"><Trash2 className="size-4" /> {label}</Button>
+    </form>
   )
 }
 

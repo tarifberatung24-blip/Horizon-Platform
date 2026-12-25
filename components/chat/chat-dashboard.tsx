@@ -23,6 +23,7 @@ import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
+import { renderBold } from "@/lib/chat/render-bold"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
@@ -815,7 +816,7 @@ function ChatBubble({
   if (item.kind === "assistant") {
     return (
       <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm whitespace-pre-wrap text-[color:var(--text)]")}>
-        {item.text}
+        {renderBold(item.text)}
       </p>
     )
   }
