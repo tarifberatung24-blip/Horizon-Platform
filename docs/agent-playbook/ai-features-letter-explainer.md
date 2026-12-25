@@ -94,6 +94,15 @@ Copy this structure for any new "AI explains a user's document" feature.
   client and in `prepareLetterReplyDraft`.
 - `replyMeaning` says in the reader's language what the draft says; older stored rows have none.
 
+## Lesson: a generated e-mail must be ready to send (2026-12-25)
+- The prompt of `/api/generate-letter` demanded `[Your Address]`, `[Date]` and `[Customer Number]`, and
+  open placeholders lock the send button, so the owner's first real test could not be sent.
+- **Rule:** never ask a model for placeholders the app does not fill. `finishLetter`
+  (`lib/letters/letter-details.ts`) removes the paper header and signs in code; the name never goes to the
+  model. Only a missing fact inside a sentence stays open, with its own input field.
+- **Rule (owner):** before saying a function is ready, run its whole path yourself at least three times
+  with different inputs (here: write, translate, confirm, read the message that would be sent).
+
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
