@@ -17,6 +17,8 @@ export type LetterPhase = "uploading" | "reading" | "ready" | "failed"
 export type ChatItem =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "assistant"; text: string }
+  /** A typed request for a guided assistant: a card with one button that opens it. */
+  | { id: string; kind: "assistant_start"; form: "kindergeld" | "steuer" }
   | {
       id: string
       kind: "document"

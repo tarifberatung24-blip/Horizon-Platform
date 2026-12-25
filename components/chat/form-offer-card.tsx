@@ -48,3 +48,27 @@ export function FormOfferCard({ form, fields, locale }: { form: FormKind; fields
     </GlassCard>
   )
 }
+
+const startCopy = {
+  kindergeld: {
+    bg: { title: "Ще те водя стъпка по стъпка до заявлението за Kindergeld", cta: "Започни" },
+    de: { title: "Ich führe dich Schritt für Schritt zum Kindergeld-Antrag", cta: "Starten" },
+  },
+  steuer: {
+    bg: { title: "Ще те водя стъпка по стъпка през данъчната декларация", cta: "Започни" },
+    de: { title: "Ich führe dich Schritt für Schritt durch die Steuererklärung", cta: "Starten" },
+  },
+} as const
+
+/** Chat card for a typed request ("Kindergeld", "данъчна декларация"): opens the matching assistant. */
+export function AssistantStartCard({ form, locale }: { form: FormKind; locale: Locale }) {
+  const text = startCopy[form][locale]
+  return (
+    <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      <h3 className="text-sm font-semibold text-[color:var(--text)]">{text.title}</h3>
+      <PillButton variant="accent" icon={ArrowRight} href={localizedPath(copy[form].href, locale)}>
+        {text.cta}
+      </PillButton>
+    </GlassCard>
+  )
+}
