@@ -7,7 +7,10 @@ name: notifications
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    # Two starts off the full hour: GitHub delays or drops scheduled runs under load.
+    # Running twice is safe: each reminder is written once and e-mailed once.
+    - cron: "17 3 * * *"
+    - cron: "47 6 * * *"
   workflow_dispatch:
     inputs:
       mode:
