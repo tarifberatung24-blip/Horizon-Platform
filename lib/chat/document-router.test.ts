@@ -145,7 +145,7 @@ describe("routeDocument", () => {
       throw new Error(`unexpected ${url}`)
     })
     const tax = await routeDocument({ file: file(), documentId: DOC_ID, locale: "bg", attach: okAttach() })
-    expect(tax).toMatchObject({ ok: true, data: { type: "form", form: "steuer", fields: { taxYear: "2025", employmentType: "Arbeitnehmer" } } })
+    expect(tax).toMatchObject({ ok: true, data: { type: "form", form: "steuer", fields: { taxYear: "2025" } } })
   })
 
   it("flags every value for checking when the OCR confidence is low", async () => {

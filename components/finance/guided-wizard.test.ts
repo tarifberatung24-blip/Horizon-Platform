@@ -30,3 +30,11 @@ describe("GuidedWizard Kindergeld ending", () => {
     expect(source).toContain("<KindergeldNextSteps")
   })
 })
+
+describe("GuidedWizard tax ending", () => {
+  it("asks for the figures of the wage tax statement and ends in ELSTER", () => {
+    expect(source).toContain('id: "grossWage"')
+    expect(source).toContain("https://www.elster.de")
+    expect(source).toContain("<SteuerNextSteps")
+  })
+})

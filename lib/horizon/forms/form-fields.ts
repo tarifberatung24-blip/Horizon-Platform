@@ -66,6 +66,16 @@ function kindergeld(flat: string, now: Date): FormFields {
   return out
 }
 
+/** The first amount like 31.200,00 within a short distance after a label, as "31200.00". Implausible values are dropped. */
+function euroAfter(flat: string, label: RegExp): string | undefined {
+  const at = flat.search(label)
+  if (at < 0) return undefined
+  const m = flat.slice(at, at + 140).match(/(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\b/)
+  if (!m) return undefined
+  const value = Number(`${m[1].replace(/\./g, "")}.${m[2]}`)
+  return value > 0 && value < 1_000_000 ? value.toFixed(2) : undefined
+}
+
 function tax(flat: string, now: Date): FormFields {
   const out: FormFields = {}
   const maxYear = now.getUTCFullYear()
@@ -87,7 +97,10 @@ function tax(flat: string, now: Date): FormFields {
   }
   if (year) out.taxYear = String(year)
 
-  if (/Lohnsteuerbescheinigung|Bruttoarbeitslohn|Arbeitgeber/i.test(flat)) out.employmentType = "Arbeitnehmer"
+  const gross = euroAfter(flat, /Bruttoarbeitslohn(?: einschließlich Sachbezüge)?/i)
+  if (gross) out.grossWage = gross
+  const withheld = euroAfter(flat, /(?:einbehaltene|Einbehaltene)\s+Lohnsteuer/i)
+  if (withheld) out.wageTax = withheld
   return out
 }
 
@@ -117,5 +130,6 @@ export const FORM_FIELD_LABELS: Record<string, { bg: string; de: string }> = {
   childName: { bg: "Име на детето", de: "Name des Kindes" },
   childBirthDate: { bg: "Дата на раждане", de: "Geburtsdatum" },
   taxYear: { bg: "Данъчна година", de: "Steuerjahr" },
-  employmentType: { bg: "Трудова ситуация", de: "Arbeitsverhältnis" },
+  grossWage: { bg: "Брутна заплата (EUR)", de: "Bruttoarbeitslohn (EUR)" },
+  wageTax: { bg: "Удържан данък (EUR)", de: "Einbehaltene Lohnsteuer (EUR)" },
 }
