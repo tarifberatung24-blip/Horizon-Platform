@@ -101,7 +101,8 @@ export async function POST(request: Request) {
 
   const { description, recipient } = parsed
 
-  const free = await peekFreeDailyAiTask(user, "letter-write")
+  const sent = await peekFreeDailyAiTask(user, "letter-send")
+  const free = sent.allowed ? await peekFreeDailyAiTask(user, "letter-write") : sent
   if (!free.allowed) {
     return NextResponse.json(
       { code: DAILY_LIMIT_CODE, retryAfter: free.retryAfter, limit: free.limit },

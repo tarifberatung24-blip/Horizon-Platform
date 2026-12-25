@@ -31,9 +31,16 @@ describe("free daily AI allowance", () => {
     bucket.row = { hits: 1, window_start: new Date(Date.now() - 25 * 3_600_000).toISOString() }
     expect(await peekFreeDailyAiTask({ id: "u1" }, "letter-write")).toEqual({ allowed: true })
   })
+  it("allows corrections of a letter that is not sent yet, up to the draft cap", async () => {
+    bucket.row = { hits: 1, window_start: new Date().toISOString() }
+    expect((await peekFreeDailyAiTask({ id: "u1" }, "letter-write")).allowed).toBe(true)
+    expect((await peekFreeDailyAiTask({ id: "u1" }, "letter-send")).allowed).toBe(false)
+    bucket.row = { hits: 5, window_start: new Date().toISOString() }
+    expect((await peekFreeDailyAiTask({ id: "u1" }, "letter-write")).allowed).toBe(false)
+  })
   it("commit counts one task under a per-kind key", async () => {
     await commitFreeDailyAiTask({ id: "u1" }, "letter-write")
-    expect(rate).toHaveBeenCalledWith("ai-task:letter-write:user:u1", { limit: 1, windowMs: 86_400_000 })
+    expect(rate).toHaveBeenCalledWith("ai-task:letter-write:user:u1", { limit: 5, windowMs: 86_400_000 })
   })
   it("exempts admins on peek and commit", async () => {
     process.env.ADMIN_EMAILS = "boss@example.com"
