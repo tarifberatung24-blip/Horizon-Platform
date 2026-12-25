@@ -47,7 +47,7 @@ describe("executeApprovedRun", () => {
   beforeEach(async () => {
     vi.stubEnv("HORIZON_BUILD_MODE", "on")
     // The box (and CI) may hold real provider keys: start from none.
-    for (const name of ["AI_BASE_URL", "AI_API_KEY", "AI_MODEL", "OPENAI_API_KEY", "OPENAI_BASE_URL", "HORIZON_OPENAI_BASE_URL", "HORIZON_AI_PROVIDER_ORDER", "HORIZON_CHAT_AI_ALLOWED_HOSTS", ...CHAT_PROVIDER_CATALOG.flatMap((entry) => [entry.keyEnv, entry.modelEnv, ...(entry.baseEnv ? [entry.baseEnv] : [])])]) vi.stubEnv(name, "")
+    for (const name of ["OVH_AI_ENDPOINTS_ACCESS_TOKEN", "AI_BASE_URL", "AI_API_KEY", "AI_MODEL", "OPENAI_API_KEY", "OPENAI_BASE_URL", "HORIZON_OPENAI_BASE_URL", "HORIZON_AI_PROVIDER_ORDER", "HORIZON_CHAT_AI_ALLOWED_HOSTS", ...CHAT_PROVIDER_CATALOG.flatMap((entry) => [entry.keyEnv, entry.modelEnv, ...(entry.baseEnv ? [entry.baseEnv] : [])])]) vi.stubEnv(name, "")
     vi.stubEnv("GROQ_API_KEY", "g-key")
     vi.stubEnv("CEREBRAS_API_KEY", "c-key")
     db = createFakeDb({ ownerId: OWNER })

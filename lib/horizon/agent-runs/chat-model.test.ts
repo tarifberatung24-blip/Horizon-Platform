@@ -57,6 +57,37 @@ describe("resolveChatProviders", () => {
   })
 })
 
+describe("EU providers (OVH token set)", () => {
+  const OVH = { id: "ovh", apiKey: "o", baseUrl: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1", model: "Qwen3.8-27B", timeoutMs: 40_000, maxTokens: 6000 }
+
+  it("never adds a US provider, whatever keys, order or generic settings exist", () => {
+    const env = { ...ON, OVH_AI_ENDPOINTS_ACCESS_TOKEN: "o", GROQ_API_KEY: "g", GEMINI_API_KEY: "g", CEREBRAS_API_KEY: "c", DEEPSEEK_API_KEY: "d", OPENAI_API_KEY: "k", OPENAI_BASE_URL: "https://api.openai.com/v1", HORIZON_AI_PROVIDER_ORDER: "groq,cerebras" }
+    expect(resolveChatProviders(env)).toEqual([OVH])
+  })
+
+  it("keeps Mistral's EU endpoint as the only fallback", () => {
+    const providers = resolveChatProviders({ ...ON, OVH_AI_ENDPOINTS_ACCESS_TOKEN: "o", MISTRAL_API_KEY: "m" })
+    expect(providers.map((p) => [p.id, p.baseUrl])).toEqual([["ovh", OVH.baseUrl], ["mistral", "https://api.eu.mistral.ai/v1"]])
+  })
+
+  it("passes the host check like every other provider", () => {
+    const env = { OVH_AI_ENDPOINTS_ACCESS_TOKEN: "o", MISTRAL_API_KEY: "m", GROQ_API_KEY: "g" }
+    const ovhHost = "oai.endpoints.kepler.ai.cloud.ovh.net"
+    expect(resolveChatProviders({ ...env, HORIZON_BUILD_MODE: "off" })).toEqual([])
+    expect(resolveChatProviders({ ...env, HORIZON_BUILD_MODE: "off", HORIZON_CHAT_AI_ALLOWED_HOSTS: ovhHost })).toEqual([OVH])
+    expect(resolveChatProviders({ ...env, HORIZON_BUILD_MODE: "off", HORIZON_CHAT_AI_ALLOWED_HOSTS: `${ovhHost},api.eu.mistral.ai,api.groq.com` }).map((p) => p.id)).toEqual(["ovh", "mistral"])
+    expect(resolveChatProviders({ ...env, ...ON, HORIZON_CHAT_AI_ALLOWED_HOSTS: "api.groq.com" }).map((p) => p.id)).toEqual(["groq"])
+  })
+
+  it("gives the thinking model room for its answer", async () => {
+    const fetchImpl = vi.fn(async () => answer("ok"))
+    await chatCompletionChain([OVH], input, asFetch(fetchImpl))
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe("https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions")
+    expect(JSON.parse(String(init.body))).toMatchObject({ model: "Qwen3.8-27B", max_tokens: 6000 })
+  })
+})
+
 describe("shouldFallThrough", () => {
   it("falls through on quota, auth, missing, timeout and server errors only", () => {
     for (const status of [401, 402, 403, 404, 408, 429, 500, 502, 503]) expect(shouldFallThrough(status)).toBe(true)

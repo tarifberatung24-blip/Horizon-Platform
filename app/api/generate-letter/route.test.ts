@@ -55,6 +55,7 @@ const validRequest = {
 beforeEach(() => {
   vi.clearAllMocks()
   for (const key of [
+    "OVH_AI_ENDPOINTS_ACCESS_TOKEN",
     "GROQ_API_KEY",
     "GEMINI_API_KEY",
     "NVIDIA_API_KEY",
