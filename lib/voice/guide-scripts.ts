@@ -65,7 +65,7 @@ export const voiceScripts: readonly VoiceScript[] = [
   },
   {
     id: "benefits",
-    href: null,
+    href: "/dashboard?view=rights",
     title: { bg: "Какво ми се полага", de: "Was steht mir zu" },
     text: {
       bg: "Не знаеш на какви помощи имаш право? Отговаряш на няколко въпроса и виждаш какво можеш да поискаш. Решава институцията, но ти знаеш откъде да започнеш.",
