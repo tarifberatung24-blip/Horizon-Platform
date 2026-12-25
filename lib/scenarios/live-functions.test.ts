@@ -101,8 +101,10 @@ describe("Kindergeld and tax readers, three invented documents each", () => {
     const out = docs.map((d) => parseFormText("kindergeld", d, new Date("2026-12-25")))
     expect(out[0]).toEqual({ childBirthDate: "2024-05-03", childName: "Mia Petrova" })
     expect(out[1]).toEqual({ childBirthDate: "2023-01-12", childName: "Борис Иванов" })
-    // An unusual layout ("Kind: Lea Schmidt"): the date is read, the name is left for the person to type.
-    expect(out[2]).toEqual({ childBirthDate: "2022-09-30" })
+    // A register extract that labels the child "Kind:".
+    expect(out[2]).toEqual({ childBirthDate: "2022-09-30", childName: "Lea Schmidt" })
+    // The word "Kind" in a Kindergeld letter is not a name label.
+    expect(parseFormText("kindergeld", "Geburtsurkunde Kindergeld Antrag Kind geboren am 01.02.2023", new Date("2026-12-25"))).toEqual({ childBirthDate: "2023-02-01" })
   })
   it("wage tax statements with different layouts", () => {
     const docs = [
