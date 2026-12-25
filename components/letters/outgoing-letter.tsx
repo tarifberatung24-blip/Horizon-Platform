@@ -2,7 +2,7 @@
 
 import { withHorizonSignature } from "@/lib/letters/mail-signature"
 import { useRef, useState } from "react"
-import { Camera, Check, FileText, Languages, Send, Upload, X } from "lucide-react"
+import { Camera, Check, Download, FileText, Languages, Send, Upload, X } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -13,6 +13,7 @@ import { cameraSupport } from "@/lib/scanner/camera"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import { unwrapFilledGaps } from "@/lib/letters/letter-details"
 import { requestLetter, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 
@@ -27,7 +28,8 @@ type Phase = "edit" | "translating" | "review" | "sending" | "sent"
 /**
  * One flow for an outgoing letter: scan or attach the document, type the address
  * and the text in Bulgarian, read the German version, confirm once and send it
- * from the user's own Gmail. Reuses the live scanner, the letter generator
+ * from the user's own Gmail. Without a connected Gmail the finished letter opens in
+ * the person's own mail app instead, which needs no Google approval. Reuses the live scanner, the letter generator
  * (`/api/generate-letter`), the Horizon document upload and the per-user Gmail.
  */
 export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = "" }: { gmailConnected: boolean; gmailAvailable: boolean; senderName?: string }) {
@@ -51,7 +53,10 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
   const [saveDevice, setSaveDevice] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [needsGmail, setNeedsGmail] = useState(false)
-  const showConnect = gmailAvailable && (!gmailConnected || needsGmail)
+  const viaGmail = gmailConnected && !needsGmail
+  const showConnect = gmailAvailable && !viaGmail
+  const [handedOver, setHandedOver] = useState(false)
+  const [filed, setFiled] = useState<File | null>(null)
   const connectHref = `/api/integrations/google/connect?returnTo=${encodeURIComponent(localizedPath("/email-generator", locale))}`
   const [notes, setNotes] = useState<string[]>([])
 
@@ -74,6 +79,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
 
   async function translate() {
     setError(null)
+    setHandedOver(false)
     setPhase("translating")
     const result = await requestLetter({ description, recipient: recipientType, locale, senderName: name.trim() })
     if ("error" in result) {
@@ -110,8 +116,9 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
       const payload = (await response.json().catch(() => ({}))) as { code?: string }
       ok = response.ok
       if (!ok) {
+        // A lost connection is no dead end: the form switches to the person's own mail app.
         if (payload.code === "CUSTOMER_GMAIL_UNAVAILABLE") setNeedsGmail(true)
-        setError(errorText(payload.code))
+        else setError(errorText(payload.code))
       }
     } catch {
       setError(copy.errors.generic)
@@ -123,22 +130,25 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
 
     // The mail is out. Saving is a separate, non-fatal step so a storage problem never reads as "not sent".
     const after: string[] = []
-    if (file && saveHorizon) {
-      const upload = new FormData()
-      upload.set("file", file)
-      const saved = await fetch("/api/documents/upload", { method: "POST", body: upload }).then((r) => r.ok).catch(() => false)
-      after.push(saved ? copy.savedHorizon : copy.saveFailed)
-    }
-    if (file && saveDevice) {
-      const url = URL.createObjectURL(file)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = file.name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    }
+    if (file && saveHorizon) after.push(await saveToHorizon(file))
+    if (file && saveDevice) downloadFile(file)
     setNotes(after)
     setPhase("sent")
+  }
+
+  async function saveToHorizon(document: File): Promise<string> {
+    const upload = new FormData()
+    upload.set("file", document)
+    const saved = await fetch("/api/documents/upload", { method: "POST", body: upload }).then((r) => r.ok).catch(() => false)
+    return saved ? copy.savedHorizon : copy.saveFailed
+  }
+
+  /** The letter was handed to the person's own mail app: keep the document once, as after a Gmail send. */
+  function openedInOwnMail() {
+    setHandedOver(true)
+    if (!file || !saveHorizon || filed === file) return
+    setFiled(file)
+    void saveToHorizon(file).then((note) => setNotes([note]))
   }
 
   function reset() {
@@ -150,6 +160,8 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
     setGerman("")
     setError(null)
     setNotes([])
+    setHandedOver(false)
+    setFiled(null)
   }
 
   if (scanning) {
@@ -177,8 +189,6 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <GlassCard hover={false} className="space-y-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]!">{copy.title}</h1>
-        {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} /> : null}
-
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[color:var(--text)]">{copy.documentTitle}</p>
           {file ? (
@@ -358,10 +368,17 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
                 <input type="checkbox" checked={saveHorizon} disabled={locked} onChange={(event) => setSaveHorizon(event.target.checked)} className="size-5 accent-[var(--accent)]" />
                 {copy.saveHorizon}
               </label>
-              <label className="flex min-h-11 items-center gap-3 text-sm text-[color:var(--text)]">
-                <input type="checkbox" checked={saveDevice} disabled={locked} onChange={(event) => setSaveDevice(event.target.checked)} className="size-5 accent-[var(--accent)]" />
-                {copy.saveDevice}
-              </label>
+              {viaGmail ? (
+                <label className="flex min-h-11 items-center gap-3 text-sm text-[color:var(--text)]">
+                  <input type="checkbox" checked={saveDevice} disabled={locked} onChange={(event) => setSaveDevice(event.target.checked)} className="size-5 accent-[var(--accent)]" />
+                  {copy.saveDevice}
+                </label>
+              ) : (
+                <>
+                  <p className="text-sm text-[color:var(--text)]">{t.ownMail.attachHint}</p>
+                  <PillButton variant="glass" icon={Download} onClick={() => downloadFile(file)} className="w-full">{t.ownMail.attachFile}</PillButton>
+                </>
+              )}
             </div>
           ) : null}
 
@@ -371,16 +388,35 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
           </div>
 
           {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-          {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} /> : null}
-          <div className="sticky bottom-3 z-10 pt-1">
-            <PillButton variant="accent" icon={Send} disabled={!canSend} onClick={() => void send()} className="min-h-14 w-full text-base">
-              {phase === "sending" ? copy.sending : copy.send}
-            </PillButton>
-          </div>
+          {viaGmail ? (
+            <div className="sticky bottom-3 z-10 pt-1">
+              <PillButton variant="accent" icon={Send} disabled={!canSend} onClick={() => void send()} className="min-h-14 w-full text-base">
+                {phase === "sending" ? copy.sending : copy.send}
+              </PillButton>
+            </div>
+          ) : (
+            <>
+              <OwnMailButtons key={draft.german} to={to} subject={subject} body={unwrapFilledGaps(german, openGaps)} disabled={!canSend} onOpen={openedInOwnMail} />
+              {notes.map((note) => (
+                <p key={note} className="text-sm text-[color:var(--text-muted)]">{note}</p>
+              ))}
+              {handedOver ? <PillButton variant="glass" onClick={reset} className="w-full">{copy.another}</PillButton> : null}
+              {showConnect ? <GoogleConnectButton href={connectHref} label={copy.connectGmail} className="w-full" /> : null}
+            </>
+          )}
         </GlassCard>
       ) : null}
     </div>
   )
+}
+
+function downloadFile(file: File) {
+  const url = URL.createObjectURL(file)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = file.name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 /** A photo from the phone's camera becomes a one-page PDF, like a scan. */

@@ -8,8 +8,9 @@ import { Check, Copy, Mail, SendHorizontal } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { prepareLetterReplyDraft } from "@/lib/letters/reply-draft-actions"
-import { buildMailtoHref, replyDraftSubject } from "@/lib/letters/reply-draft"
+import { replyDraftSubject } from "@/lib/letters/reply-draft"
 import { OUTGOING_MAX_BODY, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import type { LetterExplanation } from "@/lib/letters/explanation"
 
 const SendPanel = dynamic(
@@ -33,8 +34,8 @@ const SECONDARY = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border b
  * field per open [placeholder], then the existing send pipeline. The text is saved
  * as an approved case draft and the existing SendPanel asks for the recipient
  * confirmation and the explicit send confirmation. The recipient is prefilled from
- * the letter when found, and stays editable; without Gmail the connect flow and a
- * prefilled mailto: fallback are shown alongside copying.
+ * the letter when found, and stays editable. Without a connected Gmail the finished
+ * reply opens in the person's own mail app; connecting stays a second choice.
  */
 export function ReplyDraftSend({
   documentId,
@@ -129,10 +130,12 @@ export function ReplyDraftSend({
           onChange={(event) => changeBody(event.target.value)}
           className={`${FIELD} resize-y py-2 leading-6`}
         />
-        <button type="button" onClick={() => void copyText()} className={SECONDARY}>
-          {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-          {copied ? copy.copied : copy.copy}
-        </button>
+        {gmailConnected ? (
+          <button type="button" onClick={() => void copyText()} className={SECONDARY}>
+            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+            {copied ? copy.copied : copy.copy}
+          </button>
+        ) : null}
       </div>
 
       {placeholders.length > 0 ? (
@@ -177,18 +180,14 @@ export function ReplyDraftSend({
       </div>
 
       {!gmailConnected ? (
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <a href={localizedPath("/konto/integrationen/email", locale)} className={SECONDARY}>
-              <Mail className="size-3.5" aria-hidden="true" />
-              {copy.connectGmail}
-            </a>
-            {ready ? <a href={buildMailtoHref({ to: recipient, subject, body })} className={SECONDARY}>{copy.mailto}</a> : null}
-          </div>
-          <p className="text-xs text-[color:var(--text-muted)]">{copy.noGmail}</p>
+        <div className="space-y-2">
+          <OwnMailButtons to={recipient} subject={subject} body={body} disabled={!ready} />
+          <a href={localizedPath("/konto/integrationen/email", locale)} className={SECONDARY}>
+            <Mail className="size-3.5" aria-hidden="true" />
+            {copy.connectGmail}
+          </a>
         </div>
-      ) : null}
-
+      ) : (
       <button
         type="button"
         onClick={prepare}
@@ -198,6 +197,7 @@ export function ReplyDraftSend({
         <SendHorizontal className="size-3.5" aria-hidden="true" />
         {pending ? copy.preparing : copy.prepare}
       </button>
+      )}
 
       {errorText ? <p role="alert" className="text-xs text-red-700">{errorText}</p> : null}
 

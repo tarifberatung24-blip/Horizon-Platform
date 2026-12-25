@@ -31,6 +31,8 @@ import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
 import dynamic from "next/dynamic"
 import { SCHUFA_CATEGORY_LABEL, type SchufaCategory, type SchufaPlan } from "@/lib/schufa/plan"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
+import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
+import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
@@ -1451,6 +1453,9 @@ function EmailGeneratorTask({
     }
   }
 
+  // A letter with an open [gap] is only copied; it must not go straight into a mail.
+  const letterReady = Boolean(result?.german && remainingPlaceholders(result.german).length === 0)
+
   const copyGerman = async () => {
     if (!result?.german) return
     try {
@@ -1540,8 +1545,9 @@ function EmailGeneratorTask({
             <h3 className="text-sm font-semibold text-[color:var(--text)]">{eg.bulgarianVersion}</h3>
             <pre lang="bg" className="mt-1 max-h-72 overflow-auto rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2 font-sans text-sm whitespace-pre-wrap text-[color:var(--text)]">{result.bulgarian}</pre>
           </div>
+          {letterReady ? <OwnMailButtons key={result.german} to="" subject={result.subject || defaultSubject(recipient)} body={result.german} /> : null}
           <div className="flex flex-wrap gap-2">
-            <PillButton variant="glass" onClick={() => void copyGerman()}>{copied ? eg.copied : eg.copy}</PillButton>
+            {letterReady ? null : <PillButton variant="glass" onClick={() => void copyGerman()}>{copied ? eg.copied : eg.copy}</PillButton>}
             <PillButton variant="glass" onClick={downloadGerman}>{eg.downloadTxt}</PillButton>
           </div>
         </GlassCard>

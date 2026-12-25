@@ -117,6 +117,7 @@ export async function POST(request: Request) {
     "Style: for an authority, health insurance or company use formal, administratively correct German (Sie-Form), polite but firm. For a friend or a private person write a short, natural, friendly e-mail; use du when the request is addressed to a friend.\n" +
     "It is an e-mail, not a paper letter: start with the greeting and end with a closing line and [Name] on the next line. No sender or recipient address, no date line, no customer number line, no subject line inside the e-mail.\n" +
     "[Name] is the only placeholder you normally use, and only as the signature. If you do not know the recipient's name, greet without a name.\n" +
+    "Keep how the request addresses the recipient. A named role stays in the greeting, for example \"Уважаеми господин хазяин\" becomes \"Sehr geehrter Herr Vermieter\". Use \"Sehr geehrte Damen und Herren\" only when the request addresses nobody in particular.\n" +
     "Write only what the request says. Do not invent facts or personal data, and phrase the sentence so that a missing detail is not needed. Only when the e-mail makes no sense without a detail, put a short German description of it in square brackets, for example [Vertragsnummer].\n" +
     "Provide three outputs only:\n" +
     "1) The German e-mail.\n" +

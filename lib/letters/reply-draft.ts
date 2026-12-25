@@ -103,8 +103,26 @@ export function buildMailtoHref(input: {
   const to = (input.to ?? "").trim().replace(/[\r\n]/g, "")
   const query: string[] = []
   const subject = (input.subject ?? "").trim()
-  const body = input.body ?? ""
+  // Mail apps expect CRLF line breaks in a mailto: body (RFC 6068).
+  const body = (input.body ?? "").replace(/\r?\n/g, "\r\n")
   if (subject) query.push(`subject=${encodeURIComponent(subject)}`)
   if (body) query.push(`body=${encodeURIComponent(body)}`)
   return `mailto:${encodeMailtoAddress(to)}${query.length > 0 ? `?${query.join("&")}` : ""}`
+}
+
+/** Windows cuts or refuses longer mailto: links; phones take them. */
+const DESKTOP_MAILTO_MAX = 1_900
+
+/** The mailto: link for the person's own mail app; a text too long for a desktop is left out (it is on the clipboard). */
+export function buildOwnMailHref(input: { to: string; subject: string; body: string }, phone: boolean): string {
+  const full = buildMailtoHref(input)
+  return phone || full.length <= DESKTOP_MAILTO_MAX ? full : buildMailtoHref({ ...input, body: "" })
+}
+
+/** Gmail's own compose window in the browser, prefilled. Needs no connected account and no Google approval. */
+export function buildGmailComposeHref(input: { to: string; subject: string; body: string }): string {
+  const query = new URLSearchParams({ view: "cm", fs: "1", to: input.to.trim(), su: input.subject.trim() })
+  const base = `https://mail.google.com/mail/?${query}`
+  const full = `${base}&${new URLSearchParams({ body: input.body })}`
+  return full.length <= 7_000 ? full : base
 }

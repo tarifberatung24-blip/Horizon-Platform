@@ -1418,6 +1418,16 @@
       "errorGeneric": "Die Anfrage konnte nicht gespeichert werden. Versuche es erneut."
     }
   },
+  "ownMail": {
+    "open": "In meiner Mail-App öffnen",
+    "gmail": "In Gmail öffnen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "opened": "Tippe in deiner Mail-App auf „Senden“.",
+    "pasteHint": "Ist die E-Mail leer? Füge den Text ein, er ist schon kopiert.",
+    "attachFile": "Dokument herunterladen",
+    "attachHint": "Hänge das Dokument in deiner Mail-App selbst an."
+  },
   "outgoingLetter": {
     "title": "Brief senden",
     "documentTitle": "Dokument",
@@ -1550,8 +1560,6 @@
       "prepareFailed": "Der Versand konnte nicht vorbereitet werden. Bitte erneut versuchen.",
       "invalidRecipient": "Bitte eine gültige E-Mail-Adresse des Empfängers eintragen.",
       "connectGmail": "Gmail verbinden",
-      "mailto": "Mit E-Mail-Programm öffnen",
-      "noGmail": "Kein Gmail verbunden. Du kannst Gmail verbinden oder den Entwurf mit deinem E-Mail-Programm senden.",
       "meaning": "Das steht in der vorgeschlagenen Antwort",
       "textLabel": "Text auf Deutsch (änderbar)",
       "fillIn": "Bitte noch ausfüllen",
