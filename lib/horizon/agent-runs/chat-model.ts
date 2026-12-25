@@ -238,14 +238,14 @@ export class ChatModelError extends Error {
  */
 export async function chatCompletionChain(
   providers: readonly ChatModelConfig[],
-  input: ChatModelInput & { signal?: AbortSignal },
+  input: ChatModelInput & { signal?: AbortSignal; /** Longest wait for all providers together; default `CHAT_MODEL_TOTAL_BUDGET_MS`. */ budgetMs?: number },
   fetchImpl: typeof fetch = fetch,
 ): Promise<ChatModelAnswer> {
   if (providers.length === 0) throw new ChatModelError("CHAT_MODEL_NOT_CONFIGURED", [])
   const startedAt = Date.now()
   const attempts: string[] = []
   for (const provider of providers) {
-    const remaining = CHAT_MODEL_TOTAL_BUDGET_MS - (Date.now() - startedAt)
+    const remaining = (input.budgetMs ?? CHAT_MODEL_TOTAL_BUDGET_MS) - (Date.now() - startedAt)
     if (remaining <= 1_000 || input.signal?.aborted) {
       attempts.push(`${provider.id}:skipped`)
       break

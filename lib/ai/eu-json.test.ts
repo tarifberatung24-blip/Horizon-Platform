@@ -40,7 +40,15 @@ describe("generateEuJson", () => {
     fetchMock.mockResolvedValueOnce(answer(JSON.stringify({ a: long })))
     expect(await generateEuJson({ schema, system: "s", text: "t" })).toEqual({ a: long })
     expect(String(fetchMock.mock.calls[0][0])).toContain("ovh.net")
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toMatchObject({ response_format: { type: "json_object" }, max_tokens: 8000 })
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toMatchObject({ response_format: { type: "json_object" }, max_tokens: 16000 })
+  })
+
+  it("gives a long document 120 seconds, not the chat's shorter wait", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout")
+    fetchMock.mockResolvedValueOnce(answer(JSON.stringify({ a: "x" })))
+    await generateEuJson({ schema, system: "s", text: "t" })
+    expect(timeout).toHaveBeenCalledWith(120_000)
+    timeout.mockRestore()
   })
 
   it("throws a code only on unreadable or wrong answers", async () => {
