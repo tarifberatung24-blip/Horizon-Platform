@@ -3,6 +3,7 @@ import "server-only"
 import { generateObject } from "ai"
 import { z } from "zod"
 import { groq } from "@ai-sdk/groq"
+import { MISTRAL_ENDPOINT, MISTRAL_MODEL, OVH_ENDPOINT, OVH_MODEL } from "@/lib/ai/eu-endpoints"
 import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from "./explanation"
 
 /**
@@ -22,12 +23,8 @@ import { letterExplanationModelSchema, SENDER_TYPES, type LetterLocale } from ".
  * Mistral may only receive letters once the account has a signed DPA and Zero
  * Data Retention (see docs/ops/LETTER_EXPLAINER_MISTRAL.md).
  */
-export const MISTRAL_ENDPOINT = "https://api.eu.mistral.ai/v1/chat/completions"
-export const MISTRAL_MODEL = "mistral-small-latest"
 export const GROQ_MODEL = "openai/gpt-oss-20b"
-/** OVHcloud AI Endpoints (EU, OpenAI-compatible). Qwen3.8 thinks first, so it needs room and time. */
-export const OVH_ENDPOINT = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions"
-export const OVH_MODEL = "Qwen3.8-27B"
+export { MISTRAL_ENDPOINT, MISTRAL_MODEL, OVH_ENDPOINT, OVH_MODEL }
 
 export type LetterExplainerProvider = "ovh" | "mistral" | "groq"
 type ProviderEnv = Readonly<Record<string, string | undefined>>

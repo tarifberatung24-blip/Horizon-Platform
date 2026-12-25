@@ -1,3 +1,4 @@
+import { MISTRAL_ENDPOINT, MISTRAL_MODEL, OVH_ENDPOINT, OVH_MODEL } from "@/lib/ai/eu-endpoints"
 import { isBuildMode } from "@/lib/build-mode"
 
 /**
@@ -9,7 +10,13 @@ import { isBuildMode } from "@/lib/build-mode"
  * (401/402/403/404/408/429/5xx, a timeout or a network error) hands over to the
  * next one, so a free tier running dry does not stop the chat.
  *
- * Default order (override with `HORIZON_AI_PROVIDER_ORDER`, a comma list of ids):
+ * With `OVH_AI_ENDPOINTS_ACCESS_TOKEN` set (production) only EU providers answer:
+ * OVHcloud AI Endpoints (Qwen3.8) first, Mistral's EU endpoint if OVH fails and a
+ * Mistral key exists. No key, order or generic setting below can add a US provider
+ * then. Both hosts pass the same host check as every other provider; if a non-empty
+ * host list leaves OVH out, that list decides and the order below applies.
+ *
+ * Without that token the order is (override with `HORIZON_AI_PROVIDER_ORDER`, a comma list of ids):
  *   groq, gemini, nvidia, openrouter, gateway, mistral, cerebras, deepseek, generic
  *
  * | id         | key                | model env (default)                                       |
@@ -32,7 +39,16 @@ import { isBuildMode } from "@/lib/build-mode"
  * HTTP status codes are.
  */
 
-export type ChatModelConfig = { id: string; baseUrl: string; apiKey: string; model: string }
+export type ChatModelConfig = {
+  id: string
+  baseUrl: string
+  apiKey: string
+  model: string
+  /** Longest wait for this provider; default `CHAT_MODEL_PROVIDER_TIMEOUT_MS`. */
+  timeoutMs?: number
+  /** Output tokens, including the thinking of a reasoning model; default `CHAT_MODEL_MAX_TOKENS`. */
+  maxTokens?: number
+}
 
 export type ChatModelMessage = { role: "user" | "assistant"; content: string }
 
@@ -60,6 +76,10 @@ export const CHAT_MODEL_PROVIDER_TIMEOUT_MS = 20_000
 /** The whole chain stops here, so one answer never holds a request longer than this. */
 export const CHAT_MODEL_TOTAL_BUDGET_MS = 50_000
 export const CHAT_MODEL_MAX_TOKENS = 1500
+/** Qwen3.8 thinks before it answers: with too few tokens the answer comes back empty. */
+export const OVH_CHAT_MAX_TOKENS = 6000
+/** Leaves Mistral a few seconds of the total budget. */
+export const OVH_CHAT_TIMEOUT_MS = 40_000
 
 /** Statuses after which the next provider is tried. Anything else (e.g. 400) is our request's fault and ends the chain. */
 export function shouldFallThrough(status: number): boolean {
@@ -109,8 +129,30 @@ export function chatProviderOrder(env: Env = process.env): string[] {
   return requested.length > 0 ? requested : [...CHAT_PROVIDER_IDS]
 }
 
+/** OVH first, then Mistral's EU endpoint; `null` when OVH has no key or its host is not allowed. */
+function euProviders(env: Env): ChatModelConfig[] | null {
+  const ovhKey = clean(env.OVH_AI_ENDPOINTS_ACCESS_TOKEN)
+  const ovhBase = chatBaseUrl(OVH_ENDPOINT)
+  if (!ovhKey || !hostAllowed(ovhBase, env)) return null
+  const providers: ChatModelConfig[] = [
+    { id: "ovh", apiKey: ovhKey, baseUrl: ovhBase, model: OVH_MODEL, timeoutMs: OVH_CHAT_TIMEOUT_MS, maxTokens: OVH_CHAT_MAX_TOKENS },
+  ]
+  const mistralKey = clean(env.MISTRAL_API_KEY)
+  const mistralBase = chatBaseUrl(MISTRAL_ENDPOINT)
+  if (mistralKey && hostAllowed(mistralBase, env)) {
+    providers.push({ id: "mistral", apiKey: mistralKey, baseUrl: mistralBase, model: MISTRAL_MODEL })
+  }
+  return providers
+}
+
+function chatBaseUrl(endpoint: string): string {
+  return endpoint.replace(/\/chat\/completions$/, "")
+}
+
 /** The configured providers with an allowed host, in the order they are tried. */
 export function resolveChatProviders(env: Env = process.env): ChatModelConfig[] {
+  const eu = euProviders(env)
+  if (eu) return eu
   const providers: ChatModelConfig[] = []
   for (const id of chatProviderOrder(env)) {
     let config: ChatModelConfig | null = null
@@ -148,7 +190,7 @@ async function requestOne(
         model: config.model,
         messages: [{ role: "system", content: input.system }, ...input.messages],
         temperature: 0.2,
-        max_tokens: CHAT_MODEL_MAX_TOKENS,
+        max_tokens: config.maxTokens ?? CHAT_MODEL_MAX_TOKENS,
       }),
       redirect: "error",
       signal,
@@ -195,7 +237,7 @@ export async function chatCompletionChain(
       attempts.push(`${provider.id}:skipped`)
       break
     }
-    const timeout = AbortSignal.timeout(Math.min(CHAT_MODEL_PROVIDER_TIMEOUT_MS, remaining))
+    const timeout = AbortSignal.timeout(Math.min(provider.timeoutMs ?? CHAT_MODEL_PROVIDER_TIMEOUT_MS, remaining))
     const result = await requestOne(provider, input, input.signal ? AbortSignal.any([input.signal, timeout]) : timeout, fetchImpl)
     if (result.ok) return { text: result.text, provider: provider.id, model: provider.model }
     attempts.push(`${provider.id}:${result.status}`)
