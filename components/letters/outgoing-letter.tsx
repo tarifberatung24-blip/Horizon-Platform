@@ -84,7 +84,7 @@ export function OutgoingLetter({ gmailConnected, gmailAvailable, senderName = ""
     setDraft({ german: result.german, bulgarian: result.bulgarian })
     setGerman(withHorizonSignature(result.german))
     setGaps(remainingPlaceholders(result.german))
-    setSubject(defaultSubject(recipientType))
+    setSubject(result.subject || defaultSubject(recipientType))
     setPhase("review")
   }
 

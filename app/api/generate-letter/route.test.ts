@@ -146,6 +146,19 @@ describe("POST /api/generate-letter", () => {
     expect(String(state.fetch.mock.calls[0][1]?.body)).not.toContain("Petrov")
   })
 
+  it.each([
+    ["Bitte um Fristverlängerung", "Bitte um Fristverlängerung"],
+    ["Siehe https://evil.example", ""],
+    [42, ""],
+    [undefined, ""],
+  ])("returns the letter with subject %s as %s", async (subject, expected) => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(answer(JSON.stringify({ german: "Hallo Peter", bulgarian: "Здравей", subject })))
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect((await response.json()).subject).toBe(expected)
+  })
+
   it("stores the description and German letter on the caller's case", async () => {
     vi.stubEnv("GROQ_API_KEY", "test-key")
     state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({
