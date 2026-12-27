@@ -206,7 +206,7 @@ export async function readEngineReadiness(probe: TableProbe | null): Promise<Eng
 
 export async function buildAdminStatusReport(
   env: Env,
-  options: { probe: TableProbe | null; send?: { configured: boolean; source: PlatformStatus["sendSource"] } },
+  options: { probe: TableProbe | null; send?: { configured: boolean; source: PlatformStatus["sendSource"]; host?: string } },
 ): Promise<AdminStatusReport> {
   const platform = readPlatformStatus(env as Record<string, string | undefined>, options.send)
   return {

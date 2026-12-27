@@ -46,8 +46,8 @@ export type WebSearchErrorCode =
   | "AI_SEARCH_PROVIDER_ERROR"
   | "AI_SEARCH_INVALID_RESPONSE"
 
-export function isWebSearchConfigured(): boolean {
-  return Boolean(process.env.OPENROUTER_API_KEY)
+export function isWebSearchConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.OPENROUTER_API_KEY)
 }
 
 /**
