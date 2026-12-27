@@ -109,3 +109,7 @@ Copy this structure for any new "AI explains a user's document" feature.
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
   Do not add another AI provider or send customer text to a free proxy service.
 - This is orientation, not legal or tax advice; keep the disclaimer on the screen.
+
+## Lesson: no date gaps in a letter reply (2026-12-28)
+- Live, the reply said "bis zum [Datum]" although the letter named the deadline. The prompt now allows only
+  `[Name]`, and `fillKnownDates` puts in the letter's deadline or drops "vom [Datum]" when the model does it anyway.
