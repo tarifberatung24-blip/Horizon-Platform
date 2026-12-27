@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CheckCircle2, ExternalLink, FileText, LoaderCircle, MapPin, Search, ShieldAlert, Trash2 } from "lucide-react"
+import { CheckCircle2, FileText, LoaderCircle, MapPin, ShieldAlert, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -48,7 +48,6 @@ type VollmachtDocument = {
 }
 
 type DraftPreview = { id: string; documentReference: string; draftSha256: string; legalText: string; templateVersion: number }
-type SearchSource = { title: string; url: string; snippet?: string | null }
 type CatalogProvider = { id: string; name: string; category: string }
 
 export function VollmachtCenter({
@@ -61,6 +60,7 @@ export function VollmachtCenter({
   documentsUnavailable,
   emailConnection,
   profilePrefill,
+  initialPurpose,
 }: {
   locale: Locale
   userEmail: string
@@ -71,6 +71,7 @@ export function VollmachtCenter({
   documentsUnavailable: boolean
   emailConnection: EmailConnectionState
   profilePrefill: ProfilePrefill
+  initialPurpose?: "tarifwechsel" | "kuendigung" | "auskunft"
 }) {
   const router = useRouter()
   const copy = vollmachtCopy[locale]
@@ -92,12 +93,9 @@ export function VollmachtCenter({
   const [signatureConfirmed, setSignatureConfirmed] = useState(false)
   const [signatureName, setSignatureName] = useState("")
   const [signaturePng, setSignaturePng] = useState<string | null>(null)
-  const [mandatePurpose, setMandatePurpose] = useState<"tarifwechsel" | "kuendigung" | "auskunft">("auskunft")
+  const [mandatePurpose, setMandatePurpose] = useState<"tarifwechsel" | "kuendigung" | "auskunft">(initialPurpose ?? "auskunft")
   const [gpsConsent, setGpsConsent] = useState(false)
   const [location, setLocation] = useState<{ latitude: number; longitude: number; accuracyM: number } | null>(null)
-  const [sourceAnswer, setSourceAnswer] = useState("")
-  const [sources, setSources] = useState<SearchSource[]>([])
-  const [searching, setSearching] = useState(false)
   const [rows, setRows] = useState(documents)
   const [sendingDocument, setSendingDocument] = useState<VollmachtDocument | null>(null)
   const [recipient, setRecipient] = useState("")
@@ -324,32 +322,6 @@ export function VollmachtCenter({
     )
   }
 
-  async function searchOfficialSources() {
-    const form = document.getElementById("vollmacht-provider-form") as HTMLFormElement | null
-    if (!form) return
-    const providerName = String(new FormData(form).get("providerName") ?? "").trim()
-    if (!providerName) {
-      setNotice(flow.error)
-      return
-    }
-    setSearching(true)
-    setSources([])
-    setSourceAnswer("")
-    setNotice("")
-    try {
-      const question = flow.searchPrompt.replace("{{provider}}", providerName)
-      const response = await fetch("/api/ai/search", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, locale }) })
-      const result = await response.json() as { answer?: string; sources?: SearchSource[] }
-      if (!response.ok) throw new Error("search_unavailable")
-      setSourceAnswer(result.answer ?? "")
-      setSources(result.sources ?? [])
-    } catch {
-      setNotice(flow.searchUnavailable)
-    } finally {
-      setSearching(false)
-    }
-  }
-
   function startSend(document: VollmachtDocument) {
     const defaultSubject = flow.defaultSubject.replace("{{provider}}", document.provider_name).replace("{{reference}}", document.document_reference)
     const defaultBody = flow.defaultBody.replace("{{customer}}", "")
@@ -569,18 +541,8 @@ export function VollmachtCenter({
               {busy ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <FileText className="mr-2 size-4" aria-hidden="true" />}
               {copy.continue}
             </Button>
-            <Button type="button" variant="ghost" disabled={searching} onClick={() => void searchOfficialSources()}>
-              {searching ? <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" /> : <Search className="mr-2 size-4" aria-hidden="true" />}
-              {flow.searchContacts}
-            </Button>
           </div>
           {!hasTemplatesForCategory ? <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm leading-6 text-amber-800 dark:text-amber-200">{copy.unavailable}</p> : null}
-          {sourceAnswer || sources.length ? <div className="rounded-xl border border-border p-4">
-            <p className="text-sm font-semibold">{flow.sources}</p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">{flow.sourceWarning}</p>
-            {sourceAnswer ? <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{sourceAnswer}</p> : null}
-            {sources.map((source) => <a key={source.url} className="mt-3 flex items-start gap-2 text-sm text-primary hover:underline" href={source.url} target="_blank" rel="noreferrer"><ExternalLink className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{source.title}<span className="block break-all text-xs text-muted-foreground">{source.url}</span></span></a>)}
-          </div> : null}
         </form>
       </section>
 

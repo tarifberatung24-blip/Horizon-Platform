@@ -50,6 +50,7 @@ export function AnimatedHero() {
               {t.home.hero.headline2}
             </span>
           </h1>
+          <p className="max-w-[30rem] text-base leading-7 text-white/90 sm:text-lg">{t.home.hero.subline}</p>
 
           <div className="flex flex-wrap items-center gap-4">
             <Link href={localizedPath("/auth/login", locale)} className="btn-brand">

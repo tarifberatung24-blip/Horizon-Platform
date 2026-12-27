@@ -31,7 +31,7 @@ describe("localized workspace routes", () => {
     publishedPuckPageExistsMock.mockResolvedValue(null)
   })
 
-  it.each(["/bg/forum", "/de/forum", "/bg/admin/forum", "/de/welcome-desk/standort", "/bg/welcome-desk/join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "/de/welcome-desk/standort/handoff/44444444-4444-4444-8444-444444444444"])("passes %s through the proxy", async (path) => {
+  it.each(["/bg/forum", "/de/forum", "/bg/admin/forum", "/de/welcome-desk/standort", "/bg/welcome-desk/join/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "/de/welcome-desk/standort/handoff/44444444-4444-4444-8444-444444444444", "/bg/onboarding/language", "/de/onboarding/services"])("passes %s through the proxy", async (path) => {
     const response = await proxy(new NextRequest(`https://horizon.test${path}`))
 
     expect(response.status).toBe(200)
@@ -122,6 +122,12 @@ describe("security headers and worker-language prefixes", () => {
     expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/)
     const forwarded = updateSessionMock.mock.calls[0][0] as NextRequest
     expect(csp).toContain(`'nonce-${forwarded.headers.get("x-nonce")}'`)
+  })
+
+  it.each(["/bg/hoeren", "/de/hoeren"])("lets the voice guide page %s through (not a 404)", async (path) => {
+    const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+    expect(response.status).toBe(200)
+    expect(updateSessionMock).toHaveBeenCalled()
   })
 
   it.each([

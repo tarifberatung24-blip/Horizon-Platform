@@ -7,9 +7,9 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Cookie, ShieldCheck } from "lucide-react"
 import { cookieNoticeCopy } from "@/components/horizon/cookie-notice-copy"
 import { LanguageSwitcher } from "@/components/language-switcher"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationMailbox } from "@/components/layout/notification-mailbox"
 import { WorkspaceSwitcher } from "@/components/saas-shell/WorkspaceSwitcher"
-import { AiSearch } from "@/components/search/ai-search"
 import { LightAppShell } from "@/components/ui/app-shell"
 import {
   Dialog,
@@ -39,7 +39,7 @@ import { AGENCY_VIEW } from "@/lib/welcome-desk/workspace-access"
  *
  * Authorization and data loading stay in the pages; this file is chrome only.
  */
-export function WorkspaceShell({ children, showAdminLink = false }: { children: ReactNode; showAdminLink?: boolean }) {
+export function WorkspaceShell({ children, showAdminLink = false, firstName = null }: { children: ReactNode; showAdminLink?: boolean; firstName?: string | null }) {
   const pathname = usePathname() ?? "/"
   const view = useSearchParams()?.get("view")
   const activePath = stripLocale(pathname)
@@ -56,9 +56,14 @@ export function WorkspaceShell({ children, showAdminLink = false }: { children: 
       <div className="kintex-workspace">
         <SkipToContent />
         <LightAppShell
+          firstName={firstName}
           mainId="workspace-content"
-          search={<WorkspaceSearch />}
-          headerActions={<HelpMenu />}
+          headerActions={
+            <>
+              <ShellThemeToggle />
+              <HelpMenu />
+            </>
+          }
           notifications={<NotificationMailbox variant="icon" />}
           navExtra={
             <>
@@ -86,12 +91,19 @@ function SkipToContent() {
 }
 
 /**
- * The sidebar search is the existing AI search, not a decorative input: the
- * trigger opens the same dialog the workspace header used to own.
+ * The one labelled theme switch of the workspace shell. Pages that bring their
+ * own stage (chat, Control Tower) already carry a toggle, so this one hides
+ * there (see `.shell-theme-toggle` in globals.css): every page shows it once.
  */
-function WorkspaceSearch() {
+export function ShellThemeToggle() {
+  const { t } = useLanguage()
   return (
-    <AiSearch className="h-11 w-full justify-start gap-2 rounded-full border border-[color:var(--glass-border)] bg-white/50 px-4 text-sm font-medium text-[color:var(--text-muted)] shadow-none backdrop-blur-[20px] hover:bg-white/70 hover:text-[color:var(--text)]" />
+    <span className="shell-theme-toggle inline-flex" data-testid="shell-theme-toggle">
+      <ThemeToggle
+        className="size-10 rounded-full border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] hover:bg-[var(--chip-hover)]"
+        labels={{ light: t.chat.themeLight, dark: t.chat.themeDark }}
+      />
+    </span>
   )
 }
 
@@ -103,12 +115,12 @@ function WorkspaceSettings() {
   return (
     <div className="space-y-1">
       <div className="px-1 pb-1">
-        <LanguageSwitcher className="border-[color:var(--glass-border)] bg-white/50" />
+        <LanguageSwitcher className="border-[color:var(--glass-border)] bg-[var(--chip)]" />
       </div>
       <button
         type="button"
         onClick={openCookieSettings}
-        className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+        className="flex min-h-11 w-full items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
       >
         <Cookie className="size-[18px] shrink-0" aria-hidden="true" />
         <span className="truncate">{cookieLabel}</span>
@@ -123,7 +135,7 @@ function AdminConsoleLink() {
   return (
     <Link
       href={localizedPath("/admin", locale)}
-      className="mt-2 flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-white/60 hover:text-[color:var(--text)]"
+      className="mt-2 flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm font-semibold text-[color:var(--text-muted)] transition-colors duration-200 hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]"
     >
       <ShieldCheck className="size-[18px] shrink-0" aria-hidden="true" />
       <span className="truncate">{t.appShell.adminConsole}</span>
@@ -149,7 +161,7 @@ function HelpMenu() {
       <button
         type="button"
         aria-label={t.help.title}
-        className="grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+        className="grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)]"
         onClick={() => setOpen(true)}
       >
         <span className="text-[13px] font-bold" aria-hidden="true">

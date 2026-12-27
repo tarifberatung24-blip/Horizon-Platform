@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRight, Building2, CheckCircle2, CircleDollarSign, FileSearch, Lightbulb, ShieldCheck } from "lucide-react"
+import { ArrowRight, Building2, CheckCircle2, CircleDollarSign, FileSearch, Lightbulb, ShieldCheck, Wifi } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
@@ -61,6 +61,13 @@ const content: Record<AffiliateOfferId, { icon: typeof FileSearch; bg: OfferCopy
       eyebrow: "Ток и газ", title: "Оптимизирай тарифата си с данните от годишната сметка", intro: "Сравни ток или газ, когато разполагаш с пощенски код и годишно потребление. Така виждаш предложения, които са релевантни за твоя адрес.", benefits: ["Провери текуща цена, срок и Kündigungsfrist", "Сравни според реалното годишно потребление", "Смяната се извършва при избрания доставчик"], steps: ["Подготви последната Jahresabrechnung", "Въведи PLZ и годишно потребление", "Сравни цена, бонуси и Preisgarantie"], caution: "Спестяването не е гарантирано. Проверявай крайната цена, срока и условията преди сключване.", cta: "Сравни ток и газ", unavailable: OFFER_UNAVAILABLE.bg },
     de: {
       eyebrow: "Strom & Gas", title: "Optimiere deinen Tarif mit den Daten aus der Jahresabrechnung", intro: "Vergleiche Strom oder Gas, wenn du Postleitzahl und Jahresverbrauch bereithältst. So siehst du Angebote, die zu deinem Wohnort passen.", benefits: ["Aktuellen Preis, Laufzeit und Kündigungsfrist prüfen", "Nach echtem Jahresverbrauch vergleichen", "Der Wechsel erfolgt beim gewählten Anbieter"], steps: ["Letzte Jahresabrechnung bereithalten", "PLZ und Jahresverbrauch eingeben", "Preis, Bonus und Preisgarantie vergleichen"], caution: "Eine Ersparnis ist nicht garantiert. Prüfe Endpreis, Laufzeit und Bedingungen vor dem Abschluss.", cta: "Strom und Gas vergleichen", unavailable: OFFER_UNAVAILABLE.de },
+  },
+  dsl: {
+    icon: Wifi,
+    bg: {
+      eyebrow: "Интернет и DSL", title: "Сравни интернет тарифи при партньора", intro: "Сравни DSL и интернет тарифи за твоя адрес при партньора. Сравнението се прави изцяло при него.", benefits: ["Сравнение при партньора", "Провери срок, цена и скорост на адреса си", "Договорът се сключва при избрания доставчик"], steps: ["Подготви адреса си", "Продължи към партньора", "Сравни цена, скорост и срок"], caution: "Наличността и цената зависят от адреса и се потвърждават от доставчика.", cta: "Сравни интернет тарифи", unavailable: OFFER_UNAVAILABLE.bg },
+    de: {
+      eyebrow: "Internet & DSL", title: "Internettarife beim Partner vergleichen", intro: "Vergleiche DSL- und Internettarife für deine Adresse beim Partner. Der Vergleich findet vollständig dort statt.", benefits: ["Vergleich beim Partner", "Laufzeit, Preis und Geschwindigkeit an deiner Adresse prüfen", "Der Vertrag wird beim gewählten Anbieter geschlossen"], steps: ["Adresse bereithalten", "Weiter zum Partner", "Preis, Tempo und Laufzeit vergleichen"], caution: "Verfügbarkeit und Preis hängen von der Adresse ab und werden vom Anbieter bestätigt.", cta: "Internettarife vergleichen", unavailable: OFFER_UNAVAILABLE.de },
   },
 }
 

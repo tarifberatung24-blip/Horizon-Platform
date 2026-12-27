@@ -1,15 +1,23 @@
 name: notifications
 
-# Daily HORIZON notifications run: writes due reports and deadline reminders for
-# every user and e-mails the fresh ones (when SMTP is configured in Render).
-# Uses the production-ops environment secrets:
-# PRODUCTION_OPS_HORIZON_BASE_URL and PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET.
-# Without them the job does nothing.
+# Deadline reminders: writes due in-app notifications for every user and e-mails
+# the letter and contract deadline ones (SMTP settings live on Fly).
+# Runs inside the Fly machine, so the only secret needed is FLY_API_TOKEN.
+# `check` (default for a manual start) only tests the mail server, sends nothing.
 
 on:
   schedule:
-    - cron: "0 6 * * *" # 06:00 UTC = 09:00 in Sofia (summer time), 08:00 in winter
+    # Two starts off the full hour: GitHub delays or drops scheduled runs under load.
+    # Running twice is safe: each reminder is written once and e-mailed once.
+    - cron: "17 3 * * *"
+    - cron: "47 6 * * *"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: check = log in to the mail server; test-send = mail our own sender; run = send reminders
+        type: choice
+        options: [check, test-send, run]
+        default: check
 
 permissions:
   contents: read
@@ -21,20 +29,15 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    environment: production-ops
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Call /api/notifications/run
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Wake the app
+        run: curl --silent --show-error --fail --retry 5 --retry-all-errors --max-time 60 -o /dev/null https://horizon-platform.de/bg
+      - name: Run inside the Fly machine
         env:
-          BASE_URL: ${{ secrets.PRODUCTION_OPS_HORIZON_BASE_URL }}
-          CRON_SECRET: ${{ secrets.PRODUCTION_OPS_NOTIFICATIONS_CRON_SECRET }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MODE: ${{ inputs.mode || 'run' }}
         run: |
-          if [ -z "$BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
-            echo "::notice::HORIZON_BASE_URL or NOTIFICATIONS_CRON_SECRET not set; skipping."
-            exit 0
-          fi
-          # Render's free plan sleeps; the first request can take about a minute.
-          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
-            --max-time 180 -X POST "${BASE_URL%/}/api/notifications/run" \
-            -H "x-horizon-cron-secret: ${CRON_SECRET}"
-          echo
+          case "$MODE" in check|test-send|run) ;; *) exit 1 ;; esac
+          flyctl ssh console -a vzgplatform -C "node /app/scripts/ops/notifications-run.mjs $MODE"

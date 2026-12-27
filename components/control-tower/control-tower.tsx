@@ -1,339 +1,490 @@
 import Link from "next/link"
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock3, FileText, ListChecks, TrendingUp } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { DeskCard, DeskSectionHeader, DeskStatusBadge } from "@/components/ui/desk"
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Briefcase,
+  CalendarClock,
+  ChartLine,
+  ChevronDown,
+  Clock3,
+  FileCheck2,
+  FileText,
+  FolderOpen,
+  History,
+  ListChecks,
+  Mail,
+  Network,
+  TrendingUp,
+  UserRound,
+  Users,
+  WalletCards,
+  type LucideIcon,
+} from "lucide-react"
 import { localizedPath } from "@/lib/i18n/routing"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { controlTowerCopy, type ControlTowerCopy } from "@/lib/control-tower/copy"
-import type { AttentionItem, ControlTowerSection, ControlTowerViewModel } from "@/lib/control-tower/view-model"
+import { visibleAttention, type AttentionItem, type ControlTowerViewModel } from "@/lib/control-tower/view-model"
+import { formatDateOnly } from "@/lib/control-tower/format"
+import { buildModules, type ModuleId, type TowerModule } from "@/lib/control-tower/modules"
 import { GERMANY_BENCHMARKS, formatEurRange } from "@/lib/roi/germany-benchmarks"
+import { NotificationMailbox } from "@/components/layout/notification-mailbox"
+import { renderNotification } from "@/lib/notifications/copy"
+import type { NotificationKind } from "@/lib/notifications/rules"
+import { berlinDateOnly } from "@/lib/welcome-desk/deadline-rules"
+import { RunDecisionButtons } from "@/components/control-tower/run-decision-buttons"
+import { GlassStage, type GlassNavItem } from "@/components/control-tower/glass-stage"
+import styles from "./control-tower.module.css"
 
 type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info"
 
-function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: BadgeTone }) {
-  const styles: Record<BadgeTone, string> = {
-    neutral: "border-border bg-muted/40 text-muted-foreground",
-    success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    warning: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-    danger: "border-destructive/30 bg-destructive/10 text-destructive",
-    info: "border-primary/30 bg-primary/10 text-primary",
-  }
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${styles[tone]}`}>{children}</span>
+const BADGE_CLASS: Record<BadgeTone, string> = {
+  neutral: styles.badge,
+  info: styles.badge,
+  success: `${styles.badge} ${styles.badgeSuccess}`,
+  warning: `${styles.badge} ${styles.badgeUrgent}`,
+  danger: `${styles.badge} ${styles.badgeDanger}`,
 }
 
-function SectionFrame({
-  title,
-  icon,
-  state,
-  copy,
-  children,
-  action,
-}: {
-  title: string
-  icon: React.ReactNode
-  state: ControlTowerSection<unknown>["state"]
-  copy: ControlTowerCopy
-  children: React.ReactNode
-  action?: { href: string; label: string }
-}) {
-  const stateLabel = state === "ready" ? copy.stateReady : state === "empty" ? copy.stateEmpty : copy.stateUnavailable
-  const tone = state === "ready" ? "success" : state === "empty" ? "neutral" : "warning"
+function Badge({ children, tone = "neutral" }: { children: React.ReactNode; tone?: BadgeTone }) {
+  return <span className={BADGE_CLASS[tone]}>{children}</span>
+}
+
+const MODULE_ICONS: Record<ModuleId, LucideIcon> = {
+  letters: Mail,
+  deadlines: CalendarClock,
+  documents: FileText,
+  cases: FolderOpen,
+  contracts: WalletCards,
+  business: Briefcase,
+  welcomeDesk: Users,
+  account: UserRound,
+}
+
+const MORE_TOOLS = [
+  { id: "inkasso", href: "/pruefung" },
+  { id: "schufa", href: "/schufa" },
+  { id: "taxes", href: "/steuer" },
+  { id: "vollmacht", href: "/konto/vollmacht" },
+  { id: "email", href: "/konto/integrationen/email" },
+  { id: "forum", href: "/forum" },
+  { id: "dashboard", href: "/dashboard" },
+] as const
+
+const ATTENTION_LIMIT = 5
+const GRID_COLUMNS = ["1", "2", "3", "4", "5", "6"]
+const GRID_ROWS = ["A", "B", "C", "D", "E", "F"]
+
+function statusLabel(status: string, copy: ControlTowerCopy): string {
+  return copy.statusLabels[status] ?? formatDateOnly(status)
+}
+
+/** The localized link of a module card; a card with a question opens the chat with it prefilled. */
+function moduleHref(module: TowerModule, copy: ControlTowerCopy, l: (path: string) => string): string {
+  const path = l(module.href)
+  if (!module.ask) return path
+  return `${path}${path.includes("?") ? "&" : "?"}q=${encodeURIComponent(copy.chatPrompts[module.ask])}`
+}
+
+function formatTimestamp(value: string, locale: "bg" | "de"): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(locale === "de" ? "de-DE" : "bg-BG", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" }).format(date)
+}
+
+/** Logo: three nested arches, white on the glass. */
+function GlassLogo() {
   return (
-    <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-[0_8px_30px_-24px_hsl(var(--foreground)/.35)]">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground">{icon}</span>
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+    <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false" className="shrink-0">
+      <g fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round">
+        <path d="M5 44V24a19 19 0 0 1 38 0v20" />
+        <path d="M13 44V24a11 11 0 0 1 22 0v20" />
+        <path d="M21 44V24a3 3 0 0 1 6 0v20" />
+      </g>
+    </svg>
+  )
+}
+
+type Tone = "purple" | "green" | "orange" | "blue"
+
+/** Faint colour glow per module card (decorative). */
+const MODULE_TONES: Record<ModuleId, Tone> = {
+  letters: "blue",
+  deadlines: "orange",
+  documents: "purple",
+  cases: "green",
+  contracts: "purple",
+  business: "orange",
+  welcomeDesk: "green",
+  account: "blue",
+}
+
+const MAIN_NAV: readonly ModuleId[] = ["letters", "deadlines", "documents", "cases", "contracts"]
+
+function IconBox({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span className={styles.iconBox} aria-hidden="true">
+      <Icon className="size-5" strokeWidth={1.75} />
+    </span>
+  )
+}
+
+function ModuleCard({ module, model, copy, l }: { module: TowerModule; model: ControlTowerViewModel; copy: ControlTowerCopy; l: (path: string) => string }) {
+  const text = copy.modules[module.id]
+  const icon = MODULE_ICONS[module.id]
+  const empty = module.state === "empty" && module.id !== "account"
+  const welcomeDeskPreviews = module.id === "welcomeDesk" ? model.nextActions.items.slice(0, 3) : []
+
+  if (module.needsSetup) {
+    return (
+      <article className={`${styles.card} flex flex-col p-5`} data-tone={MODULE_TONES[module.id]} style={{ borderStyle: "dashed" }}>
+        <div className="flex items-center gap-3">
+          <IconBox icon={icon} />
+          <h3 className="text-base font-bold tracking-tight">{text.title}</h3>
         </div>
-        <Badge tone={tone}>{stateLabel}</Badge>
+        <p className={`mt-3 text-sm leading-6 ${styles.muted}`}>{copy.businessSetupText}</p>
+        <Link href={moduleHref(module, copy, l)} className={`${styles.link} mt-auto inline-flex min-h-11 items-center gap-1 pt-3 text-sm`}>
+          {copy.businessSetupAction}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </article>
+    )
+  }
+
+  return (
+    <article className={`${styles.card} flex flex-col p-5`} data-tone={MODULE_TONES[module.id]}>
+      <div className="flex items-center gap-3">
+        <IconBox icon={icon} />
+        <div className="min-w-0">
+          <h3 className="text-base font-bold tracking-tight">{text.title}</h3>
+          <p className={`text-sm leading-5 ${styles.muted}`}>{text.description}</p>
+        </div>
       </div>
-      <div className="mt-4">{children}</div>
-      {action ? (
-        <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
+
+      {module.counts.length > 0 ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {module.counts.map((count) => (
+            <Badge key={count.key} tone={count.urgent ? "warning" : "neutral"}>{copy.moduleCounts[count.key](count.value)}</Badge>
+          ))}
+        </div>
       ) : null}
-    </section>
+
+      {module.previews.length > 0 ? (
+        <ul className="mt-3 space-y-1.5">
+          {module.previews.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+              <span className="min-w-0 truncate">{item.title}</span>
+              {item.status ? <span className={`shrink-0 text-xs ${styles.muted}`}>{statusLabel(item.status, copy)}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {welcomeDeskPreviews.length > 0 ? (
+        <ul className="mt-3 space-y-1.5">
+          {welcomeDeskPreviews.map((item) => (
+            <li key={item.id}>
+              <Link href={l(item.href)} className={`${styles.linkRow} flex min-h-11 items-center justify-between gap-3 px-2 text-sm`}>
+                <span className="min-w-0 truncate">{copy.nextActionLabels[item.copyKey]}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {module.state === "unavailable" ? (
+        <p role="status" className={`mt-3 text-sm ${styles.muted}`}>{copy.stateUnavailable}</p>
+      ) : empty ? (
+        <p className={`mt-3 text-sm ${styles.muted}`}>{text.emptyText}</p>
+      ) : null}
+
+      <div className="mt-auto pt-4">
+        <Link href={moduleHref(module, copy, l)} className={`${empty ? styles.btnGhost : styles.btn} w-full justify-between`}>
+          {empty ? text.emptyAction : text.action}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </article>
+  )
+}
+
+function PillarTile({ href, label, icons }: { href: string; label: string; icons: LucideIcon[] }) {
+  const Tag = href.startsWith("#") ? "a" : Link
+  return (
+    <Tag href={href} className={styles.tile}>
+      <span className="flex items-center gap-2">
+        {icons.map((Icon, index) => <IconBox key={index} icon={Icon} />)}
+      </span>
+      <span>{label}</span>
+    </Tag>
   )
 }
 
 function attentionIcon(kind: AttentionItem["kind"]) {
-  if (kind === "approval") return <ListChecks className="size-4 text-primary" />
-  if (kind === "deadline") return <Clock3 className="size-4 text-amber-600" />
-  return <FileText className="size-4 text-muted-foreground" />
-}
-
-function statusLabel(status: string, copy: ControlTowerCopy): string {
-  return copy.statusLabels[status] ?? status
-}
-
-function statusTone(status: string): BadgeTone {
-  if (status === "completed" || status === "done" || status === "processed" || status === "approved" || status === "action_ready") return "success"
-  if (status === "failed" || status === "cancelled") return "danger"
-  if (status === "needs_review" || status === "awaiting_approval" || status === "due" || status === "open" || status === "draft_ready") return "warning"
-  return "info"
-}
-
-function groupRuns<T extends { status: string }>(items: T[]) {
-  const inProgress = items.filter((i) => ["pending", "queued", "running", "awaiting_approval"].includes(i.status))
-  const completed = items.filter((i) => i.status === "completed")
-  const attention = items.filter((i) => ["failed", "cancelled"].includes(i.status))
-  const other = items.filter((i) => !inProgress.includes(i) && !completed.includes(i) && !attention.includes(i))
-  return { attention, inProgress, upcoming: other, completed }
-}
-
-function EmptyState({ text, action }: { text: string; action?: { href: string; label: string } }) {
-  return (
-    <div className="rounded-lg border border-dashed border-border/70 px-4 py-4">
-      <p className="text-sm text-muted-foreground">{text}</p>
-      {action ? (
-        <Button asChild variant="outline" size="sm" className="mt-3">
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
-      ) : null}
-    </div>
-  )
+  const Icon = kind === "approval" ? ListChecks : kind === "deadline" ? Clock3 : FileText
+  return <Icon className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
 }
 
 export function ControlTower({ model }: { model: ControlTowerViewModel }) {
   const copy = controlTowerCopy[model.locale as Locale]
   const l = (path: string) => localizedPath(path, model.locale as Locale)
   const locale = model.locale as "bg" | "de"
-  const groupedRuns = groupRuns(model.runs.items)
-  const openDeadlines = model.deadlines.items.filter((d) => d.status === "open" || d.status === "due")
-  const closedDeadlines = model.deadlines.items.filter((d) => d.status !== "open" && d.status !== "due")
+  const modules = buildModules(model, berlinDateOnly(new Date()))
+  const hasApprovals = model.approvals.state === "ready"
+  // Approvals have their own box right below; the same item is not listed twice.
+  const attentionAll = visibleAttention(model.attention, hasApprovals)
+  const attention = attentionAll.slice(0, ATTENTION_LIMIT)
+  const hiddenAttention = attentionAll.length - attention.length
+  const notifications = model.notifications.items
+    .map((item) => ({ item, rendered: renderNotification(item.kind as NotificationKind, item.payload, locale) as ReturnType<typeof renderNotification> | undefined }))
+    .filter((entry): entry is { item: typeof entry.item; rendered: ReturnType<typeof renderNotification> } => entry.rendered !== undefined)
+  const unread = notifications.filter((entry) => entry.item.readAt === null)
+  const history = model.history.items
+  // Two different targets: the review tile jumps to the decisions, the AI tile opens the assistant.
+  const reviewHref = hasApprovals ? "#approvals" : "#ct-today"
+  const aiHref = l("/dashboard")
 
   const attentionEmpty =
     model.deadlines.state === "unavailable" || model.documents.state === "unavailable" || model.approvals.state === "unavailable"
       ? copy.attentionUnavailable
-      : copy.attentionEmpty
+      : copy.todayEmpty
 
-  return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
-      <header className="mb-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">{copy.eyebrow}</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{copy.title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{copy.greeting(model.firstName)} {copy.intro}</p>
-      </header>
+  const navItems: GlassNavItem[] = modules.map((module) => ({ id: module.id, href: moduleHref(module, copy, l), label: copy.modules[module.id].title, icon: module.id }))
+  const isMain = (id: string) => (MAIN_NAV as readonly string[]).includes(id)
+  const mainNav = navItems.filter((item) => isMain(item.id))
+  const moreNav: GlassNavItem[] = [
+    ...navItems.filter((item) => !isMain(item.id)),
+    { id: "dashboard", href: l("/dashboard"), label: copy.moreTools.dashboard, icon: "dashboard" },
+  ]
 
-      <section className="mb-8 rounded-2xl border border-primary/30 bg-primary/5 p-5 sm:p-6">
+  const header = (
+    <div className="flex items-center gap-3 sm:gap-4">
+      <GlassLogo />
+      <div className="min-w-0">
+        <h1 className={`${styles.title} text-lg font-extrabold uppercase leading-tight tracking-[0.04em] sm:text-2xl`}>HORIZON CONTROL TOWER</h1>
+        <p className={`text-xs font-medium leading-5 sm:text-sm ${styles.muted}`}>{copy.subtitle}</p>
+      </div>
+    </div>
+  )
+
+  const overview = (
+    <>
+      <p className={`max-w-2xl text-sm leading-6 ${styles.muted}`}>
+        <strong className={styles.text}>{copy.greeting(model.firstName)}</strong> {copy.intro}
+      </p>
+
+      <nav aria-label={copy.mapLabel} className={`${styles.pillars} mb-5 mt-4`}>
+        <PillarTile href="#ct-modules" label={copy.pillars.cases} icons={[FolderOpen, FileText]} />
+        <PillarTile href="#ct-today" label={copy.pillars.deadlines} icons={[CalendarClock, Bell]} />
+        <PillarTile href={aiHref} label={copy.pillars.ai} icons={[Network]} />
+        <PillarTile href={reviewHref} label={copy.pillars.review} icons={[FileCheck2]} />
+        <PillarTile href="#ct-history" label={copy.pillars.history} icons={[ChartLine]} />
+      </nav>
+
+      <section aria-labelledby="ct-today" className={`${styles.urgent} mb-6 mt-4 p-4 sm:p-5`}>
         <div className="flex items-center gap-2">
-          <AlertTriangle className="size-4 text-primary" />
-          <h2 className="text-base font-semibold tracking-tight">{copy.needsAttention}</h2>
-          {model.attention.length > 0 ? <Badge tone="warning">{model.attention.length}</Badge> : null}
+          <AlertTriangle className="size-5 shrink-0 text-orange-300" aria-hidden="true" />
+          <h2 id="ct-today" className="scroll-mt-4 text-lg font-bold tracking-tight">{copy.todayHeading}</h2>
+          {attentionAll.length > 0 ? <Badge tone="warning">{attentionAll.length}</Badge> : null}
         </div>
-        {model.attention.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">{attentionEmpty}</p>
+        {attention.length === 0 ? (
+          <p className={`mt-3 text-sm ${styles.muted}`}>{attentionEmpty}</p>
         ) : (
           <ul className="mt-4 space-y-2">
-            {model.attention.slice(0, 8).map((item) => (
-              <li key={`${item.kind}:${item.id}`}>
-                <Link href={item.href} className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background/70 px-4 py-3 text-sm hover:border-primary/40">
-                  <span className="flex min-w-0 items-center gap-3">
-                    {attentionIcon(item.kind)}
-                    <span className="min-w-0 truncate font-medium">{item.title}</span>
+            {attention.map((item) => (
+              <li key={`${item.kind}:${item.id}`} className={`${styles.row} flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between`}>
+                <span className="flex min-w-0 items-center gap-3">
+                  {attentionIcon(item.kind)}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{item.title}</span>
+                    <span className={`text-xs ${styles.muted}`}>
+                      {item.kind === "approval" ? copy.awaitingBadge : item.kind === "deadline" ? `${copy.statusLabels.due}${item.sortKey ? ` · ${formatDateOnly(item.sortKey.slice(0, 10))}` : ""}` : copy.reviewBadge}
+                    </span>
                   </span>
-                  <span className="flex items-center gap-2">
-                    <Badge tone={item.kind === "approval" ? "warning" : item.kind === "deadline" ? "danger" : "info"}>
-                      {item.kind === "approval" ? copy.awaitingBadge : item.kind === "deadline" ? copy.statusLabels.due : copy.reviewBadge}
-                    </Badge>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                  </span>
+                </span>
+                <Link href={item.kind === "approval" && hasApprovals ? "#approvals" : item.href} className={`${styles.btn} shrink-0`}>
+                  {copy.attentionActions[item.kind]}
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
         )}
+        {hiddenAttention > 0 ? <p className={`mt-3 text-xs ${styles.muted}`}>{copy.todayMore(hiddenAttention)}</p> : null}
       </section>
 
-      <DeskCard className="mb-8">
-        <DeskSectionHeader
-          title={copy.nextActionsHeading}
-          count={model.nextActions.state === "ready" ? model.nextActions.items.length : undefined}
-        />
-        <div className="p-4">
-          {model.nextActions.state === "unavailable" ? (
-            <p role="status" className="text-sm text-slate-600">{copy.nextActionsUnavailable}</p>
-          ) : model.nextActions.state === "empty" ? (
-            <p className="text-sm text-slate-500">{copy.nextActionsEmpty}</p>
-          ) : (
-            <ul className="space-y-2">
-              {model.nextActions.items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={l(item.href)}
-                    aria-label={`${copy.nextActionLabels[item.copyKey]}, ${copy.nextActionPriority(item.priority)}`}
-                    className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/40 focus-visible:ring-offset-2"
-                  >
-                    <span className="min-w-0 truncate font-medium">{copy.nextActionLabels[item.copyKey]}</span>
-                    <span className="flex shrink-0 items-center gap-2">
-                      <DeskStatusBadge tone={item.priority === 1 ? "danger" : item.priority === 2 ? "warning" : "neutral"}>
-                        {copy.nextActionPriority(item.priority)}
-                      </DeskStatusBadge>
-                      <ArrowRight className="size-4 text-slate-500" aria-hidden="true" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </DeskCard>
+      {hasApprovals ? (
+        <section id="approvals" aria-labelledby="ct-approvals" className={`${styles.card} mb-6 scroll-mt-4 p-4 sm:p-5`}>
+          <div className="flex items-center gap-2">
+            <ListChecks className="size-5" strokeWidth={1.75} aria-hidden="true" />
+            <h2 id="ct-approvals" className="text-base font-bold tracking-tight">{copy.approvalsHeading}</h2>
+            <Badge tone="warning">{model.approvals.items.length}</Badge>
+          </div>
+          <ul className="mt-4 space-y-2">
+            {model.approvals.items.map((item) => (
+              <li key={item.id} className={`${styles.row} flex flex-col gap-3 p-3 text-sm sm:flex-row sm:items-center sm:justify-between`}>
+                <span className="min-w-0 truncate font-semibold">{item.summary}</span>
+                <RunDecisionButtons
+                  runId={item.runId}
+                  labels={{ approve: copy.approvalApprove, reject: copy.approvalReject, working: copy.approvalWorking, failed: copy.approvalFailed, signIn: copy.approvalSignIn, alreadyDecided: copy.approvalAlreadyDecided }}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <SectionFrame title={copy.inProgress} icon={<Clock3 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/runs"), label: copy.openRuns }}>
-          {model.runs.state === "unavailable" ? (
-            <p className="text-sm text-muted-foreground">{copy.stateUnavailable}</p>
-          ) : groupedRuns.inProgress.length === 0 && groupedRuns.attention.length === 0 ? (
-            <EmptyState text={copy.emptyRuns} action={{ href: l("/runs"), label: copy.runsAction }} />
-          ) : (
-            <div className="space-y-3">
-              {groupedRuns.attention.length > 0 ? (
-                <ul className="space-y-2">
-                  {groupedRuns.attention.map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm">
-                      <span className="truncate font-medium">{item.objective}</span>
-                      <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {groupedRuns.inProgress.length > 0 ? (
-                <ul className="space-y-2">
-                  {groupedRuns.inProgress.slice(0, 5).map((item) => (
-                    <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                      <span className="truncate font-medium">{item.objective}</span>
-                      <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+    </>
+  )
+
+  const modulesSection = (
+    <>
+      <section aria-labelledby="ct-modules" className="mb-6">
+        <h2 id="ct-modules" className="scroll-mt-4 text-lg font-bold tracking-tight">{copy.modulesHeading}</h2>
+        <p className={`mt-1 text-sm ${styles.muted}`}>{copy.modulesIntro}</p>
+        <div className={`${styles.moduleGrid} mt-4`}>
+          {modules.map((module) => (
+            <ModuleCard key={module.id} module={module} model={model} copy={copy} l={l} />
+          ))}
+
+          <article className={`${styles.card} flex flex-col p-5`} data-tone="blue">
+            <div className="flex items-center gap-3">
+              <IconBox icon={Bell} />
+              <h3 className="text-base font-bold tracking-tight">{copy.notificationsHeading}</h3>
             </div>
-          )}
-        </SectionFrame>
-
-        <SectionFrame title={copy.upcoming} icon={<CalendarClock className="size-4" />} state={model.deadlines.state} copy={copy} action={{ href: l("/dashboard"), label: copy.deadlinesAction }}>
-          {model.deadlines.state === "unavailable" ? (
-            <p className="text-sm text-muted-foreground">{copy.stateUnavailable}</p>
-          ) : openDeadlines.length === 0 ? (
-            <EmptyState text={copy.emptyDeadlines} action={{ href: l("/dashboard"), label: copy.deadlinesAction }} />
-          ) : (
-            <ul className="space-y-2">
-              {openDeadlines.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">{item.dueAt ?? "—"}</p>
-                  </div>
-                  <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionFrame>
-
-        <SectionFrame title={copy.personalHeading} icon={<FileText className="size-4" />} state={model.personalCases.state} copy={copy} action={{ href: l("/dashboard"), label: copy.personalOpen }}>
-          {model.personalCases.state === "ready" ? (
-            <ul className="space-y-2">
-              {model.personalCases.items.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <span className="truncate font-medium">{item.title}</span>
-                  <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState text={model.personalCases.state === "empty" ? copy.emptyCases : copy.stateUnavailable} action={{ href: l("/dashboard"), label: copy.personalOpen }} />
-          )}
-        </SectionFrame>
-
-        <SectionFrame title={copy.businessHeading} icon={<ListChecks className="size-4" />} state={model.businessCases.state} copy={copy} action={{ href: l("/business"), label: copy.businessOpen }}>
-          {!model.hasBusinessProfile ? (
-            <EmptyState text={copy.businessMissing} action={{ href: l("/business"), label: copy.businessOpen }} />
-          ) : model.businessCases.state === "ready" ? (
-            <ul className="space-y-2">
-              {model.businessCases.items.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <span className="truncate font-medium">{item.title}</span>
-                  <Badge tone={statusTone(item.status)}>{statusLabel(item.status, copy)}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState text={model.businessCases.state === "empty" ? copy.emptyCases : copy.stateUnavailable} action={{ href: l("/business"), label: copy.businessOpen }} />
-          )}
-        </SectionFrame>
-
-        <SectionFrame title={copy.documentsHeading} icon={<FileText className="size-4" />} state={model.documents.state} copy={copy} action={{ href: l("/documents"), label: copy.openDocuments }}>
-          {model.documents.state === "ready" ? (
-            <ul className="space-y-2">
-              {model.documents.items.slice(0, 6).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <span className="truncate font-medium">{item.filename}</span>
-                  <Badge tone={statusTone(item.processingStatus)}>{statusLabel(item.processingStatus, copy)}</Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EmptyState text={model.documents.state === "empty" ? copy.emptyDocuments : copy.stateUnavailable} action={{ href: l("/documents"), label: copy.documentsAction }} />
-          )}
-        </SectionFrame>
-
-        <SectionFrame title={copy.completed} icon={<CheckCircle2 className="size-4" />} state={model.runs.state} copy={copy} action={{ href: l("/runs"), label: copy.openRuns }}>
-          {model.runs.state === "unavailable" ? (
-            <p className="text-sm text-muted-foreground">{copy.stateUnavailable}</p>
-          ) : groupedRuns.completed.length === 0 && closedDeadlines.length === 0 ? (
-            <EmptyState text={copy.noItems} />
-          ) : (
-            <ul className="space-y-2">
-              {groupedRuns.completed.slice(0, 4).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <span className="truncate font-medium">{item.objective}</span>
-                  <Badge tone="success">{statusLabel(item.status, copy)}</Badge>
-                </li>
-              ))}
-              {closedDeadlines.slice(0, 3).map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-2 text-sm">
-                  <span className="truncate font-medium">{item.title}</span>
-                  <Badge tone="neutral">{statusLabel(item.status, copy)}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SectionFrame>
-      </div>
-
-      <section className="mt-6 rounded-2xl border border-border/80 bg-card p-5">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="size-4 text-primary" />
-          <h2 className="text-base font-semibold tracking-tight">{copy.riskIndicators}</h2>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">{copy.benchmarkNote}</p>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <div className="rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-medium">{GERMANY_BENCHMARKS.delayCost.title[locale]}</p>
-            <p className="mt-1 text-lg font-semibold tracking-tight">{formatEurRange(GERMANY_BENCHMARKS.delayCost.minEur, GERMANY_BENCHMARKS.delayCost.maxEur)} <span className="text-sm font-normal text-muted-foreground">{GERMANY_BENCHMARKS.delayCost.unit[locale]}</span></p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">{GERMANY_BENCHMARKS.delayCost.note[locale]}</p>
-            <p className="mt-2 text-[11px] text-muted-foreground">{copy.benchmarkSource}: {GERMANY_BENCHMARKS.delayCost.source.label} ({GERMANY_BENCHMARKS.delayCost.source.date})</p>
-          </div>
-          <div className="rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-medium">{GERMANY_BENCHMARKS.energySpread.title[locale]}</p>
-            <p className="mt-1 text-lg font-semibold tracking-tight">{formatEurRange(GERMANY_BENCHMARKS.energySpread.minEur, GERMANY_BENCHMARKS.energySpread.maxEur)} <span className="text-sm font-normal text-muted-foreground">{GERMANY_BENCHMARKS.energySpread.unit[locale]}</span></p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">{GERMANY_BENCHMARKS.energySpread.note[locale]}</p>
-            <p className="mt-2 text-[11px] text-muted-foreground">{copy.benchmarkSource}: {GERMANY_BENCHMARKS.energySpread.source.label} ({GERMANY_BENCHMARKS.energySpread.source.date})</p>
-          </div>
-          <div className="rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-medium">{GERMANY_BENCHMARKS.integrationSubsidy.title[locale]}</p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">{GERMANY_BENCHMARKS.integrationSubsidy.rule[locale]}</p>
-            <p className="mt-2 text-[11px] text-muted-foreground">{copy.benchmarkSource}: {GERMANY_BENCHMARKS.integrationSubsidy.source.label} ({GERMANY_BENCHMARKS.integrationSubsidy.source.date})</p>
-          </div>
-          <div className="rounded-lg border border-border/60 p-4">
-            <p className="text-sm font-medium">{GERMANY_BENCHMARKS.paperSignature.title[locale]}</p>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">{GERMANY_BENCHMARKS.paperSignature.rule[locale]}</p>
-            <p className="mt-2 text-[11px] text-muted-foreground">{copy.benchmarkSource}: {GERMANY_BENCHMARKS.paperSignature.source.label} ({GERMANY_BENCHMARKS.paperSignature.source.date})</p>
-          </div>
+            {unread.length > 0 ? (
+              <div className="mt-4"><Badge tone="info">{`${unread.length} · ${copy.unreadBadge}`}</Badge></div>
+            ) : null}
+            {model.notifications.state === "unavailable" ? (
+              <p role="status" className={`mt-3 text-sm ${styles.muted}`}>{copy.stateUnavailable}</p>
+            ) : notifications.length === 0 ? (
+              <p className={`mt-3 text-sm ${styles.muted}`}>{copy.emptyNotifications}</p>
+            ) : (
+              <ul className="mt-3 space-y-1.5">
+                {notifications.slice(0, 3).map(({ item, rendered }) => (
+                  <li key={item.id}>
+                    <Link href={rendered.href} className={`${styles.linkRow} flex min-h-11 items-center justify-between gap-3 px-2 text-sm`}>
+                      <span className={`min-w-0 truncate ${item.readAt === null ? "font-semibold" : styles.muted}`}>{rendered.title}</span>
+                      <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-auto flex flex-col gap-2 pt-4">
+              {unread[0] ? (
+                <Link href={unread[0].rendered.href} className={`${styles.btn} w-full justify-between`}>
+                  {copy.notificationsAction}
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              ) : null}
+              <NotificationMailbox variant="inline" label={copy.notificationsOpenAll} triggerClassName={`${styles.btnGhost} w-full justify-between`} />
+            </div>
+          </article>
         </div>
       </section>
-    </div>
+
+    </>
+  )
+
+  const historySection = (
+    <>
+      <section aria-labelledby="ct-history" className={`${styles.card} mb-6 p-4 sm:p-5`}>
+        <div className="flex items-center gap-2">
+          <History className="size-5" strokeWidth={1.75} aria-hidden="true" />
+          <h2 id="ct-history" className="scroll-mt-4 text-base font-bold tracking-tight">{copy.historyHeading}</h2>
+        </div>
+        {model.history.state === "unavailable" ? (
+          <p className={`mt-3 text-sm ${styles.muted}`}>{copy.stateUnavailable}</p>
+        ) : history.length === 0 ? (
+          <p className={`mt-3 text-sm ${styles.muted}`}>{copy.historyCompactEmpty}</p>
+        ) : (
+          <>
+            <ol className={`${styles.history} mt-4 space-y-2 pl-4`}>
+              {history.slice(0, 5).map((item) => (
+                <li key={item.id} className="text-sm">
+                  <p className="font-semibold">{copy.historyActions[item.action] ?? copy.historyFallback}</p>
+                  <p className={`text-xs ${styles.muted}`}><time dateTime={item.createdAt}>{formatTimestamp(item.createdAt, locale)}</time></p>
+                </li>
+              ))}
+            </ol>
+            {history.length > 5 ? (
+              <details className="group mt-3">
+                <summary className={`${styles.link} flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm`}>
+                  {copy.historyShowAll}
+                  <ChevronDown className="size-4 transition-none group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <ol className={`${styles.history} mt-2 space-y-2 pl-4`}>
+                  {history.slice(5).map((item) => (
+                    <li key={item.id} className="text-sm">
+                      <p className="font-semibold">{copy.historyActions[item.action] ?? copy.historyFallback}</p>
+                      <p className={`text-xs ${styles.muted}`}><time dateTime={item.createdAt}>{formatTimestamp(item.createdAt, locale)}</time></p>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            ) : null}
+          </>
+        )}
+      </section>
+
+    </>
+  )
+
+  const toolsSection = (
+    <>
+      <nav aria-labelledby="ct-tools" className="mb-6">
+        <h2 id="ct-tools" className={`text-sm font-bold tracking-tight ${styles.muted}`}>{copy.moreToolsHeading}</h2>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {MORE_TOOLS.map((tool) => (
+            <li key={tool.id}>
+              <Link href={l(tool.href)} className={styles.chip}>{copy.moreTools[tool.id]}</Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <details className={`group ${styles.card} p-4 sm:p-5`}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2">
+          <TrendingUp className="size-4" aria-hidden="true" />
+          <span className="text-base font-bold tracking-tight">{copy.riskIndicators}</span>
+          <ChevronDown className="ml-auto size-4 transition-none group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <p className={`mt-2 text-xs ${styles.muted}`}>{copy.benchmarkNote}</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {([GERMANY_BENCHMARKS.delayCost, GERMANY_BENCHMARKS.energySpread] as const).map((item) => (
+            <div key={item.title.de} className={`${styles.row} p-4`}>
+              <p className="text-sm font-semibold">{item.title[locale]}</p>
+              <p className="mt-1 text-lg font-bold tracking-tight">{formatEurRange(item.minEur, item.maxEur)} <span className={`text-sm font-normal ${styles.muted}`}>{item.unit[locale]}</span></p>
+              <p className={`mt-2 text-xs leading-5 ${styles.muted}`}>{item.note[locale]}</p>
+              <p className={`mt-2 text-xs ${styles.muted}`}>{copy.benchmarkSource}: {item.source.label} ({item.source.date})</p>
+            </div>
+          ))}
+          {([GERMANY_BENCHMARKS.integrationSubsidy, GERMANY_BENCHMARKS.paperSignature] as const).map((item) => (
+            <div key={item.title.de} className={`${styles.row} p-4`}>
+              <p className="text-sm font-semibold">{item.title[locale]}</p>
+              <p className={`mt-2 text-sm leading-6 ${styles.muted}`}>{item.rule[locale]}</p>
+              <p className={`mt-2 text-xs ${styles.muted}`}>{copy.benchmarkSource}: {item.source.label} ({item.source.date})</p>
+            </div>
+          ))}
+        </div>
+      </details>
+    </>
+  )
+
+  return (
+    <GlassStage
+      labels={{ themeLight: copy.glass.themeLight, themeDark: copy.glass.themeDark, open: copy.glass.open, close: copy.glass.close, navLabel: copy.glass.navLabel, more: copy.glass.more, panel: copy.glass.panel }}
+      nav={mainNav}
+      more={moreNav}
+      header={header}
+      sections={[
+        { id: "overview", icon: "overview", label: copy.glass.sections.overview, content: overview },
+        { id: "modules", icon: "modules", label: copy.glass.sections.modules, content: modulesSection },
+        { id: "history", icon: "history", label: copy.glass.sections.history, content: historySection },
+        { id: "tools", icon: "tools", label: copy.glass.sections.tools, content: toolsSection },
+      ]}
+    />
   )
 }

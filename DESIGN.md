@@ -9,22 +9,22 @@ Pick the surface by where the screen lives; never mix palettes on one screen.
 
 | Surface | Where | Look |
 |---|---|---|
-| Workspace | paths in `isKintexWorkspacePath` (`.horizon-light`) | warm blush gradient, maroon, glass, 24px radius |
+| Workspace | paths in `isKintexWorkspacePath` (`.horizon-light`) | light: black and white glass; dark: navy and blue glass; 24px radius |
 | Desk | Welcome Desk, shared Desk primitives | slate canvas, white cards, hairline borders |
-| Public site | `:root` / `.dark` (dark is the default) | midnight navy with blue/violet; navy `#003f88` in light |
+| Public site | `:root` / `.dark` (dark is the default) | midnight navy with blue/violet; black and white in light |
 
 ## 2. Color palette & roles
 Use tokens or existing constants. Do not paste hex values into class names.
 
 | Role | Workspace | Public light | Public dark |
 |---|---|---|---|
-| Background | `--bg-gradient` #f2e3db → #d8a7a0 → #5a2a27 | #ffffff | #05060f |
-| Surface | `--glass` white 45% | #ffffff | #0b1030 |
-| Text | `--text` #2c1a1a | #000000 | #eef1ff |
-| Muted text | `--text-muted` #7a6563 | #475569 | #a7b0d4 |
-| Primary action | `--accent` #6e2b2d (hover #5A2325) | #003f88 (hover #002f66) | #3b5bff (hover #5872ff) |
-| Soft accent | `--accent-soft` #e5a9a6 | — | `--primary-text` #9aaeff |
-| Border | `--glass-border` white 40% | #e2e8f0 | #1c2350 |
+| Background | `--bg-gradient` #ffffff → #f4f4f5 → #e4e4e7 | #ffffff | #05060f |
+| Surface | `--glass` white 75% | #ffffff | #0b1030 |
+| Text | `--text` #0a0a0a | #000000 | #eef1ff |
+| Muted text | `--text-muted` #52525b | #475569 | #a7b0d4 |
+| Primary action | `--accent` #111111 | #111111 (hover #000000) | #3b5bff (hover #5872ff) |
+| Soft accent | `--accent-soft` #d4d4d8 | — | `--primary-text` #9aaeff |
+| Border | `--glass-border` black 10% | #e2e8f0 | #1c2350 |
 
 Desk: canvas #F8FAFC, card white, border `slate-200`, text `slate-900`, muted `slate-500`, hover `slate-50`.
 Status (Desk badges): neutral slate, info sky, success emerald, warning amber, danger red (50 bg / 700 text).
@@ -96,10 +96,19 @@ Two badges exist: `Badge` in `desk.tsx` (workspace pills) and `badge.tsx` (token
 - Touch targets at least 44px (`min-h-11`); globals enforce 2.75rem on controls under 768px.
 - Stack headers and actions vertically on phones; grids start at one or two columns.
 - Keep visible `focus-visible` rings and the skip link; honor `motion-reduce`.
-- Known contrast gaps, avoid in new work: `--text-muted` is 4.3:1 on #f2e3db and 2.6:1 on #d8a7a0;
-  `DeskEmpty` `slate-400` on white is 2.6:1. Put muted text on a light surface.
+- Known contrast gaps, avoid in new work: `DeskEmpty` `slate-400` on white is 2.6:1. Put muted text on a light surface.
 
 ## 9. Agent prompt guide
 - "Build this workspace screen with GlassCard, StatCard and PillButton; tokens only; mobile first."
 - "Build this Welcome Desk screen with the Desk primitives; flat white cards, slate, status badges."
 - Before finishing: check 375px width, de and bg text length, keyboard focus.
+
+## 10. Control Tower glass style
+Scope: `components/control-tower/*` only. The look lives in `control-tower.module.css` (plain CSS module, no new dependency); the interaction lives in the small client component `glass-stage.tsx`. The page data, links, counts, Approve/Reject buttons, attention box and history are rendered by `control-tower.tsx` exactly as before.
+- **Stage:** a fixed full-viewport Berlin window photo, night in the dark theme and day in the light theme (`public/images/control-tower/berlin-night.webp` / `berlin-day.webp`, next/image `fill`, `object-cover`, empty alt because it is decorative; both rendered and switched by CSS on `html.dark`, `priority` only on night) under a dark vertical gradient, lighter over night and darker over day. The stage covers the app shell (z-index 45, below dialogs such as the cookie settings); the shell's blush `.horizon-light` gradient is neutralised and the shell is hidden from tab order while the stage is mounted.
+- **Strip:** top-centre pill, about 60% wide on desktop (full width minus margins on mobile), 60px tall. `backdrop-filter: blur(16px)`, `rgba(20,20,20,.4)`, 1px `rgba(255,255,255,.12)` border, radius 9999px. Tabs are icon plus label (icon only below 640px) and link to the module hrefs from `lib/control-tower/modules.ts`; hover and focus get a `rgba(255,255,255,.15)` pill. Letters, reminders, documents, cases and contracts are inline; business, Welcome Desk, account and the classic dashboard sit in an overflow menu ("...").
+- **Toggle:** a 60px round dark-glass `<button>` with `aria-expanded`, `aria-controls="ct-panel"` and a localized label (`copy.glass.open/close`). Grid and X icons crossfade and scale (0.35s, `cubic-bezier(0.34,1.56,0.64,1)`). Closed: screen centre. Open: bottom centre (bottom right below 768px), floating over the panel.
+- **Panel:** about 88% wide, from 84px below the top to 20px above the bottom (nearly full screen on a phone). `backdrop-filter: blur(20px)`, `rgba(15,15,15,.55)`, 1px `rgba(255,255,255,.12)` border, radius 28px. Opens with scale 0.8 to 1 and fade (0.45s spring); closing is the reverse. Left glass sidebar (200px, 20px gap) on desktop; a four-button segmented row on a phone. Sections: Overview (greeting, five pillar links, attention box, approvals), Modules, History, Tools. Switching sections fades out and 10px down (0.2s), then fades in and up (0.25s, ease-out). In-page links (`#approvals`, `#ct-modules`...) switch to the right section first.
+- **Cards:** `rgba(255,255,255,.07)` glass, 1px light border, 16px radius, and a faint radial glow per module (purple, green, orange, blue; `data-tone`). Primary buttons are white with dark text; secondary buttons are outlined glass.
+- **State:** open or closed is kept in `sessionStorage` (`horizon-control-tower-open`). A session without a value opens the panel with the animation; a closed panel stays closed after a reload.
+- **Accessibility:** all text is white or near-white (`rgba(255,255,255,.92)` for muted) over a darkened photo, at least 4.5:1 on the glass; tap targets at least 44px; focus ring is a white outline plus dark halo. Esc closes the overflow menu first, then the panel, and returns focus to the toggle; opening by hand moves focus to the panel. The closed panel is `inert`. `prefers-reduced-motion` removes the scale, spring and slide and leaves short opacity fades.

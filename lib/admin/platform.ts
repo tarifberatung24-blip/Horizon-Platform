@@ -32,7 +32,7 @@ const CORE_TABLES = ["cases", "documents", "agent_runs", "product_events", "audi
 
 export async function loadPlatform(admin: AdminIdentity): Promise<PlatformResult> {
   const smtp = await resolveSmtpConfig()
-  const status = readPlatformStatus(process.env, { configured: smtp.config.ok, source: smtp.source })
+  const status = readPlatformStatus(process.env, { configured: smtp.config.ok, source: smtp.source, host: smtp.config.ok ? smtp.config.config.host : undefined })
   const db = createJourneyDb()
   if (!db) return { status, tables: CORE_TABLES.map((table) => ({ table, count: null })), dbConfigured: false, error: null }
 

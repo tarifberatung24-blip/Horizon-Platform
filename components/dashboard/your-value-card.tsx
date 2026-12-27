@@ -53,7 +53,7 @@ export function YourValueCard({ value, grundversorgung }: YourValueCardProps) {
         {metrics.map(({ icon: Icon, label, value: metric, note }) => <article key={label} className="rounded-lg bg-slate-50 p-3">
           <div className="flex items-center gap-2"><Icon className="size-4 text-slate-500" aria-hidden="true" /><p className="text-xs font-medium text-slate-500">{label}</p></div>
           <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums">{metric}</p>
-          <p className="mt-0.5 text-xs text-slate-400">{note}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{note}</p>
         </article>)}
       </div>
 
@@ -80,7 +80,7 @@ export function YourValueCard({ value, grundversorgung }: YourValueCardProps) {
           <Link className="font-medium text-slate-900 underline-offset-4 hover:underline" href={localizedPath("/vertraege", locale)}>{de ? "Hochladen" : "Качи"}</Link>
         </p>}
 
-      <p className="mt-3 text-xs text-slate-400">{de
+      <p className="mt-3 text-xs text-slate-500">{de
         ? "Ersparnis erst, wenn der Wechsel zu einem niedrigeren Preis bestätigt ist."
         : "Спестяване само след като смяната към по-ниска цена е потвърдена."}</p>
     </DeskCard>

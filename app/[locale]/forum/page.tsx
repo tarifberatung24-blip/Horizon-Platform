@@ -11,18 +11,45 @@ import { isLocale } from "@/lib/i18n/dictionaries"
 
 export const dynamic = "force-dynamic"
 
-export default async function ForumPage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale: rawLocale } = await params
+type ForumSearch = { all?: string; view?: string; post?: string }
+
+export default async function ForumPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<ForumSearch>
+}) {
+  const [{ locale: rawLocale }, search] = await Promise.all([params, searchParams])
   const locale = isLocale(rawLocale) ? rawLocale : "bg"
-  const [forum, admin] = await Promise.all([loadForum(), getAdmin()])
+  const all = search.all === "1"
+  const view = search.view === "ideas" ? "ideas" : undefined
+  const [forum, admin] = await Promise.all([
+    loadForum({ language: locale, all, view, focusPostId: search.post }),
+    getAdmin(),
+  ])
   const copy = getForumCopy(locale)
+  const href = (next: { all?: boolean; view?: "ideas" }) => {
+    const query = new URLSearchParams()
+    if (next.view) query.set("view", next.view)
+    if (next.all) query.set("all", "1")
+    const text = query.toString()
+    return `/${locale}/forum${text ? `?${text}` : ""}`
+  }
+  const pill = "inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium"
 
   return (
     <WorkspacePage>
       <div className="mx-auto max-w-5xl">
         <WorkspacePageHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.intro} />
         <p className="paper paper-note mt-6 px-4 py-3 text-sm leading-6 text-muted-foreground">{copy.rules}</p>
-        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <nav aria-label={copy.feedTitle} className="mt-6 flex flex-wrap items-center gap-2">
+          <Link href={href({ all })} aria-current={view ? undefined : "page"} className={`${pill} ${view ? "text-muted-foreground" : "bg-primary/10 text-primary"}`}>{copy.viewAll}</Link>
+          <Link href={href({ all, view: "ideas" })} aria-current={view ? "page" : undefined} className={`${pill} ${view ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}>{copy.viewIdeas}</Link>
+          <Link href={href({ all: !all, view })} className="ml-auto text-sm font-medium text-primary hover:underline">{all ? copy.onlyMyLanguage : copy.showAllLanguages}</Link>
+        </nav>
+        {view ? <p className="mt-3 text-sm leading-6 text-muted-foreground">{copy.ideasHint}</p> : null}
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <ForumFeed locale={locale} posts={forum.posts} comments={forum.comments} />
           <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
             <ForumComposer locale={locale} />

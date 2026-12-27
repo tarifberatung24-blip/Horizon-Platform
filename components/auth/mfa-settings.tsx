@@ -1,14 +1,18 @@
 "use client"
 
 import { FormEvent, useEffect, useState } from "react"
-import { CheckCircle2, ShieldCheck } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { AlertTriangle, CheckCircle2, Loader2, ShieldCheck } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createClient } from "@/lib/supabase/client"
 import { useLanguage } from "@/lib/i18n/language-context"
+import { cn } from "@/lib/utils"
 
 type Enrollment = { id: string; qrCode: string; secret: string }
+
+/** Inset panel on the glass card: token colours only, so it follows the light and dark theme. */
+const insetClass = "rounded-2xl border border-border bg-foreground/5 p-4 sm:p-5"
+const actionDisabled = "disabled:pointer-events-none disabled:opacity-60"
 
 export function MfaSettings() {
   const { locale } = useLanguage()
@@ -139,35 +143,50 @@ export function MfaSettings() {
     setLoading(false)
   }
 
-  if (loading && !enrollment && !activeFactorId) return <p className="mt-6 text-sm text-muted-foreground">{copy.loading}</p>
+  if (loading && !enrollment && !activeFactorId) {
+    return (
+      <p role="status" className="mt-6 flex items-center gap-3 rounded-2xl border border-border bg-foreground/5 p-4 text-sm text-foreground">
+        <Loader2 className="size-4 shrink-0 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+        {copy.loading}
+      </p>
+    )
+  }
 
   return (
     <div className="mt-6">
       {activeFactorId ? (
-        <div className="paper paper-note paper-note-success p-5">
-          <div className="flex items-center gap-3"><CheckCircle2 className="size-5 text-success" /><p className="font-semibold text-foreground">{copy.enabledTitle}</p></div>
+        <div className={cn(insetClass, "border-success/40")}>
+          <div className="flex items-center gap-3"><CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden="true" /><p className="font-semibold text-foreground">{copy.enabledTitle}</p></div>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.enabledBody}</p>
-          <Button type="button" variant="outline" className="mt-4" disabled={loading} onClick={disable}>{copy.disable}</Button>
+          <button type="button" className={cn("btn-glass mt-4 w-full justify-center sm:w-auto", actionDisabled)} disabled={loading} onClick={disable}>{copy.disable}</button>
         </div>
       ) : enrollment ? (
         <form onSubmit={verify} className="space-y-5">
-          <div className="paper paper-inset p-5 text-center">
-            {/* Supabase returns the QR code as a data URL for authenticator apps. */}
-            <img src={enrollment.qrCode} alt={de ? "QR-Code für Google Authenticator" : "QR код за Google Authenticator"} className="mx-auto size-52 rounded-lg bg-white p-2" />
+          <div className={cn(insetClass, "text-center")}>
+            {/* Supabase returns the QR code as a data URL for authenticator apps. The white tile keeps it scannable in the dark theme. */}
+            <div className="mx-auto w-fit max-w-full rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/10">
+              <img src={enrollment.qrCode} alt={de ? "QR-Code für Google Authenticator" : "QR код за Google Authenticator"} className="block size-48 max-w-full sm:size-52" />
+            </div>
             <p className="mt-4 text-sm text-muted-foreground">{copy.scanHint}</p>
-            <code className="mt-2 block break-all rounded-lg bg-muted p-3 text-sm text-foreground">{enrollment.secret}</code>
+            <code className="mt-2 block break-all rounded-xl border border-border bg-foreground/5 p-3 text-sm text-foreground">{enrollment.secret}</code>
           </div>
-          <div className="space-y-2"><Label htmlFor="enrollment-code">{copy.codeLabel}</Label><Input id="enrollment-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="123456" required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} /></div>
-          <div className="flex flex-wrap gap-3"><Button disabled={loading}>{loading ? copy.verifying : copy.activate}</Button><Button type="button" variant="ghost" disabled={loading} onClick={() => { setEnrollment(null); setCode(""); setError(null) }}>{copy.cancel}</Button></div>
+          <div className="space-y-2">
+            <Label htmlFor="enrollment-code" className="text-foreground">{copy.codeLabel}</Label>
+            <Input id="enrollment-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} placeholder="123456" required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} className="h-12 rounded-xl border-border bg-foreground/5 text-center text-lg tabular-nums tracking-[0.3em] text-foreground md:text-lg" />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button type="submit" className={cn("btn-brand w-full justify-center sm:w-auto", actionDisabled)} disabled={loading}>{loading ? copy.verifying : copy.activate}</button>
+            <button type="button" className={cn("btn-glass w-full justify-center sm:w-auto", actionDisabled)} disabled={loading} onClick={() => { setEnrollment(null); setCode(""); setError(null) }}>{copy.cancel}</button>
+          </div>
         </form>
       ) : (
-        <div className="paper paper-note p-5">
-          <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="font-semibold text-foreground">{copy.recommendTitle}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.recommendBody}</p></div></div>
-          <Button type="button" className="mt-4" disabled={loading} onClick={startEnrollment}>{copy.setup}</Button>
+        <div className={insetClass}>
+          <div className="flex items-start gap-3"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" /><div><p className="font-semibold text-foreground">{copy.recommendTitle}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.recommendBody}</p></div></div>
+          <button type="button" className={cn("btn-brand mt-4 w-full justify-center sm:w-auto", actionDisabled)} disabled={loading} onClick={startEnrollment}>{copy.setup}</button>
         </div>
       )}
-      {message && <p role="status" className="mt-4 text-sm text-success">{message}</p>}
-      {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+      {message && <p role="status" className="mt-4 flex items-start gap-3 rounded-2xl border border-success/40 bg-success/10 p-4 text-sm text-foreground"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />{message}</p>}
+      {error && <p role="alert" className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/50 bg-destructive/10 p-4 text-sm text-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden="true" />{error}</p>}
     </div>
   )
 }

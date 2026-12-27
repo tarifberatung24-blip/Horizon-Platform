@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRight, CalendarClock, Info } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { buildAttentionItems, type AttentionItem, type AttentionTone } from "@/lib/dashboard/attention"
 import { getOneCenterCopy } from "@/lib/one/copy"
-import { DeskCard, DeskEmpty, DeskSectionHeader } from "@/components/ui/desk"
+import { DeskSectionHeader, GlassCard } from "@/components/ui/desk"
 
 const toneIcon: Record<AttentionTone, typeof Info> = { urgent: AlertTriangle, soon: CalendarClock, info: Info }
 
@@ -32,32 +32,32 @@ export function AttentionList({
   const items = buildAttentionItems({ locale, now: new Date(), reminders, contracts, reviewCount, profileCompleteness, paths })
 
   return (
-    <DeskCard>
-      <DeskSectionHeader title={copy.attention.heading} count={items.length} />
+    <GlassCard hover={false} className="p-0">
+      <DeskSectionHeader title={copy.attention.heading} count={items.length} surface="glass" />
       {items.length === 0 ? (
-        <DeskEmpty>{copy.attention.intro}</DeskEmpty>
+        <p className="px-4 py-6 text-center text-sm text-[color:var(--text-muted)]">{copy.attention.intro}</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-[color:var(--glass-border)]">
           {items.map((item: AttentionItem) => {
             const Icon = toneIcon[item.tone]
             return (
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900/30"
+                  className="flex min-h-11 items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--chip-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
                 >
-                  <Icon className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
+                  <Icon className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-slate-900">{item.title}</span>
-                    <span className="mt-0.5 block truncate text-xs text-slate-500">{item.detail}</span>
+                    <span className="block truncate text-sm font-medium text-[color:var(--text)]">{item.title}</span>
+                    <span className="mt-0.5 block truncate text-xs text-[color:var(--text-muted)]">{item.detail}</span>
                   </span>
-                  <ArrowRight className="size-4 shrink-0 text-slate-400" aria-hidden="true" />
+                  <ArrowRight className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
                 </Link>
               </li>
             )
           })}
         </ul>
       )}
-    </DeskCard>
+    </GlassCard>
   )
 }

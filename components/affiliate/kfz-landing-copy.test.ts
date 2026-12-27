@@ -77,10 +77,10 @@ describe("Kfz landing copy", () => {
   })
 
   it("loads the partner calculator only after an explicit click", () => {
-    const widget = read("components/affiliate/kfz-partner-widget.tsx")
+    const widget = read("components/affiliate/partner-widget.tsx")
     expect(widget).toMatch(/useState\(false\)/)
     expect(widget).toMatch(/if \(!loaded \|\| !container\.current\) return/)
-    expect(widget).toMatch(/id="tcpp-iframe-kfz"/)
+    expect(read("components/affiliate/kfz-partner-widget.tsx")).toMatch(/containerId="tcpp-iframe-kfz"/)
     for (const locale of ["bg", "de"] as const) {
       expect(kfzLandingCopy[locale].widget.privacy).toMatch(/partner-versicherung\.de/)
     }

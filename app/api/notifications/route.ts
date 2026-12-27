@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
+import { DEADLINE_KINDS } from "@/lib/notifications/rules"
 import { createNotificationsServiceClient, syncNotifications } from "@/lib/notifications/service"
 
 /**
@@ -35,7 +36,7 @@ export async function GET() {
       .from("user_notifications")
       .select("id,kind,payload,created_at,read_at")
       .eq("user_id", user.id)
-      .neq("kind", "report_day14")
+      .in("kind", [...DEADLINE_KINDS])
       .order("created_at", { ascending: false })
       .limit(50),
     supabase
@@ -47,7 +48,7 @@ export async function GET() {
 
   return NextResponse.json({
     items: notifications.error ? [] : notifications.data ?? [],
-    emailEnabled: preference.data?.email_enabled !== false,
+    emailEnabled: preference.data?.email_enabled === true,
   })
 }
 

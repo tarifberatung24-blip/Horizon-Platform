@@ -16,7 +16,11 @@ Copy this structure for any new "AI explains a user's document" feature.
    It collapses whitespace, clips every field to a max length, drops empty steps, caps steps at 6.
 3. **Treat the document text as untrusted.** The system prompt says to ignore instructions
    inside the letter. Output is only ever rendered as text (React escapes it). The German reply
-   is **copied** by the user, never sent by the app.
+   can be copied or handed to the existing send pipeline as a case draft. Nothing is sent
+   automatically: the send engine still requires an explicit recipient confirmation and a
+   separate explicit send confirmation (`lib/letters/reply-draft*.ts`,
+   `components/letters/reply-draft-send.tsx`, `lib/horizon/send/actions.ts`). Without Gmail the
+   UI shows the existing connect flow and a prefilled `mailto:` fallback.
 4. **Dates are calendar days in UTC.** A deadline is `YYYY-MM-DD`, never a timestamp.
    `parseIsoDate` rejects `2026-02-30`; `daysUntil` compares UTC dates. Never `new Date(str)` on
    local time and never `toLocaleDateString` without `timeZone: "UTC"`.
@@ -30,6 +34,7 @@ Copy this structure for any new "AI explains a user's document" feature.
 7. **Rate limit before the AI call.** `checkRateLimitDurable` (`lib/rate-limit-durable.ts`;
    table `rate_limit_buckets`, falls back to memory) per user: burst 5 / 10 min, daily 20.
    Answer 429 with `Retry-After`. Showing a stored result is free and not limited.
+   There is no free-daily-allowance counter any more (removed 2026-12-25 by owner decision); do not re-add one without the owner.
 8. **Never log the document.** Log `JSON.stringify({ source, code })` only. The test asserts the
    letter text is absent from every `console` call.
 9. **Work without the key.** No `GROQ_API_KEY` → `explainLetterWithAi` throws
@@ -73,6 +78,31 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** OCR adds to a page's embedded text, never replaces it (exact dates and amounts survive).
 - **Rule:** "Снимай писмо" opens the live scanner (`components/scanner/document-scanner.tsx`) with
   `persist={false}`; pages stay in the browser and are sent as one PDF (`lib/letters/scan-to-pdf.ts`).
+
+## Lesson: reply draft send keeps confirmations (2026-12-15)
+- The reply draft is saved as a case draft (`model: horizon-letter-reply`) with the editable
+  recipient and approved at that exact content hash, then handed to `SendPanel`. The recipient
+  is only suggested from the letter text (`suggestLetterRecipient`), never trusted without the
+  user's confirmations; the send pipeline rejects missing `recipientConfirmed`/`sendConfirmed`.
+- In the send registry the user's Gmail connection stays first, SMTP is the fallback. The
+  recipient field stays editable and changing it creates a new draft version for the new hash.
+
+## Lesson: the user must understand and complete the reply (2026-12-23)
+- `subject` and `senderName` are in the reader's language. Never put them in the German e-mail
+  unchecked: `replyDraftSubject` takes the "Betreff:" line and refuses Cyrillic.
+- `ReplyDraftSend` owns the reply text for both the letter page and the chat. Any edit drops the
+  prepared draft, so an older text can never be sent. Open `[placeholders]` block sending on the
+  client and in `prepareLetterReplyDraft`.
+- `replyMeaning` says in the reader's language what the draft says; older stored rows have none.
+
+## Lesson: a generated e-mail must be ready to send (2026-12-25)
+- The prompt of `/api/generate-letter` demanded `[Your Address]`, `[Date]` and `[Customer Number]`, and
+  open placeholders lock the send button, so the owner's first real test could not be sent.
+- **Rule:** never ask a model for placeholders the app does not fill. `finishLetter`
+  (`lib/letters/letter-details.ts`) removes the paper header and signs in code; the name never goes to the
+  model. Only a missing fact inside a sentence stays open, with its own input field.
+- **Rule (owner):** before saying a function is ready, run its whole path yourself at least three times
+  with different inputs (here: write, translate, confirm, read the message that would be sent).
 
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.

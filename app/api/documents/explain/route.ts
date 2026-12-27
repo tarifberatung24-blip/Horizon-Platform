@@ -4,11 +4,14 @@ import { ensureHousehold } from "@/lib/supabase/household"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { extractLetterText } from "@/lib/letters/letter-text"
-import { explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
+import { draftReplyWithAi, explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
+import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
 import { loadLetterReadingConfidence, loadStoredLetterExplanation } from "@/lib/letters/stored"
+import { suggestLetterRecipient } from "@/lib/letters/reply-draft"
 import {
   LETTER_EXPLANATION_KIND,
   LETTER_EXPLANATION_VERSION,
+  hasUnclearDate,
   normalizeLetterExplanation,
   UUID_PATTERN,
   type LetterLocale,
@@ -61,9 +64,25 @@ export async function POST(request: Request) {
     if (documentError) return json({ code: "SCHEMA_NOT_VERIFIED" }, 503)
     if (!document) return json({ code: "LETTER_ACCESS_DENIED" }, 403)
 
+    const keptText = typeof document.extracted_text === "string" ? repairLawBookNumerals(document.extracted_text.trim()) : ""
     if (body.refresh !== true) {
       const stored = await loadStoredLetterExplanation(supabase, { documentId, userId: user.id, locale })
-      if (stored.data) return json({ status: "ready", stored: true, result: stored.data }, 200)
+      if (stored.data) {
+        // An explanation stored before the draft was always written: add the draft once, as a
+        // newer row (the newest row wins), from the text kept with the document.
+        if (!stored.data.explanation.replyDraftDe && keptText) {
+          const rate = await checkRateLimitDurable(`letter-explain:burst:user:${user.id}`, BURST)
+          const draft = rate.allowed ? await draftReplyWithAi(keptText, locale) : null
+          if (draft) {
+            const completed: StoredLetterExplanation = { ...stored.data, explanation: { ...stored.data.explanation, ...draft } }
+            const { error: draftInsertError } = await supabase
+              .from("document_analysis_results")
+              .insert({ document_id: document.id, user_id: user.id, result: completed, source: "ai" })
+            return json({ status: "ready", stored: !draftInsertError, result: completed, suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: completed.explanation.senderName, ownEmail: user.email }) }, 200)
+          }
+        }
+        return json({ status: "ready", stored: true, result: stored.data, suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: stored.data.explanation.senderName, ownEmail: user.email }) }, 200)
+      }
     }
 
     for (const [name, options] of [["burst", BURST], ["daily", DAILY]] as const) {
@@ -74,6 +93,7 @@ export async function POST(request: Request) {
     let ocrConfidence = 1
     let readByOcr = false
     let readCompletely = false
+    let unreadPages: number[] = []
     let text = typeof document.extracted_text === "string" ? document.extracted_text.trim() : ""
     // Stored text of a photo whose original is already deleted: keep the cap
     // the first reading had.
@@ -97,6 +117,7 @@ export async function POST(request: Request) {
           ocrConfidence = extracted.ocrConfidence
           readByOcr = extracted.source === "ocr"
           readCompletely = extracted.complete
+          unreadPages = extracted.unreadPages ?? []
           // A text layer is exact, so it is cached right away. An OCR reading
           // is cached only once its explanation (with its confidence) is stored.
           if (!readByOcr) {
@@ -108,10 +129,13 @@ export async function POST(request: Request) {
       }
     }
     if (!text) return json({ status: "no_text", code: "LETTER_TEXT_UNAVAILABLE" }, 422)
+    // OCR reads the Roman numeral of "SGB I" as "|" or "l": repair it before the model reads
+    // the text and before the text is stored.
+    text = repairLawBookNumerals(text)
 
     let explanation
     try {
-      explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale))
+      explanation = normalizeLetterExplanation(await explainLetterWithAi(text, locale), new Date(), text)
     } catch (error) {
       const code = error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "AI_PROVIDER_NOT_CONFIGURED" : "AI_FAILED"
       console.error(JSON.stringify({ source: "letter-explain", code }))
@@ -124,6 +148,10 @@ export async function POST(request: Request) {
     // A blurry photo can read wrong: the stored confidence never exceeds the
     // OCR's, and the screen asks the user to check dates and amounts.
     explanation = { ...explanation, confidence: Math.min(explanation.confidence, ocrConfidence) }
+    // A deadline the photo hid ("95.01.2027") must not read as "no deadline".
+    if (!explanation.deadline && hasUnclearDate(text)) explanation = { ...explanation, deadlineUnclear: true }
+    // A page that could not be read may hold the deadline: the screen says which one.
+    if (unreadPages.length > 0) explanation = { ...explanation, unreadPages: unreadPages.slice(0, 20) }
 
     const result: StoredLetterExplanation = {
       kind: LETTER_EXPLANATION_KIND,
@@ -153,7 +181,7 @@ export async function POST(request: Request) {
       action: "document.explained",
       metadata: { entityType: "document", entityId: document.id, summary: "Letter explained", source: "ai", locale },
     })
-    return json({ status: "ready", stored: !insertError, result }, 200)
+    return json({ status: "ready", stored: !insertError, result, suggestedRecipient: suggestLetterRecipient({ sourceText: text, senderName: explanation.senderName, ownEmail: user.email }) }, 200)
   } catch {
     return json({ status: "unavailable", code: "LETTER_EXPLAIN_FAILED" }, 503)
   }

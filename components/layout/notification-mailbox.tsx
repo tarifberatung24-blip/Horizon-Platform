@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useLanguage } from "@/lib/i18n/language-context"
 import { inboxCopy, renderNotification } from "@/lib/notifications/copy"
 import type { NotificationKind } from "@/lib/notifications/rules"
+import { announceEmailReminders, onEmailReminders } from "@/lib/notifications/email-preference"
 
 export type InboxNotification = {
   id: string
@@ -30,7 +31,9 @@ export type NotificationMailboxProps = {
    * "menu" is the labelled sidebar row; "icon" is the round header bell of the
    * light workspace shell. Both open the same inbox.
    */
-  variant?: "menu" | "icon"
+  variant?: "menu" | "icon" | "inline"
+  /** Classes of the "inline" trigger button (Control Tower card). */
+  triggerClassName?: string
 }
 
 const icons: Record<NotificationKind, typeof Bell> = {
@@ -51,14 +54,14 @@ type InboxResponse = {
 }
 
 /** Compact workspace mailbox. Messages stay collapsed until the user asks to read one. */
-export function NotificationMailbox({ label, variant = "menu" }: NotificationMailboxProps = {}) {
+export function NotificationMailbox({ label, variant = "menu", triggerClassName }: NotificationMailboxProps = {}) {
   const { locale } = useLanguage()
   const copy = inboxCopy[locale]
   const de = locale === "de"
   const buttonLabel = label ?? copy.title
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<InboxNotification[]>([])
-  const [emailEnabled, setEmailEnabled] = useState(true)
+  const [emailEnabled, setEmailEnabled] = useState(false)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -70,7 +73,7 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
       if (!response.ok) throw new Error("mailbox")
       const data = (await response.json()) as InboxResponse
       setItems(Array.isArray(data.items) ? data.items : [])
-      setEmailEnabled(data.emailEnabled !== false)
+      setEmailEnabled(data.emailEnabled === true)
     } catch {
       setFailed(true)
     } finally {
@@ -81,6 +84,9 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
   useEffect(() => {
     void load()
   }, [load])
+
+  // The switch next to a deadline changes the same setting.
+  useEffect(() => onEmailReminders(setEmailEnabled), [])
 
   async function patch(body: Record<string, unknown>) {
     const response = await fetch("/api/notifications", {
@@ -101,7 +107,7 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
   async function toggleEmail() {
     setBusy(true)
     const next = !emailEnabled
-    if (await patch({ action: "email", enabled: next })) setEmailEnabled(next)
+    if (await patch({ action: "email", enabled: next })) announceEmailReminders(next)
     setBusy(false)
   }
 
@@ -114,14 +120,29 @@ export function NotificationMailbox({ label, variant = "menu" }: NotificationMai
 
   return (
     <>
-      {variant === "icon" ? (
+      {variant === "inline" ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className={triggerClassName}
+          data-testid="notification-mailbox-trigger"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Bell className="size-4" aria-hidden="true" />
+            {buttonLabel}
+          </span>
+          {unread > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span> : null}
+        </button>
+      ) : variant === "icon" ? (
         <button
           type="button"
           aria-label={buttonLabel}
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpen(true)}
-          className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-white/40 text-[color:var(--text)] transition-colors duration-200 hover:bg-white/70"
+          className="relative grid size-10 place-items-center rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text)] transition-colors duration-200 hover:bg-[var(--chip-hover)]"
         >
           <Bell className="size-5" aria-hidden="true" />
           {unread > 0 ? (

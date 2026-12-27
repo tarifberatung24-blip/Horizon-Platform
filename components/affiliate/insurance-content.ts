@@ -402,3 +402,52 @@ export const insuranceHubCopy: Record<
     contactHref: "/contact",
   },
 }
+
+export type FieldGlossaryEntry = { term: string; meaning: string; where: string }
+
+/**
+ * Glossary shown before the partner calculators: what each German field name
+ * means and where to find it in the document. Pure explanation, no figures.
+ */
+export const fieldGlossary: Record<"kfz" | "energy", Record<Locale, { title: string; entries: FieldGlossaryEntry[] }>> = {
+  kfz: {
+    bg: {
+      title: "Речник: полетата в калкулатора",
+      entries: [
+        { term: "HSN", meaning: "4-цифрен код на производителя на автомобила.", where: "Zulassungsbescheinigung Teil I (талон), поле 2.1." },
+        { term: "TSN", meaning: "3-знаков код на модела и варианта на автомобила.", where: "Zulassungsbescheinigung Teil I (талон), поле 2.2." },
+        { term: "SF-Klasse", meaning: "Schadenfreiheitsklasse: клас безаварийност, който определя отстъпката в премията.", where: "Versicherungsschein или годишното писмо на текущия ти застраховател." },
+        { term: "Erstzulassung", meaning: "Дата на първата регистрация на автомобила.", where: "Zulassungsbescheinigung Teil I, поле B." },
+      ],
+    },
+    de: {
+      title: "Glossar: Felder im Rechner",
+      entries: [
+        { term: "HSN", meaning: "Vierstellige Herstellerschlüsselnummer des Fahrzeugs.", where: "Zulassungsbescheinigung Teil I, Feld 2.1." },
+        { term: "TSN", meaning: "Dreistellige Typschlüsselnummer von Modell und Variante.", where: "Zulassungsbescheinigung Teil I, Feld 2.2." },
+        { term: "SF-Klasse", meaning: "Schadenfreiheitsklasse: bestimmt den Rabatt auf den Beitrag.", where: "Versicherungsschein oder Jahresschreiben deines aktuellen Versicherers." },
+        { term: "Erstzulassung", meaning: "Datum der ersten Zulassung des Fahrzeugs.", where: "Zulassungsbescheinigung Teil I, Feld B." },
+      ],
+    },
+  },
+  energy: {
+    bg: {
+      title: "Речник: полетата в калкулатора",
+      entries: [
+        { term: "Verbrauch kWh", meaning: "Годишно потребление в киловатчасове.", where: "Jahresabrechnung (годишна сметка), раздел с потреблението." },
+        { term: "Arbeitspreis", meaning: "Цената за един kWh, обикновено в цент (ct/kWh).", where: "Jahresabrechnung или Preisblatt / договор с доставчика." },
+        { term: "Grundpreis", meaning: "Фиксираната такса, независима от потреблението, в € на година или на месец.", where: "Jahresabrechnung или договор с доставчика." },
+        { term: "MaLo-ID", meaning: "11-цифрен идентификатор на мястото на потребление (Marktlokation).", where: "Jahresabrechnung или писмо за потвърждение на договора." },
+      ],
+    },
+    de: {
+      title: "Glossar: Felder im Rechner",
+      entries: [
+        { term: "Verbrauch kWh", meaning: "Jahresverbrauch in Kilowattstunden.", where: "Jahresabrechnung, Abschnitt Verbrauch." },
+        { term: "Arbeitspreis", meaning: "Preis pro kWh, meist in Cent (ct/kWh).", where: "Jahresabrechnung oder Preisblatt / Vertrag des Anbieters." },
+        { term: "Grundpreis", meaning: "Fester Betrag unabhängig vom Verbrauch, in € pro Jahr oder pro Monat.", where: "Jahresabrechnung oder Vertrag des Anbieters." },
+        { term: "MaLo-ID", meaning: "Elfstellige Kennung der Marktlokation (Verbrauchsstelle).", where: "Jahresabrechnung oder Vertragsbestätigung." },
+      ],
+    },
+  },
+}

@@ -44,25 +44,28 @@ export type NavGroup = {
   items: readonly NavDestination[]
 }
 
+/**
+ * Chat-first consumer dashboard: the chat (`/dashboard`) is the entry point. The guide and the
+ * document list stay out (their routes redirect to the chat, see `lib/navigation/chat-first.ts`).
+ * The working finance tools (contracts, taxes, SCHUFA, check) and the forum are listed again so
+ * they are reachable from every logged-in page without the Control Tower.
+ * `/business` is deliberately not listed. MVP freeze (./mvp-freeze): Control Tower, contracts, SCHUFA
+ * and Vollmacht are not listed; the ids stay in `NavDestinationId` so a function can be revived.
+ */
 export const navGroups: readonly NavGroup[] = [
   {
     id: "workspace",
     labelKey: "workspace",
     items: [
-      { id: "controlTower", href: "/control-tower", labelKey: "controlTower" },
       { id: "dashboard", href: "/dashboard", labelKey: "dashboard" },
-      { id: "guide", href: "/guide", labelKey: "guide" },
-      { id: "documents", href: "/documents", labelKey: "documents" },
-      { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
-      { id: "schufa", href: "/schufa", labelKey: "schufa" },
     ],
   },
   {
     id: "finance",
     labelKey: "finance",
     items: [
-      { id: "contracts", href: "/vertraege", labelKey: "contracts" },
       { id: "taxes", href: "/steuer", labelKey: "taxes" },
+      { id: "inkasso", href: "/pruefung", labelKey: "inkasso" },
     ],
   },
   {
@@ -78,7 +81,6 @@ export const navGroups: readonly NavGroup[] = [
     labelKey: "services",
     items: [
       { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
-      { id: "vollmacht", href: "/konto/vollmacht", labelKey: "vollmacht" },
       { id: "forum", href: "/forum", labelKey: "forum" },
     ],
   },
@@ -86,15 +88,13 @@ export const navGroups: readonly NavGroup[] = [
 
 /**
  * Mobile bottom bar destinations, in order. Slot 5 is the "More" trigger, which is not a
- * destination and is rendered separately. Steuern, Finanzbildung, Profil, Sicherheit and the app
- * actions live under "More". Inkasso is primary so a letter with a deadline
- * is reachable immediately, without opening another menu.
+ * destination and is rendered separately. The chat comes first: it is the consumer entry point.
  */
 export const mobilePrimaryIds: readonly NavDestinationId[] = [
   "dashboard",
-  "guide",
-  "documents",
-  "inkasso",
+  "taxes",
+  "forum",
+  "profile",
 ]
 
 export const navDestinations: readonly NavDestination[] = navGroups.flatMap((group) => group.items)

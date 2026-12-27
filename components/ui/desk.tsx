@@ -31,20 +31,25 @@ export function DeskPageHeader({
   title,
   description,
   action,
+  surface = "desk",
 }: {
   eyebrow?: string
   title: React.ReactNode
   description?: React.ReactNode
   action?: React.ReactNode
+  /** "glass" reads the workspace tokens, so the header stays readable in the dark theme. */
+  surface?: "desk" | "glass"
 }) {
+  const glass = surface === "glass"
+  const muted = glass ? "text-[color:var(--text-muted)]" : "text-slate-500"
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">{eyebrow}</p>
+          <p className={cn("text-xs font-medium uppercase tracking-[0.14em]", muted)}>{eyebrow}</p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+        <h1 className={cn("text-2xl font-semibold tracking-tight", glass ? "text-[color:var(--text)]" : "text-slate-900")}>{title}</h1>
+        {description ? <p className={cn("mt-1 text-sm", muted)}>{description}</p> : null}
       </div>
       {action ? <div className="flex shrink-0 flex-wrap gap-2">{action}</div> : null}
     </header>
@@ -73,7 +78,7 @@ export function DeskActionCard({
       className={cn(
         "group flex min-h-[5.5rem] items-center gap-3 p-4 transition-colors",
         surface === "glass"
-          ? cn(glassSurface, "rounded-[var(--radius)] hover:bg-white/60")
+          ? cn(glassSurface, "rounded-[var(--radius)] hover:bg-[var(--chip-hover)]")
           : cn(
               deskCard,
               "hover:border-slate-300 hover:bg-slate-50",
@@ -82,12 +87,19 @@ export function DeskActionCard({
         className,
       )}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-slate-900 group-hover:text-white">
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-lg transition-colors",
+          surface === "glass"
+            ? "bg-[var(--accent-soft)] text-[color:var(--accent)]"
+            : "bg-slate-100 text-slate-600 group-hover:bg-slate-900 group-hover:text-white",
+        )}
+      >
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-slate-900">{label}</span>
-        {hint ? <span className="mt-0.5 block text-xs text-slate-500">{hint}</span> : null}
+        <span className={cn("block text-sm font-semibold", surface === "glass" ? "text-[color:var(--text)]" : "text-slate-900")}>{label}</span>
+        {hint ? <span className={cn("mt-0.5 block text-xs", surface === "glass" ? "text-[color:var(--text-muted)]" : "text-slate-500")}>{hint}</span> : null}
       </span>
     </Link>
   )
@@ -129,20 +141,24 @@ export function DeskSectionHeader({
   title,
   count,
   action,
+  surface = "desk",
   className,
 }: {
   title: string
   count?: number
   action?: React.ReactNode
+  /** "glass" reads the workspace tokens, so the header stays readable in the dark theme. */
+  surface?: "desk" | "glass"
   /** Border override for a non-white surface (the light theme's glass cards). */
   className?: string
 }) {
+  const glass = surface === "glass"
   return (
-    <div className={cn("flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3", className)}>
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+    <div className={cn("flex items-center justify-between gap-3 border-b px-4 py-3", glass ? "border-[color:var(--glass-border)]" : "border-slate-100", className)}>
+      <h2 className={cn("flex items-center gap-2 text-sm font-semibold", glass ? "text-[color:var(--text)]" : "text-slate-900")}>
         {title}
         {typeof count === "number" ? (
-          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] font-semibold tabular-nums text-slate-600">
+          <span className={cn("flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums", glass ? "bg-[var(--chip)] text-[color:var(--text-muted)]" : "bg-slate-100 text-slate-600")}>
             {count}
           </span>
         ) : null}
@@ -153,7 +169,7 @@ export function DeskSectionHeader({
 }
 
 export function DeskEmpty({ children }: { children: React.ReactNode }) {
-  return <p className="px-4 py-6 text-center text-sm text-slate-400">{children}</p>
+  return <p className="px-4 py-6 text-center text-sm text-slate-500">{children}</p>
 }
 
 /* ── Light theme system ─────────────────────────────────────────────────────
@@ -188,7 +204,7 @@ export function GlassCard({
   )
 }
 
-/** The solid maroon card, for the one message that must stand out. */
+/** The solid accent card, for the one message that must stand out. */
 export function AccentCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
@@ -205,7 +221,7 @@ export type BadgeTone = "accent" | "neutral" | "positive" | "negative"
 
 const badgeToneClasses: Record<BadgeTone, string> = {
   accent: "bg-[var(--accent)] text-white",
-  neutral: "border border-white/60 bg-white/50 text-[color:var(--text-muted)]",
+  neutral: "border border-[color:var(--glass-border)] bg-[var(--chip)] text-[color:var(--text-muted)]",
   positive: "bg-emerald-100 text-emerald-800",
   negative: "bg-red-100 text-red-800",
 }
@@ -268,10 +284,10 @@ export function StatCard({
 }
 
 const pillVariants: Record<"accent" | "glass" | "light", string> = {
-  accent: "bg-[var(--accent)] text-white hover:bg-[#5A2325]",
+  accent: "bg-[var(--accent)] text-white hover:brightness-90",
   glass:
-    "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-white/60",
-  /** For use on the maroon AccentCard, where a glass pill loses its contrast. */
+    "border border-[color:var(--glass-border)] bg-[var(--glass)] text-[color:var(--text)] shadow-[var(--shadow)] backdrop-blur-[20px] hover:bg-[var(--chip-hover)]",
+  /** For use on the solid AccentCard, where a glass pill loses its contrast. */
   light: "bg-white text-[color:var(--accent)] shadow-[var(--shadow)] hover:bg-white/90",
 }
 

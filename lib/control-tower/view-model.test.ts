@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildAttentionList, buildControlTower, type ControlTowerInput } from "./view-model"
+import { buildAttentionList, buildControlTower, visibleAttention, type ControlTowerInput } from "./view-model"
 
 /**
  * The Control Tower must distinguish empty from unavailable, and must order
@@ -103,8 +103,36 @@ describe("buildAttentionList", () => {
 
   it("routes each kind to the right surface", () => {
     const attention = buildAttentionList(base)
-    expect(attention.find((item) => item.kind === "approval")?.href).toBe("/bg/runs")
-    expect(attention.find((item) => item.kind === "document_review")?.href).toBe("/bg/documents")
+    expect(attention.find((item) => item.kind === "approval")?.href).toBe("/bg/business")
+    expect(attention.find((item) => item.kind === "document_review")?.href).toBe("/bg/dashboard?view=overview")
+  })
+
+  it("routes letter and Welcome Desk deadlines and case letters to their own surfaces", () => {
+    const attention = buildAttentionList({
+      ...base,
+      approvals: [],
+      deadlines: [{ id: "letter:doc-1", title: "Letter", dueAt: "2026-02-01", status: "due", source: "letter", href: "/dashboard?view=brief&doc=doc-1" }],
+      documents: [{ id: "src-1", filename: "Case", processingStatus: "needs_review", createdAt: "2026-01-01", kind: "letter", href: "/guide/case-1" }],
+    })
+    expect(attention.find((item) => item.kind === "deadline")?.href).toBe("/bg/dashboard?view=brief&doc=doc-1")
+    expect(attention.find((item) => item.kind === "document_review")?.href).toBe("/bg/guide/case-1")
+  })
+
+  it("reports the new sections and hides Welcome Desk unless the caller enables it", () => {
+    const tower = buildControlTower(base)
+    expect(tower.showWelcomeDesk).toBe(false)
+    expect(tower.contracts.state).toBe("empty")
+    expect(tower.notifications.state).toBe("empty")
+    expect(tower.history.state).toBe("empty")
+    const loaded = buildControlTower({
+      ...base,
+      showWelcomeDesk: true,
+      contracts: null,
+      history: [{ id: "a1", action: "case_created", caseId: null, createdAt: "2026-01-01" }],
+    })
+    expect(loaded.showWelcomeDesk).toBe(true)
+    expect(loaded.contracts.state).toBe("unavailable")
+    expect(loaded.history.state).toBe("ready")
   })
 
   it("is empty when every source is empty", () => {
@@ -115,5 +143,23 @@ describe("buildAttentionList", () => {
   it("is empty when the sources are unavailable", () => {
     const attention = buildAttentionList({ ...base, approvals: null, deadlines: null, documents: null })
     expect(attention).toEqual([])
+  })
+
+  it("shows an approval once: its own box lists it, so the attention box leaves it out", () => {
+    const attention = buildAttentionList(base)
+    expect(attention.some((item) => item.kind === "approval")).toBe(true)
+    expect(visibleAttention(attention, true).some((item) => item.kind === "approval")).toBe(false)
+    expect(visibleAttention(attention, false).some((item) => item.kind === "approval")).toBe(true)
+  })
+
+  it("shows a document that is already a deadline of the same title only once", () => {
+    const attention = visibleAttention(
+      [
+        { kind: "deadline", id: "d", title: "Jobcenter Brief", sortKey: "2026-02-01", href: "/bg/dashboard" },
+        { kind: "document_review", id: "x", title: " jobcenter brief ", sortKey: "2026-01-01", href: "/bg/dashboard" },
+      ],
+      false,
+    )
+    expect(attention.map((item) => item.kind)).toEqual(["deadline"])
   })
 })

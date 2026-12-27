@@ -12,22 +12,23 @@ export type LetterResult =
   | {
       german: string
       bulgarian: string
-      placeholders: {
-        name: string
-        address: string
-        date: string
-        customerNumber: string
-      }
+      /** Proposed from the letter itself; empty when the model gave none that can be used. */
+      subject: string
+      caseId?: string
     }
 
 export async function requestLetter({
   description,
   recipient,
   locale,
+  caseId,
+  senderName,
 }: {
   description: string
   recipient: Recipient
   locale: string
+  caseId?: string | null
+  senderName?: string
 }): Promise<LetterResult> {
   const response = await fetch("/api/generate-letter", {
     method: "POST",
@@ -36,6 +37,8 @@ export async function requestLetter({
       description,
       recipient,
       userLanguage: locale === "bg" ? "bg" : "de",
+      ...(caseId ? { caseId } : {}),
+      ...(senderName ? { senderName } : {}),
     }),
   })
 
@@ -54,22 +57,14 @@ export async function requestLetter({
   const json = (await response.json()) as {
     german?: string
     bulgarian?: string
-    placeholders?: {
-      name?: string
-      address?: string
-      date?: string
-      customerNumber?: string
-    }
+    subject?: string
+    caseId?: string
   }
 
   return {
     german: json.german ?? "",
     bulgarian: json.bulgarian ?? "",
-    placeholders: {
-      name: json.placeholders?.name ?? "[Name]",
-      address: json.placeholders?.address ?? "[Your Address]",
-      date: json.placeholders?.date ?? "[Date]",
-      customerNumber: json.placeholders?.customerNumber ?? "[Customer Number]",
-    },
+    subject: json.subject ?? "",
+    ...(typeof json.caseId === "string" && json.caseId ? { caseId: json.caseId } : {}),
   }
 }

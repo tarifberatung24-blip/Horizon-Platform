@@ -11,7 +11,7 @@ import { publishedPuckPageExists } from "./lib/puck/published-exists"
 import { buildCsp, createNonce, CSP_HEADER, NONCE_HEADER } from "./lib/security/csp"
 
 const localizedStaticPaths = new Set([
-  "/", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
+  "/", "/hoeren", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
   "/auth/sign-up", "/auth/sign-up-success", "/auth/error", "/auth/forgot-password",
   "/auth/update-password", "/auth/mfa-verify", "/finanzamt", "/profil", "/dashboard",
   "/control-tower",
@@ -34,7 +34,7 @@ function isKnownLocalizedPath(pathname: string) {
   if (!isLocale(locale)) return true
   const path = `/${segments.join("/")}`
   if (localizedStaticPaths.has(path)) return true
-  if (segments[0] === "angebote" && segments.length === 2) return isAffiliateOfferId(segments[1])
+  if (segments[0] === "angebote" && segments.length === 2) return isAffiliateOfferId(segments[1]) || segments[1] === "strom" || segments[1] === "gas"
   if (segments[0] === "go" && segments.length === 2) return isAffiliateOfferId(segments[1])
   // Only a well-formed slug can be a published page. An invalid slug is rejected
   // here, before the layout starts streaming, so it answers as a real 404.
@@ -54,7 +54,7 @@ function isKnownLocalizedPath(pathname: string) {
   // Same reason as the guide slugs: the template page cannot set the status once the
   // layout has begun streaming, so an unknown letter is rejected here and answered 404.
   if (segments[0] === "vorlagen" && segments.length === 2 && isVorlageSlug(segments[1])) return true
-  if (segments[0] === "onboarding" && ["profile", "email", "tour", "finish"].includes(segments[1] ?? "")) return true
+  if (segments[0] === "onboarding" && ["language", "services", "profile", "email", "tour", "finish"].includes(segments[1] ?? "")) return true
   return false
 }
 

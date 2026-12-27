@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   daysUntil,
+  hasUnclearDate,
   normalizeLetterExplanation,
   parseIsoDate,
   readStoredLetterExplanation,
@@ -90,6 +91,15 @@ describe("normalizeLetterExplanation (schema)", () => {
     expect(normalizeLetterExplanation("not json", today)).toBeNull()
   })
 
+  it("keeps the legal basis and options, and still accepts an answer that has neither", () => {
+    const full = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB I", options: ["Unterlagen senden", " ", "Fristverlängerung beantragen"] }, today)
+    expect(full!.legalBasis).toBe("§ 60 SGB I")
+    expect(full!.options).toEqual(["Unterlagen senden", "Fristverlängerung beantragen"])
+    const old = normalizeLetterExplanation(valid, today)
+    expect(old!.legalBasis).toBe("")
+    expect(old!.options).toEqual([])
+  })
+
   it("rejects an answer without meaning or without any step", () => {
     expect(normalizeLetterExplanation({ ...valid, meaning: "  " }, today)).toBeNull()
     expect(normalizeLetterExplanation({ ...valid, nextSteps: [] }, today)).toBeNull()
@@ -102,10 +112,19 @@ describe("normalizeLetterExplanation (schema)", () => {
     expect(result!.urgency).toBe("low")
   })
 
-  it("keeps no reply draft when no reply is needed, and clamps confidence", () => {
+  it("keeps the reply draft even when the model says no reply is needed, and clamps confidence", () => {
     const result = normalizeLetterExplanation({ ...valid, replyNeeded: false, confidence: 7 }, today)
-    expect(result!.replyDraftDe).toBeNull()
+    expect(result!.replyDraftDe).toContain("Sehr geehrte")
     expect(result!.confidence).toBe(1)
+    expect(normalizeLetterExplanation({ ...valid, replyNeeded: false, replyDraftDe: "  " }, today)!.replyDraftDe).toBeNull()
+  })
+
+  it("keeps the book of a quoted law (SGB I) and completes it from the letter text", () => {
+    const text = "Mitwirkungspflicht nach § 60 SGB | und § 66 SGB |."
+    const cut = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB I, § 66 SGB", options: [] }, today, text)
+    expect(cut!.legalBasis).toBe("§ 60 SGB I, § 66 SGB I")
+    const ocr = normalizeLetterExplanation({ ...valid, legalBasis: "§ 60 SGB |, § 66 SGB l", options: [] }, today)
+    expect(ocr!.legalBasis).toBe("§ 60 SGB I, § 66 SGB I")
   })
 
   it("limits the number and length of steps", () => {
@@ -123,5 +142,21 @@ describe("readStoredLetterExplanation", () => {
     expect(readStoredLetterExplanation({ documentType: "Bescheid" })).toBeNull()
     expect(readStoredLetterExplanation({ ...stored, locale: "fr" })).toBeNull()
     expect(readStoredLetterExplanation(null)).toBeNull()
+  })
+})
+
+describe("hasUnclearDate", () => {
+  it("flags dates that OCR damaged", () => {
+    expect(hasUnclearDate("Bitte zahlen Sie den Betrag bis zum 95.01.2027, Danach")).toBe(true)
+    expect(hasUnclearDate("bis 05.13.2027 zahlen")).toBe(true)
+    expect(hasUnclearDate("bis zum O5.01.2027")).toBe(true)
+    expect(hasUnclearDate("bis zum 00.01.2027")).toBe(true)
+  })
+
+  it("leaves real dates and ordinary numbers alone", () => {
+    expect(hasUnclearDate("bis zum 05.01.2027 und am 31.12.2026")).toBe(false)
+    expect(hasUnclearDate("Betrag 1.176,00 EUR, Aktenzeichen 12.345.2027")).toBe(false)
+    expect(hasUnclearDate("Steuernummer 12/345/67890, Telefon 0123.456.7890")).toBe(false)
+    expect(hasUnclearDate("")).toBe(false)
   })
 })

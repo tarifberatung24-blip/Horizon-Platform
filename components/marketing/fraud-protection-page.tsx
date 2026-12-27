@@ -1,8 +1,7 @@
 import Link from "next/link"
-import { AlertTriangle, Check, ChevronDown, Mail, ShieldAlert, X } from "lucide-react"
+import { AlertTriangle, Check, ChevronDown, ShieldAlert, X } from "lucide-react"
 import { getTranslations } from "next-intl/server"
 import type { Locale } from "@/i18n/routing"
-import { legalProfile } from "@/lib/legal-profile"
 
 type FraudType = {
   title: string
@@ -160,19 +159,6 @@ export async function FraudProtectionPage({ locale }: { locale: Locale }) {
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="paper flex flex-col gap-3 p-6">
-          <h2 className="text-xl font-semibold">{t("report.title")}</h2>
-          <p className="leading-relaxed text-muted-foreground">{t("report.text")}</p>
-          <a
-            href={`mailto:${legalProfile.email}`}
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            <Mail className="size-4" aria-hidden="true" />
-            {t("report.cta")}: {legalProfile.email}
-          </a>
-          <p className="text-sm text-muted-foreground">{t("report.officialDomain")}</p>
         </section>
       </article>
     </main>

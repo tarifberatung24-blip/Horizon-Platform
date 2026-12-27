@@ -12,6 +12,11 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | documents-desk | 640, 1024, 1600 | home, door "Behörde / Институция" |
 | finance-dashboard | 640, 1024, 1600 | home, door "Steuern und Leistungen / Данъци и помощи" |
 | mobile-app | 640, 1024, 1600 | home, app teaser |
+| scanner-letter | 640, 1024, 1344 | home, flip card "HORIZON Scanner" (owner's image, 1344x756, no upscaling) |
+| radar-dark / radar-light | 640, 1024, 1600 (square) | home, flip card "HORIZON Radar", dark and light theme (owner's laptop mockups, master 1984x1990) |
+| tax-benefits-dark / tax-benefits-light | 640, 1024, 1600 (3:2) | home, flip card "Steuererklärung / Jobcenter / Arbeitsamt", dark and light theme (owner's images, master 2496x1664) |
+| document-intelligence-dark / document-intelligence-light | 640, 1024, 1600 (3:2) | home, flip card "HORIZON Document Intelligence", dark and light theme (owner's laptop mockups, master 2496x1664) |
+| scanner-daylight | 640, 1024, 1600 | home, flip card "HORIZON Scanner", light theme only (owner's daylight image, master 2576x1449) |
 
 How the derived files are made:
 

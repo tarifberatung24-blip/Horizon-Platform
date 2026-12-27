@@ -57,23 +57,37 @@ describe("HORIZON navigation model", () => {
     for (const id of mobilePrimaryIds) {
       expect(navDestinations.some((item) => item.id === id)).toBe(true)
     }
-    // Inkasso is reachable directly; E-Mail and Vollmacht stay under More.
-    expect(mobilePrimaryIds).toContain("inkasso")
-    expect(mobilePrimaryIds).not.toContain("contracts")
-    expect(mobilePrimaryIds).not.toContain("taxes")
+    // Chat-first: the chat is the first mobile destination.
+    expect(mobilePrimaryIds[0]).toBe("dashboard")
     expect(mobilePrimaryIds).not.toContain("email")
   })
 
-  it("replaces financial education navigation with email and Vollmacht", () => {
+  it("keeps the chat first and lists the working tools in the sidebar", () => {
+    expect(navDestinations[0]?.href).toBe("/dashboard")
+    const hrefs = navDestinations.map((item) => item.href)
+    // Pages that redirect to the chat, and the hidden business area, are not navigation entries.
+    for (const removed of ["/guide", "/documents", "/business"]) {
+      expect(hrefs).not.toContain(removed)
+    }
+    // The tools that work are reachable without the Control Tower.
+    for (const listed of ["/steuer", "/pruefung", "/forum"]) {
+      expect(hrefs).toContain(listed)
+    }
+    // MVP freeze: the frozen functions are not in the menu.
+    for (const frozen of ["/vertraege", "/schufa", "/konto/vollmacht", "/control-tower"]) {
+      expect(hrefs).not.toContain(frozen)
+    }
+  })
+
+  it("replaces financial education navigation with email", () => {
     expect(navDestinations.some((item) => item.href === "/finanzbildung")).toBe(false)
     expect(findDestination("email").href).toBe("/konto/integrationen/email")
-    expect(findDestination("vollmacht").href).toBe("/konto/vollmacht")
   })
 
   it("matches a destination and its nested routes, but not the alias parent", () => {
     expect(isDestinationActive("/dashboard", "/dashboard")).toBe(true)
     expect(isDestinationActive("/steuer/review", "/steuer")).toBe(true)
-    expect(isDestinationActive("/guide/case-1", "/guide")).toBe(true)
+    expect(isDestinationActive("/konto/sicherheit/mfa", "/konto/sicherheit")).toBe(true)
     expect(isDestinationActive("/protected", "/konto/sicherheit")).toBe(false)
   })
 

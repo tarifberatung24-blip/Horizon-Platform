@@ -15,7 +15,7 @@ const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8")
 
 type Catalog = { appShell?: Record<string, unknown> }
 
-const SHELL_KEYS = ["navigation", "search", "notifications", "openNavigation"] as const
+const SHELL_KEYS = ["navigation", "notifications", "openNavigation"] as const
 
 describe("light theme foundation", () => {
   const css = read(path.join("app", "globals.css"))
@@ -35,8 +35,10 @@ describe("light theme foundation", () => {
     ]) {
       expect(css).toContain(token)
     }
-    expect(css.toLowerCase()).toContain("#f2e3db")
-    expect(css.toLowerCase()).toContain("#6e2b2d")
+    // Light theme is black and white (owner, 2026-12-23): no blush or maroon.
+    expect(css.toLowerCase()).toContain("--accent: #111111")
+    expect(css.toLowerCase()).not.toContain("#f2e3db")
+    expect(css.toLowerCase()).not.toContain("#6e2b2d")
     expect(read(path.join("components", "ui", "desk.tsx"))).toContain("backdrop-blur-[20px]")
   })
 
@@ -58,5 +60,16 @@ describe("light theme foundation", () => {
     for (const file of [path.join("components", "ui", "desk.tsx"), path.join("components", "ui", "app-shell.tsx")]) {
       expect(read(file)).not.toContain("framer-motion")
     }
+  })
+})
+
+describe("phone workspace palette", () => {
+  it("forces the dark palette on phones only in the dark theme", () => {
+    const css = fs.readFileSync(path.join(process.cwd(), "app", "globals.css"), "utf8")
+    const start = css.indexOf("/* Mobile HORIZON workspace")
+    const block = css.slice(start, css.indexOf(".mobile-workspace-sheet {\n    background", start))
+    expect(block).toContain(".dark .kintex-workspace {")
+    // Radius-only rules may stay unscoped; anything that sets the dark scheme must not.
+    expect(block).not.toMatch(/^ {2}\.kintex-workspace[^{]*\{\s*color-scheme: dark/m)
   })
 })

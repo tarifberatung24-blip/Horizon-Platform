@@ -19,6 +19,11 @@ describe("Welcome Desk translation (provider-agnostic)", () => {
     vi.stubEnv("OPENAI_BASE_URL", "")
     vi.stubEnv("OPENAI_API_KEY", "")
     vi.stubEnv("OPENAI_MODEL", "")
+    // These tests cover the production-like (gates closed) behaviour; build mode has its own tests.
+    vi.stubEnv("HORIZON_BUILD_MODE", "off")
+    // The Welcome Desk allow-list is an additional gate, not a bypass for the shared chain.
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "ai.example.test,localhost")
+    vi.stubEnv("HORIZON_AI_PROVIDER_ORDER", "generic")
     vi.stubEnv("WELCOME_DESK_TRANSLATION_ENABLED", "")
     vi.stubEnv("WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS", "")
   })

@@ -10,10 +10,6 @@ export const vollmachtWorkflowCopy: Record<Locale, {
   scopeTitle: string
   scopes: Record<string, string>
   templateDraft: string
-  searchContacts: string
-  searchPrompt: string
-  searchUnavailable: string
-  sources: string
   sourceWarning: string
   review: string
   reviewText: string
@@ -90,10 +86,6 @@ export const vollmachtWorkflowCopy: Record<Locale, {
       defined_existing_contract_change: "Eine konkret bezeichnete Änderung eines bestehenden Vertrags anfragen",
     },
     templateDraft: "Entwurf – nicht juristisch geprüft",
-    searchContacts: "Offizielle Kontaktseiten suchen",
-    searchPrompt: "Finde die offizielle Website, Impressum- und Kontaktseite von {{provider}} sowie veröffentlichte Anforderungen für Vollmachten. Nutze ausschließlich offizielle Domains. Erfinde keine E-Mail-Adresse und kennzeichne fehlende Angaben.",
-    searchUnavailable: "Die Live-Suche ist nicht verfügbar. Gib die Empfängeradresse selbst ein und prüfe sie auf der offiziellen Website.",
-    sources: "Gefundene Quellen",
     sourceWarning: "Quellen sind Hinweise, keine bestätigte E-Mail-Adresse. Prüfe die Empfängeradresse selbst.",
     review: "Dokument prüfen",
     reviewText: "Prüfe den vollständigen, fest vorgegebenen Wortlaut. Die Vorlage kann nicht bearbeitet werden.",
@@ -170,10 +162,6 @@ export const vollmachtWorkflowCopy: Record<Locale, {
       defined_existing_contract_change: "Заявяване на конкретно описана промяна по съществуващ договор",
     },
     templateDraft: "Чернова – не е юридически прегледана",
-    searchContacts: "Потърси официални страници за контакт",
-    searchPrompt: "Намери официалния сайт, страниците Impressum и Kontakt на {{provider}} и публикувани изисквания за пълномощни. Използвай само официални домейни. Не измисляй имейл адреси и отбележи липсващите данни.",
-    searchUnavailable: "Търсенето в реално време не е налично. Въведи адреса на получателя и го провери на официалния сайт.",
-    sources: "Намерени източници",
     sourceWarning: "Източниците са ориентир, а не потвърден имейл адрес. Провери адреса на получателя лично.",
     review: "Прегледай документа",
     reviewText: "Прегледай целия фиксиран текст. Образецът не може да бъде редактиран.",

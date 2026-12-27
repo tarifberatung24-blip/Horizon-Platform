@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { AiSearch } from "@/components/search/ai-search"
 import { localizedPath, stripLocale } from "@/lib/i18n/routing"
 import { isAdminPath, isKintexWorkspacePath, isSelfChromedPath } from "@/lib/kintex-navigation"
 import { cn } from "@/lib/utils"
@@ -188,7 +187,6 @@ export function GlobalHeader() {
         </div>
 
         <div className="flex min-w-0 items-center gap-2">
-          <AiSearch className="hidden sm:inline-flex" />
           {/* Both switchers drop into the mobile menu below `sm`: at 390px the
               brand, a switcher, the register CTA and the menu button already
               exceed the viewport and clip the menu button. */}
@@ -249,7 +247,6 @@ export function GlobalHeader() {
       {mobileOpen && (
         <div className="glass-chrome border-t backdrop-blur-xl backdrop-saturate-150 md:hidden">
           <nav className="flex flex-col gap-1 px-4 py-4">
-            <AiSearch className="mb-2 w-full justify-center" />
             <Link
               href={homeHref}
               onClick={closeMobile}

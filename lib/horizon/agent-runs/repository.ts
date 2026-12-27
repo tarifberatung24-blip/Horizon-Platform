@@ -40,7 +40,7 @@ type EventRow = Db["Tables"]["agent_run_events"]["Row"]
 const UNIQUE_VIOLATION = "23505"
 
 /** A Postgres/PostgREST error meaning the additive migration is not applied yet. */
-function isMissingSchema(error: { code?: string | null } | null): boolean {
+export function isMissingSchema(error: { code?: string | null } | null): boolean {
   return error?.code === "42703" || error?.code === "42P01" || error?.code === "PGRST204" || error?.code === "PGRST205"
 }
 
@@ -176,25 +176,29 @@ export class AgentRunRepository {
    * the same recovery pattern the case engine uses for `service_request_id`.
    */
   async createRun(input: NewRunInput): Promise<EngineResult<{ run: AgentRun; duplicate: boolean }>> {
-    const { data, error } = await this.client
-      .from("agent_runs")
-      .insert({
-        owner_id: this.userId,
-        case_id: input.caseId ?? null,
-        service_request_id: input.serviceRequestId ?? null,
-        ...(input.traceId ? { trace_id: input.traceId } : {}),
-        status: input.approvalRequired ? "awaiting_approval" : "queued",
-        objective: input.objective,
-        lead_agent: input.leadAgent,
-        idempotency_key: input.idempotencyKey,
-        prompt_version: input.promptVersion ?? null,
-        model_version: input.modelVersion ?? null,
-        skill_version: input.skillVersion ?? null,
-        input_references: (input.inputReferences ?? []) as unknown as Db["Tables"]["agent_runs"]["Insert"]["input_references"],
-        max_attempts: input.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-      })
-      .select("*")
-      .single()
+    // Only the columns `authenticated` may insert (see the engine migration's
+    // column grants): a request-scoped engine writes with the user's session, and
+    // naming `status` or `max_attempts` here made Postgres refuse every user-made
+    // run with 42501. Both columns have the right defaults (`queued`, 5); a run
+    // that needs approval is moved to `awaiting_approval` straight after, through
+    // the granted `status` update. Nothing claims a run from `agent_runs` directly
+    // (the dispatcher claims events), so the brief `queued` state is not picked up.
+    const row: Db["Tables"]["agent_runs"]["Insert"] = {
+      owner_id: this.userId,
+      case_id: input.caseId ?? null,
+      service_request_id: input.serviceRequestId ?? null,
+      ...(input.traceId ? { trace_id: input.traceId } : {}),
+      objective: input.objective,
+      lead_agent: input.leadAgent,
+      idempotency_key: input.idempotencyKey,
+      prompt_version: input.promptVersion ?? null,
+      model_version: input.modelVersion ?? null,
+      skill_version: input.skillVersion ?? null,
+      input_references: (input.inputReferences ?? []) as unknown as Db["Tables"]["agent_runs"]["Insert"]["input_references"],
+      // A non-default limit is a service-role (worker) capability only.
+      ...(input.maxAttempts !== undefined && input.maxAttempts !== DEFAULT_MAX_ATTEMPTS ? { max_attempts: input.maxAttempts } : {}),
+    }
+    const { data, error } = await this.client.from("agent_runs").insert(row).select("*").single()
 
     if (error?.code === UNIQUE_VIOLATION) {
       const existing = await this.getRunByIdempotencyKey(input.idempotencyKey)
@@ -202,7 +206,18 @@ export class AgentRunRepository {
       return fail("DUPLICATE_RUN_LOOKUP_FAILED", error.code)
     }
     if (error) return fail(error.message, error.code)
-    return ok({ run: mapRun(data), duplicate: false })
+    if (!input.approvalRequired) return ok({ run: mapRun(data), duplicate: false })
+
+    const held = await this.client
+      .from("agent_runs")
+      .update({ status: "awaiting_approval" })
+      .eq("id", data.id)
+      .eq("owner_id", this.userId)
+      .select("*")
+      .maybeSingle()
+    if (held.error) return fail(held.error.message, held.error.code)
+    if (!held.data) return fail("Run not found")
+    return ok({ run: mapRun(held.data), duplicate: false })
   }
 
   async getRunByIdempotencyKey(idempotencyKey: string): Promise<EngineResult<AgentRun>> {
@@ -229,7 +244,7 @@ export class AgentRunRepository {
     return ok(mapRun(data))
   }
 
-  async listRuns(options: { status?: AgentRunStatus; limit?: number } = {}): Promise<EngineResult<AgentRun[]>> {
+  async listRuns(options: { status?: AgentRunStatus; caseId?: string; limit?: number } = {}): Promise<EngineResult<AgentRun[]>> {
     let query = this.client
       .from("agent_runs")
       .select("*")
@@ -237,6 +252,7 @@ export class AgentRunRepository {
       .order("created_at", { ascending: false })
       .limit(Math.min(options.limit ?? 50, 200))
     if (options.status) query = query.eq("status", options.status)
+    if (options.caseId) query = query.eq("case_id", options.caseId)
     const { data, error } = await query
     if (error) return fail(error.message, error.code)
     return ok((data ?? []).map(mapRun))
@@ -370,6 +386,8 @@ export class AgentRunRepository {
     const terminal = input.status === "completed" || input.status === "failed" || input.status === "skipped"
     const nowIso = new Date().toISOString()
 
+    // Insert names only the columns `authenticated` may insert; the outcome
+    // columns are granted for update only, so they are written right after.
     const { data, error } = await this.client
       .from("agent_steps")
       .insert({
@@ -380,11 +398,6 @@ export class AgentRunRepository {
         status: input.status,
         attempt,
         input_reference: (input.inputReference ?? {}) as Db["Tables"]["agent_steps"]["Insert"]["input_reference"],
-        output_reference: (input.outputReference ?? {}) as Db["Tables"]["agent_steps"]["Insert"]["output_reference"],
-        error_code: input.errorCode ?? null,
-        error_message_safe: input.errorCode ? safeErrorMessage(input.errorCode) : null,
-        started_at: nowIso,
-        completed_at: terminal ? nowIso : null,
       })
       .select("*")
       .single()
@@ -393,7 +406,26 @@ export class AgentRunRepository {
       return fail("DUPLICATE_STEP_ATTEMPT", error.code)
     }
     if (error) return fail(error.message, error.code)
-    return ok(mapStep(data))
+
+    const outcome: Db["Tables"]["agent_steps"]["Update"] = {
+      started_at: nowIso,
+      completed_at: terminal ? nowIso : null,
+      error_code: input.errorCode ?? null,
+      error_message_safe: input.errorCode ? safeErrorMessage(input.errorCode) : null,
+      ...(input.outputReference
+        ? { output_reference: input.outputReference as Db["Tables"]["agent_steps"]["Update"]["output_reference"] }
+        : {}),
+    }
+    const written = await this.client
+      .from("agent_steps")
+      .update(outcome)
+      .eq("id", data.id)
+      .eq("owner_id", this.userId)
+      .select("*")
+      .maybeSingle()
+    if (written.error) return fail(written.error.message, written.error.code)
+    if (!written.data) return fail("Step not found")
+    return ok(mapStep(written.data))
   }
 
   private async nextStepAttempt(runId: string, stepKey: string): Promise<number> {
@@ -486,7 +518,8 @@ export class AgentRunRepository {
         idempotency_key: input.idempotencyKey,
         payload: (input.payload ?? {}) as Db["Tables"]["agent_run_events"]["Insert"]["payload"],
         available_at: input.availableAt ?? new Date().toISOString(),
-        max_attempts: input.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+        // `max_attempts` is not in the user-session insert grant; the default is 5.
+        ...(input.maxAttempts !== undefined && input.maxAttempts !== DEFAULT_MAX_ATTEMPTS ? { max_attempts: input.maxAttempts } : {}),
       })
       .select("*")
       .single()

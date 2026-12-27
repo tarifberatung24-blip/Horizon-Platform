@@ -1,4 +1,4 @@
-export const affiliateOfferIds = ["business-insurance", "kfz", "energy", "credit", "schufa"] as const
+export const affiliateOfferIds = ["business-insurance", "kfz", "energy", "credit", "schufa", "dsl"] as const
 
 export type AffiliateOfferId = (typeof affiliateOfferIds)[number]
 
@@ -6,7 +6,7 @@ export type AffiliateOfferId = (typeof affiliateOfferIds)[number]
  * Product grouping for the public surfaces. `insurance` covers the insurance hub;
  * the other categories keep the pre-existing offers classified for future reuse.
  */
-export const affiliateOfferCategories = ["insurance", "energy", "credit", "creditworthiness"] as const
+export const affiliateOfferCategories = ["insurance", "energy", "credit", "creditworthiness", "internet"] as const
 
 export type AffiliateOfferCategory = (typeof affiliateOfferCategories)[number]
 
@@ -25,6 +25,7 @@ type OfferEnvName =
   | "AFFILIATE_ENERGY_URL"
   | "AFFILIATE_CREDIT_URL"
   | "AFFILIATE_SCHUFA_URL"
+  | "AFFILIATE_DSL_URL"
 
 type OfferConfig = {
   id: AffiliateOfferId
@@ -43,6 +44,8 @@ const configs: Record<AffiliateOfferId, OfferConfig> = {
   kfz: { id: "kfz", envName: "AFFILIATE_KFZ_URL", category: "insurance", status: "active" },
   energy: { id: "energy", envName: "AFFILIATE_ENERGY_URL", category: "energy", status: "active" },
   credit: { id: "credit", envName: "AFFILIATE_CREDIT_URL", category: "credit", status: "active" },
+  // DSL has no embeddable calculator: only a deeplink, always opened through /go/dsl.
+  dsl: { id: "dsl", envName: "AFFILIATE_DSL_URL", category: "internet", status: "active" },
   // No approved SCHUFA affiliate partner exists. The entry is kept only so the
   // legacy id and its environment variable stay resolvable; it must never be
   // presented as an active partner product.

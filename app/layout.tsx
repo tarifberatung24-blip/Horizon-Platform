@@ -18,6 +18,8 @@ import { LanguageProvider } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { isAdminPath, isKintexWorkspacePath } from "@/lib/kintex-navigation"
 import { getAdmin } from "@/lib/admin/access"
+import { createClient } from "@/lib/supabase/server"
+import { greetingFirstName } from "@/lib/onboarding/display-name"
 import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { SITE_URL } from "@/lib/seo/site"
 import { JsonLdScript } from "@/components/seo/json-ld-script"
@@ -98,6 +100,22 @@ export default async function RootLayout({
   // shell, so a public page never pays for the extra auth lookup.
   const showAdminLink = !bareChrome && isKintexWorkspacePath(requestPath) ? Boolean(await getAdmin()) : false
 
+  // First name for the workspace top bar greeting. Read only inside the workspace
+  // shell; any failure just leaves the bare greeting.
+  let greetingName: string | null = null
+  if (!bareChrome && isKintexWorkspacePath(requestPath)) {
+    try {
+      const supabase = await createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (user) {
+        const { data: profile } = await supabase.from("profiles").select("first_name").eq("id", user.id).maybeSingle()
+        greetingName = greetingFirstName(profile?.first_name, user.user_metadata)
+      }
+    } catch {
+      greetingName = null
+    }
+  }
+
   return (
     <html lang={initialLocale} suppressHydrationWarning className={`${inter.variable} ${geistSans.variable} ${geistMono.variable} bg-background`}>
       <head>
@@ -122,7 +140,7 @@ export default async function RootLayout({
                 <SmokeLayer />
                 <NetworkThreads />
                 <GlobalHeader />
-                <Suspense fallback={null}><WorkspaceShell showAdminLink={showAdminLink}>{children}</WorkspaceShell></Suspense>
+                <Suspense fallback={null}><WorkspaceShell showAdminLink={showAdminLink} firstName={greetingName}>{children}</WorkspaceShell></Suspense>
                 <PwaServiceWorker />
                 <JourneyTracker />
                 <CookieNotice />

@@ -5,7 +5,7 @@ import { getAffiliateOffer, isAffiliateOfferId } from "@/lib/affiliate-offers"
 export const dynamicParams = false
 
 export function generateStaticParams() {
-  return ["business-insurance", "kfz", "energy", "credit", "schufa"].map((offer) => ({ offer }))
+  return ["business-insurance", "kfz", "energy", "credit", "schufa", "dsl"].map((offer) => ({ offer }))
 }
 
 export default async function OfferPage({ params }: { params: Promise<{ offer: string }> }) {

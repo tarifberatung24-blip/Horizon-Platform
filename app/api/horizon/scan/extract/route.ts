@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { checkRateLimit } from "@/lib/rate-limit"
+import { checkRateLimit, getRequestKey } from "@/lib/rate-limit"
 import { detectDocumentType } from "@/lib/documents/validation"
 import { TesseractOcrProvider } from "@/lib/office/workflow/ocr-provider"
 import { extractPdfPages } from "@/lib/office/workflow/pdf-extraction"
@@ -11,6 +11,8 @@ import { extractFields, type OcrPage } from "@/lib/scanner/field-extraction"
 
 export const runtime = "nodejs"
 
+const ANONYMOUS_MAX_OCR_PAGES = 2
+
 /**
  * Reads a scanned document and returns structured fields with evidence.
  *
@@ -20,6 +22,10 @@ export const runtime = "nodejs"
  * authenticated user, and it persists nothing. The bytes live for the duration
  * of the request and are dropped; no raw image and no extracted value is stored.
  *
+ * Signed-out visitors may scan too (the public Kfz/Strom/Gas pages use it), under a
+ * much stricter per-IP limit and with fewer OCR pages, because OCR is CPU-heavy. The
+ * result is the same and still nothing is stored.
+ *
  * The body is sent as `multipart/form-data` with a single `file` part, so a
  * mobile capture can post a Blob directly without base64 inflation.
  */
@@ -28,10 +34,11 @@ export async function POST(request: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ code: "AUTHENTICATION_REQUIRED" }, { status: 401 })
 
-  // OCR is CPU-heavy; cap it per user so one account cannot exhaust the worker.
-  const rate = checkRateLimit(`scan-extract:${user.id}`, { limit: 20, windowMs: 10 * 60_000 })
+  // OCR is CPU-heavy; cap it per user (or, signed out, per IP) so one caller cannot exhaust the worker.
+  const rate = user
+    ? checkRateLimit(`scan-extract:${user.id}`, { limit: 20, windowMs: 10 * 60_000 })
+    : checkRateLimit(getRequestKey(request, "scan-extract-anon"), { limit: 5, windowMs: 10 * 60_000 })
   if (!rate.allowed) {
     return NextResponse.json(
       { code: "SCAN_RATE_LIMITED" },
@@ -61,7 +68,7 @@ export async function POST(request: Request) {
     if (detected === "application/pdf") {
       const textPages = await extractPdfPages(bytes)
       const scanned = textPages.filter((page) => page.needsOcr).map((page) => page.pageNo)
-      const ocrPages = scanned.length ? await ocrScannedPdfPages(bytes, scanned.slice(0, MAX_OCR_PAGES)) : []
+      const ocrPages = scanned.length ? await ocrScannedPdfPages(bytes, scanned.slice(0, user ? MAX_OCR_PAGES : ANONYMOUS_MAX_OCR_PAGES)) : []
       const ocrByPage = new Map(ocrPages.map((page) => [page.pageNo, page]))
       pages = textPages.map((page) => {
         const ocr = ocrByPage.get(page.pageNo)

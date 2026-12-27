@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic"
 export async function GET() {
   const smtp = await resolveSmtpConfig()
   return NextResponse.json(
-    readPlatformStatus(process.env, { configured: smtp.config.ok, source: smtp.source }),
+    readPlatformStatus(process.env, { configured: smtp.config.ok, source: smtp.source, host: smtp.config.ok ? smtp.config.config.host : undefined }),
     { headers: { "Cache-Control": "no-store" } },
   )
 }

@@ -81,6 +81,20 @@ export type Report = {
   upcomingDeadlines: number
 }
 
+/**
+ * Letter and contract deadlines: the only notifications that are written for a
+ * user, shown in the mailbox and, when the user opted in, e-mailed. Reports and
+ * nudges are switched off (owner decision, 2026-12-24).
+ */
+export const DEADLINE_KINDS: readonly NotificationKind[] = [
+  "deadline_30",
+  "deadline_7",
+  "letter_deadline_7",
+  "letter_deadline_2",
+  "letter_deadline_0",
+  "letter_deadline_missed",
+]
+
 export type NotificationDraft = {
   kind: NotificationKind
   dedupeKey: string

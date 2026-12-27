@@ -40,9 +40,9 @@ const copy = {
     analyze: "Направи план",
     analyzing: "Съставям плана…",
     extractFailed: "Текстът не можа да се извлече. Постави го ръчно по-долу.",
-    ocrRequired: "Това изглежда сканирано копие без текст. Постави текста ръчно по-долу.",
+    ocrRequired: "Не успях да прочета текста от файла. Опитай с по-ясна снимка или постави текста ръчно по-долу.",
     tooLarge: "Файлът е твърде голям (макс. 10 MB).",
-    typeUnsupported: "Поддържа се само PDF.",
+    typeUnsupported: "Поддържат се PDF, JPG и PNG.",
     analyzeFailed: "Планът не можа да се състави. Опитай отново.",
     rateLimited: "Твърде много заявки. Изчакай малко и опитай отново.",
     authRequired: "Влез в профила си, за да използваш Шуфа помощта.",
@@ -81,9 +81,9 @@ const copy = {
     analyze: "Plan erstellen",
     analyzing: "Plan wird erstellt …",
     extractFailed: "Der Text konnte nicht ausgelesen werden. Bitte unten manuell einfügen.",
-    ocrRequired: "Das sieht nach einem Scan ohne Textebene aus. Bitte den Text unten einfügen.",
+    ocrRequired: "Ich konnte den Text nicht lesen. Versuche ein schärferes Foto oder füge den Text unten ein.",
     tooLarge: "Die Datei ist zu groß (max. 10 MB).",
-    typeUnsupported: "Nur PDF wird unterstützt.",
+    typeUnsupported: "Unterstützt werden PDF, JPG und PNG.",
     analyzeFailed: "Der Plan konnte nicht erstellt werden. Bitte erneut versuchen.",
     rateLimited: "Zu viele Anfragen. Bitte kurz warten.",
     authRequired: "Bitte anmelden, um die SCHUFA-Hilfe zu nutzen.",
@@ -136,8 +136,9 @@ export function SchufaWorkspace() {
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const analyze = useCallback(async () => {
-    if (text.trim().length < 20) {
+  const analyze = useCallback(async (override?: string) => {
+    const source = typeof override === "string" ? override : text
+    if (source.trim().length < 20) {
       setError(c.noText)
       return
     }
@@ -147,7 +148,7 @@ export function SchufaWorkspace() {
       const response = await fetch("/api/schufa/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: source }),
       })
       const payload = (await response.json().catch(() => ({}))) as { plan?: SchufaPlan; code?: string }
       if (!response.ok || !payload.plan) {
@@ -169,7 +170,7 @@ export function SchufaWorkspace() {
         setError(c.tooLarge)
         return
       }
-      if (file.type !== "application/pdf") {
+      if (!["application/pdf", "image/jpeg", "image/png"].includes(file.type)) {
         setError(c.typeUnsupported)
         return
       }
@@ -187,6 +188,8 @@ export function SchufaWorkspace() {
         if (payload.status === "extracted" && payload.text) {
           setText(payload.text)
           setError(null)
+          // One press: a file that was read goes straight to the plan.
+          await analyze(payload.text)
         } else {
           setError(c.ocrRequired)
         }
@@ -196,7 +199,7 @@ export function SchufaWorkspace() {
         setBusy(false)
       }
     },
-    [c],
+    [c, analyze],
   )
 
   const restart = () => {
@@ -278,7 +281,7 @@ export function SchufaWorkspace() {
             <input
               ref={fileRef}
               type="file"
-              accept="application/pdf"
+              accept="application/pdf,image/jpeg,image/png"
               className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0]

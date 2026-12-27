@@ -15,6 +15,7 @@
  */
 
 import { z } from "zod"
+import { completeLegalBasis, repairLawBookNumerals } from "./legal-basis"
 
 export const LETTER_EXPLANATION_KIND = "letter_explanation"
 export const LETTER_EXPLANATION_VERSION = 1
@@ -54,9 +55,15 @@ export const letterExplanationModelSchema = z.object({
   deadlineEvidence: z.string(),
   urgency: z.enum(["high", "medium", "low"]),
   consequences: z.string(),
+  /** The law or paragraph, only as the letter cites it; empty when it names none. */
+  legalBasis: z.string(),
+  /** Realistic choices of the reader (pay, object, ask for more time, get advice). */
+  options: z.array(z.string()),
   nextSteps: z.array(z.string()),
   replyNeeded: z.boolean(),
   replyDraftDe: z.string(),
+  /** What the German draft says, in the reader's language, so they know what they send. */
+  replyMeaning: z.string(),
   confidence: z.number(),
 }).strict()
 
@@ -70,10 +77,23 @@ export type LetterExplanation = {
   /** `YYYY-MM-DD` or null when the letter states no unambiguous date. */
   deadline: string | null
   deadlineEvidence: string
+  /**
+   * Set by the server when no deadline was found but the text holds a date that
+   * cannot be one ("95.01.2027"): the photo hid a deadline. The screen then says
+   * so instead of "no deadline" and offers to enter the date.
+   */
+  deadlineUnclear?: boolean
+  /** Pages (1-based) of a scanned PDF that could not be read; the deadline may be on them. */
+  unreadPages?: number[]
   urgency: Urgency
   consequences: string
+  /** Empty when the letter names no law. Older stored rows have none. */
+  legalBasis: string
+  options: string[]
   nextSteps: string[]
   replyDraftDe: string | null
+  /** What the draft says, in the reader's language. Older stored rows have none. */
+  replyMeaning?: string
   confidence: number
 }
 
@@ -115,6 +135,22 @@ export function parseIsoDate(value: string | null | undefined): string | null {
   return `${y}-${m}-${d}`
 }
 
+/**
+ * True when the reading holds a dd.mm.yyyy date that cannot exist (day over 31, month over 12,
+ * zero) or one with a letter where a digit belongs ("O5.01.2027"): OCR damaged a date.
+ * A "no deadline" answer for such a text must not look like a letter without a deadline.
+ */
+export function hasUnclearDate(text: string): boolean {
+  const confusable = "[0-9OolISB|]"
+  for (const m of text.matchAll(new RegExp(`(?<![\\w.])(${confusable}{1,2})\\s?[.,]\\s?(${confusable}{1,2})\\s?[.,]\\s?(2${confusable}{3})(?![\\w])`, "g"))) {
+    const parts = [m[1], m[2], m[3]]
+    if (parts.some((part) => /\D/.test(part))) return true
+    const day = Number(parts[0]), month = Number(parts[1])
+    if (day < 1 || day > 31 || month < 1 || month > 12) return true
+  }
+  return false
+}
+
 /** Whole calendar days from `today` (its UTC date) until `deadline`. Negative = missed. */
 export function daysUntil(deadline: string, today: Date): number | null {
   const iso = parseIsoDate(deadline)
@@ -147,14 +183,17 @@ export function resolveUrgency(modelUrgency: Urgency, days: number | null): Urge
  * Returns null when the answer does not match the schema; the caller then shows
  * the fallback instead of half a result.
  */
-export function normalizeLetterExplanation(raw: unknown, today: Date = new Date()): LetterExplanation | null {
-  const parsed = letterExplanationModelSchema.safeParse(raw)
+export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(), letterText = ""): LetterExplanation | null {
+  // Answers without `legalBasis`, `options` or `replyMeaning` still count.
+  const source = raw && typeof raw === "object" && !Array.isArray(raw) ? { legalBasis: "", options: [], replyMeaning: "", ...raw } : raw
+  const parsed = letterExplanationModelSchema.safeParse(source)
   if (!parsed.success) return null
   const value = parsed.data
   const meaning = clipMultiline(value.meaning, 1500)
   const nextSteps = value.nextSteps.map((step) => clip(step, 280)).filter(Boolean).slice(0, 6)
   if (!meaning || nextSteps.length === 0) return null
   const deadline = parseIsoDate(value.deadline)
+  // The draft is kept whenever the model wrote one; `replyNeeded` only says whether a reply is required.
   const reply = clipMultiline(value.replyDraftDe, 3000)
   return {
     senderType: value.senderType,
@@ -165,8 +204,11 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
     deadlineEvidence: deadline ? clip(value.deadlineEvidence, 280) : "",
     urgency: resolveUrgency(value.urgency, deadline ? daysUntil(deadline, today) : null),
     consequences: clipMultiline(value.consequences, 800),
+    legalBasis: clip(completeLegalBasis(value.legalBasis, letterText), 300),
+    options: value.options.map((option) => clip(option, 280)).filter(Boolean).slice(0, 4),
     nextSteps,
-    replyDraftDe: value.replyNeeded && reply ? reply : null,
+    replyDraftDe: reply || null,
+    replyMeaning: reply ? clipMultiline(value.replyMeaning, 800) : "",
     confidence: Math.min(1, Math.max(0, Number.isFinite(value.confidence) ? value.confidence : 0)),
   }
 }
@@ -185,7 +227,13 @@ export function readStoredLetterExplanation(result: unknown): StoredLetterExplan
     version: LETTER_EXPLANATION_VERSION,
     locale: row.locale,
     provider: typeof row.provider === "string" ? row.provider : "ai",
-    explanation: { ...e, deadline: parseIsoDate(e.deadline) },
+    explanation: {
+      ...e,
+      deadline: parseIsoDate(e.deadline),
+      legalBasis: typeof e.legalBasis === "string" ? repairLawBookNumerals(e.legalBasis) : "",
+      replyMeaning: typeof e.replyMeaning === "string" ? e.replyMeaning : "",
+      options: Array.isArray(e.options) ? e.options.filter((option): option is string => typeof option === "string") : [],
+    },
     ...(typeof row.readingConfidence === "number" && row.readingConfidence >= 0 && row.readingConfidence <= 1
       ? { readingConfidence: row.readingConfidence }
       : {}),

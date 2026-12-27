@@ -1,0 +1,69 @@
+%PDF-1.4
+%Ã¢Ã£ÃÃ“
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 850 >>
+stream
+BT
+/F1 11 Tf
+50 780 Td
+(Stadtwerke Test GmbH) Tj
+0 -16 Td
+(Musterallee 12, 10115 Berlin) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Vertrag ueber Stromlieferung - Synthetisches Testdokument) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Anbieter: Stadtwerke Test GmbH) Tj
+0 -16 Td
+(Vertragsnummer: TEST-2026-001) Tj
+0 -16 Td
+(Vertragsinhaber: Max Mustermann) Tj
+0 -16 Td
+(Vertragsbeginn: 01.01.2025) Tj
+0 -16 Td
+(Vertragsende: 31.12.2026) Tj
+0 -16 Td
+(Laufzeit: 24 Monate) Tj
+0 -16 Td
+(Kündigungsfrist: 3 Monate zum Vertragsende) Tj
+0 -16 Td
+(Kündigung bis: 30.09.2026) Tj
+0 -16 Td
+() Tj
+0 -16 Td
+(Hinweis: Dies ist ein vollständig synthetisches Dokument für automatisierte Tests.) Tj
+0 -16 Td
+(Es enthält keine echten personenbezogenen Daten. Alle Angaben, Namen und Nummern) Tj
+0 -16 Td
+(sind frei erfunden und dienen ausschließlich der Funktionsprüfung des Chat-Workflows.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000019 00000 n 
+0000000068 00000 n 
+0000000125 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1248
+%%EOF
