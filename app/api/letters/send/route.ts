@@ -6,6 +6,9 @@ import { redactRecipient } from "@/lib/horizon/send/recipient"
 import { computeSha256 } from "@/lib/horizon/pdf/source"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { DocumentValidationError, validateDocument } from "@/lib/documents/validation"
+import { SENT_MESSAGE_KEY } from "@/lib/chat/stored-email"
+import { createCaseEngine } from "@/lib/horizon/case"
+import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { checkRateLimit } from "@/lib/rate-limit"
 import {
   OUTGOING_MAX_BODY,
@@ -119,6 +122,27 @@ export async function POST(request: Request) {
     })
   } catch {
     console.error("[letters/send] audit_failed")
+  }
+
+  // The conversation remembers that this one went out, so reopening it does not offer to send it again.
+  const caseId = text(form.get("caseId"))
+  const sourceId = text(form.get("sourceId"))
+  if (UUID_PATTERN.test(caseId) && UUID_PATTERN.test(sourceId)) {
+    try {
+      const engine = await createCaseEngine()
+      const owned = engine.repository ? await engine.repository.getMine(caseId) : null
+      if (engine.repository && owned?.data) {
+        const noted = await engine.repository.addMessage(caseId, {
+          role: "assistant",
+          locale: owned.data.conversationLocale,
+          content: `${owned.data.conversationLocale === "de" ? "Gesendet an" : "Изпратено до"} ${recipient.to}`,
+          idempotencyKey: `${SENT_MESSAGE_KEY}${sourceId}`,
+        })
+        if (noted.error) console.error("[letters/send] sent_note_failed")
+      }
+    } catch {
+      console.error("[letters/send] sent_note_failed")
+    }
   }
 
   return json({ status: "sent", providerMessageId: outcome.providerMessageId }, 200)

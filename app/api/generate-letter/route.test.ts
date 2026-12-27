@@ -182,7 +182,7 @@ describe("POST /api/generate-letter", () => {
     expect(state.repository.getMine).toHaveBeenCalledWith(CASE_ID)
     expect(state.repository.createCase).not.toHaveBeenCalled()
     expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "user", content: validRequest.description }))
-    expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "assistant", content: "Sehr geehrte Damen und Herren" }))
+    expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "assistant", content: expect.stringMatching(/^Sehr geehrte Damen und Herren\n\n---\nПревод:\nУважаеми госпожи и господа$/), idempotencyKey: expect.stringMatching(/^generate-letter:german:/) }))
   })
 
   it("reports a foreign case as missing before contacting the provider", async () => {

@@ -453,7 +453,7 @@ export function ChatDashboard({
         return
       }
       if (letter.caseId) rememberCase(letter.caseId)
-      dispatch({ type: "patch_email", id, patch: { phase: "ready", letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
+      dispatch({ type: "patch_email", id, patch: { phase: "ready", sourceId: letter.messageId ?? null, letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
     } catch {
       dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: "generic" } })
     }
@@ -943,12 +943,12 @@ function ChatBubble({
                     : explainer.unavailable}
           </p>
         ) : null}
-        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} signerName={signerName} suggestedRecipient={item.suggestedRecipient ?? null} /> : null}
+        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} signerName={signerName} suggestedRecipient={item.suggestedRecipient ?? null} caseId={getCaseId()} sent={item.sent} /> : null}
       </div>
     )
   }
 
-  if (item.kind === "email") return <EmailCard item={item} gmailConnected={gmailConnected} />
+  if (item.kind === "email") return <EmailCard item={item} gmailConnected={gmailConnected} caseId={getCaseId()} />
 
   if (item.kind === "missing") return <MissingFields item={item} onAnswer={onAnswer} />
 
@@ -1229,6 +1229,7 @@ function DocumentCard({
               gmailConnected={gmailConnected}
               signerName={signerName}
               suggestedRecipient={item.recipient ?? item.result.suggestedRecipient}
+              caseId={getCaseId()}
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
@@ -1481,7 +1482,7 @@ function EmailCallbackCard({
 }
 
 /** An e-mail the person asked for: what it says, then recipient, subject and German text, sent with one press. */
-function EmailCard({ item, gmailConnected }: { item: EmailItem; gmailConnected: boolean }) {
+function EmailCard({ item, gmailConnected, caseId }: { item: EmailItem; gmailConnected: boolean; caseId: string | null }) {
   const { locale, t } = useLanguage()
   const errors = t.outgoingLetter.errors
   if (item.phase === "writing" || !item.letter) {
@@ -1499,6 +1500,8 @@ function EmailCard({ item, gmailConnected }: { item: EmailItem; gmailConnected: 
         recipient={item.to}
         meaning={locale === "bg" ? item.letter.bulgarian : null}
         gmailConnected={gmailConnected}
+        source={item.sourceId ? { caseId, id: item.sourceId } : null}
+        sent={item.sent}
       />
     </GlassCard>
   )
@@ -1698,7 +1701,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null }) {
+function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -1756,6 +1759,8 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
             <ReplyDraftSend
               explanation={e}
               signerName={signerName}
+              source={{ caseId, id: documentId }}
+              sent={sent}
               suggestedRecipient={suggestedRecipient}
               gmailConnected={gmailConnected}
             />

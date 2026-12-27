@@ -26,7 +26,8 @@ import { LOCALE_COOKIE_KEY } from "@/lib/i18n/language-context"
 import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
-import { buildChatHistory } from "@/lib/chat/history"
+import { buildChatHistory, type HistoryLetter } from "@/lib/chat/history"
+import { LETTER_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
 
@@ -135,6 +136,7 @@ export default async function DashboardPage({
       supabase.from("profiles").select("first_name,last_name").eq("id", user.id).maybeSingle(),
       loadEmailConnection(),
     ])
+    const signerName = [chatProfile.data?.first_name, chatProfile.data?.last_name].filter(Boolean).join(" ") || null
     // `?case=<id>` continues one of the caller's own cases in the chat. It is read
     // with the caller's session; anything that is not theirs is simply not shown.
     const continued = chatEngine.repository && typeof params.case === "string" && UUID_PATTERN.test(params.case)
@@ -152,8 +154,25 @@ export default async function DashboardPage({
           ? runEngine.service.runs.listRuns({ caseId: continued.data.id, limit: 20 })
           : Promise.resolve({ data: [], error: null }),
       ])
+      // The letters explained in this conversation, read with the caller's session and household.
+      const letterIds = [...new Set((messages.data ?? []).flatMap((message) => LETTER_MESSAGE_KEY.exec(message.idempotencyKey ?? "")?.[1] ?? []))].slice(-10)
+      const letters = new Map<string, HistoryLetter>()
+      if (letterIds.length > 0) {
+        const { data: rows } = await supabase.from("documents").select("id,original_filename,extracted_text").in("id", letterIds).eq("household_id", householdId)
+        await Promise.all((rows ?? []).map(async (row) => {
+          const stored = await loadStoredLetterExplanation(supabase, { documentId: row.id, userId: user.id, locale })
+          if (!stored.data) return
+          letters.set(row.id, {
+            filename: row.original_filename,
+            result: stored.data,
+            suggestedRecipient: suggestLetterRecipient({ sourceText: row.extracted_text ?? "", senderName: stored.data.explanation.senderName, ownEmail: user.email ?? null }),
+          })
+        }))
+      }
       initialItems = buildChatHistory({
         caseId: continued.data.id,
+        signerName,
+        letters,
         messages: messages.data ?? [],
         runs: runs.data ?? [],
       })
@@ -169,7 +188,7 @@ export default async function DashboardPage({
         error: typeof params.email_error === "string" ? params.email_error : null,
       }}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
-      signerName={[chatProfile.data?.first_name, chatProfile.data?.last_name].filter(Boolean).join(" ") || null}
+      signerName={signerName}
       costProfile={{
         firstName: greetingFirstName(chatProfile.data?.first_name, user.user_metadata),
         lastName: typeof chatProfile.data?.last_name === "string" ? chatProfile.data.last_name : null,

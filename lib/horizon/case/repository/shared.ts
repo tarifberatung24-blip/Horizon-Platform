@@ -128,6 +128,7 @@ export function mapMessage(row: MessageRow): CaseMessage {
     locale: row.locale,
     content: row.content,
     createdAt: row.created_at,
+    ...(row.idempotency_key ? { idempotencyKey: row.idempotency_key } : {}),
   }
 }
 

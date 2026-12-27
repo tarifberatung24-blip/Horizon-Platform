@@ -59,6 +59,11 @@ export function namedRecipient(message: string): string | null {
   return ADDRESSED.exec(message)?.[1] ?? null
 }
 
+/** Any address in the person's request, the one after "до …" first. */
+export function requestRecipient(message: string): string | null {
+  return namedRecipient(message) ?? EMAIL.exec(message)?.[0] ?? null
+}
+
 export type ChatLetterTurn =
   /** Write an e-mail. `complete` is false when the message says nothing about its content. */
   | { kind: "email"; to: string | null; complete: boolean }
@@ -69,7 +74,7 @@ export function detectLetterTurn(message: string, options: { hasContext?: boolea
   const text = message.trim()
   if (containsLetterText(text)) {
     const to = namedRecipient(text)
-    return asksToWrite(ownWords(text)) ? { kind: "email", to: to ?? EMAIL.exec(text)?.[0] ?? null, complete: true } : { kind: "letter", to }
+    return asksToWrite(ownWords(text)) ? { kind: "email", to: requestRecipient(text), complete: true } : { kind: "letter", to }
   }
   const to = EMAIL.exec(text)?.[0] ?? null
   const rest = text.replace(new RegExp(EMAIL, "g"), " ")

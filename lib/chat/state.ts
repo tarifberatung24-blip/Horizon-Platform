@@ -41,6 +41,9 @@ export type ChatItem =
       phase: "writing" | "ready" | "failed"
       to: string | null
       letter: { german: string; bulgarian: string; subject: string } | null
+      /** The stored message with this text. */
+      sourceId?: string | null
+      sent?: boolean
       /** The route's error code, so the screen can name the problem. */
       failure: string | null
     }
@@ -56,6 +59,8 @@ export type ChatItem =
       uploadCode: string | null
       /** Authority address found in the letter, for the editable reply recipient. */
       suggestedRecipient?: string | null
+      /** The reply was sent earlier in this conversation. */
+      sent?: boolean
     }
   | { id: string; kind: "run"; runId: string; caseId: string; status: string; busy: boolean }
   /** A question for data the case strictly needs; the answer resends the same turn. */
