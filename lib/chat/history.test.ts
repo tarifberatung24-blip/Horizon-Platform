@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { buildChatHistory } from "./history"
+import { formatStoredEmail, parseStoredEmail } from "./stored-email"
 
 const CASE = "c1"
 
@@ -33,5 +34,24 @@ describe("buildChatHistory", () => {
 
   it("is empty for a case with nothing stored", () => {
     expect(buildChatHistory({ caseId: CASE, messages: [], runs: [] })).toEqual([])
+  })
+
+  it("brings an e-mail back as its card, signed, with recipient, and knows when it was sent", () => {
+    const at = "2026-12-28T00:00:00Z"
+    const content = formatStoredEmail({ subject: "Treffen", german: "Hallo,\n\nich komme später.\n\nViele Grüße\n[Name]", bulgarian: "Здравей,\n\nзакъснявам.\n\nПоздрави\n[Name]" })
+    const messages = [
+      { id: "m1", role: "user" as const, content: "Подготви имейл до x@example.de, че закъснявам", createdAt: at },
+      { id: "m2", role: "assistant" as const, content, createdAt: at, idempotencyKey: "generate-letter:german:c1:abc" },
+    ]
+    const [, card] = buildChatHistory({ caseId: CASE, messages, runs: [], signerName: "Ivan Petrov" })
+    expect(card).toMatchObject({ kind: "email", to: "x@example.de", sent: false, sourceId: "m2", letter: { subject: "Treffen", german: "Hallo,\n\nich komme später.\n\nViele Grüße\nIvan Petrov" } })
+    expect(card.kind === "email" && card.letter?.bulgarian).toMatch(/Ivan Petrov$/)
+    const later = buildChatHistory({ caseId: CASE, messages: [...messages, { id: "m3", role: "assistant", content: "Изпратено до new@example.de", createdAt: at, idempotencyKey: "letter-sent:m2" }], runs: [] })
+    expect(later).toHaveLength(2)
+    expect(later[1]).toMatchObject({ kind: "email", sent: true, to: "new@example.de" })
+  })
+
+  it("reads an e-mail stored before the subject was kept", () => {
+    expect(parseStoredEmail("Hallo,\n\nTest.")).toEqual({ subject: "", german: "Hallo,\n\nTest.", bulgarian: "" })
   })
 })

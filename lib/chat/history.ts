@@ -8,21 +8,61 @@
  * - A user message is a user bubble; an assistant message (the answer a run
  *   stored) is an assistant bubble. Ids match the live screen (`answer-<messageId>`,
  *   `run-<runId>`), so a later refresh adds nothing twice.
+ * - An e-mail written here and an explained letter come back as their card (recipient,
+ *   text, send button), signed with the name; one that was sent says so.
  * - A run that is waiting, working, failed or stopped keeps its card, so its
  *   approve/refresh state survives the reload. A completed run is not repeated:
  *   its answer is already in the conversation. A cancelled one is dropped.
  */
 
+import { finishLetter } from "@/lib/letters/letter-details"
+import type { StoredLetterExplanation } from "@/lib/letters/explanation"
+import { requestRecipient } from "./email-intent"
 import type { ChatItem } from "./state"
+import { EMAIL_MESSAGE_KEY, LETTER_MESSAGE_KEY, SENT_MESSAGE_KEY, parseStoredEmail } from "./stored-email"
 
-export type HistoryMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string }
+export type HistoryMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string; idempotencyKey?: string | null }
 export type HistoryRun = { id: string; caseId: string | null; status: string; createdAt: string }
+
+/** One explained letter of the conversation, read again with the caller's session. */
+export type HistoryLetter = { filename: string; result: StoredLetterExplanation; suggestedRecipient: string | null }
 
 const HIDDEN_RUN_STATUSES: readonly string[] = ["completed", "cancelled"]
 
-export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[] }): ChatItem[] {
+export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[]; signerName?: string | null; letters?: ReadonlyMap<string, HistoryLetter> }): ChatItem[] {
   const entries: Array<{ at: number; order: number; item: ChatItem }> = []
+  // What was sent, and the address it really went to.
+  const sent = new Map(input.messages.flatMap((message) => (message.idempotencyKey?.startsWith(SENT_MESSAGE_KEY) ? [[message.idempotencyKey.slice(SENT_MESSAGE_KEY.length), requestRecipient(message.content)] as const] : [])))
+  const shownLetters = new Set<string>()
+  let request = ""
   input.messages.forEach((message, index) => {
+    const key = message.role === "assistant" ? message.idempotencyKey ?? "" : ""
+    if (key.startsWith(SENT_MESSAGE_KEY)) return
+    if (message.role === "user") request = message.content
+    const card = (item: ChatItem) => entries.push({ at: Date.parse(message.createdAt) || 0, order: index, item })
+    if (key.startsWith(EMAIL_MESSAGE_KEY)) {
+      const email = parseStoredEmail(message.content)
+      const sign = (text: string) => (text ? finishLetter(text, input.signerName ?? null) : "")
+      card({
+        id: `email-${message.id}`,
+        kind: "email",
+        phase: "ready",
+        to: sent.get(message.id) ?? requestRecipient(request),
+        letter: { subject: email.subject, german: sign(email.german), bulgarian: sign(email.bulgarian) },
+        failure: null,
+        sourceId: message.id,
+        sent: sent.has(message.id),
+      })
+      return
+    }
+    const documentId = LETTER_MESSAGE_KEY.exec(key)?.[1]
+    const letter = documentId ? input.letters?.get(documentId) : undefined
+    if (documentId && letter) {
+      if (shownLetters.has(documentId)) return
+      shownLetters.add(documentId)
+      card({ id: `letter-${documentId}`, kind: "letter", documentId, phase: "ready", failure: null, uploadCode: null, sent: sent.has(documentId), ...letter, suggestedRecipient: sent.get(documentId) ?? letter.suggestedRecipient })
+      return
+    }
     entries.push({
       at: Date.parse(message.createdAt) || 0,
       order: index,

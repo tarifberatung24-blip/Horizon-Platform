@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { checkNoNewIdentifiers } from "@/lib/welcome-desk/translation-guard"
 import { ChatModelError, chatCompletionChain, resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
 import { createCaseEngine } from "@/lib/horizon/case"
+import { EMAIL_MESSAGE_KEY, formatStoredEmail } from "@/lib/chat/stored-email"
 import { chatCaseTitle } from "@/lib/chat/turn"
 import { cleanSenderName, finishLetter } from "@/lib/letters/letter-details"
 import { proposedSubject } from "@/lib/letters/outgoing-mail"
@@ -203,6 +204,7 @@ export async function POST(request: Request) {
   // The case keeps the unsigned text, because case messages can go back to a model as context.
   const unsignedGerman = finishLetter(result.german, null)
 
+  let messageId: string | null = null
   let caseId: string | null = validatedCaseId
   try {
     if (engine?.userId && engine.repository) {
@@ -228,10 +230,11 @@ export async function POST(request: Request) {
         const assistantMessage = await engine.repository.addMessage(caseId, {
           role: "assistant",
           locale,
-          content: unsignedGerman,
-          idempotencyKey: `generate-letter:german:${caseId}:${contentFingerprint(unsignedGerman)}`,
+          content: formatStoredEmail({ subject, german: unsignedGerman, bulgarian: finishLetter(result.bulgarian, null) }),
+          idempotencyKey: `${EMAIL_MESSAGE_KEY}${caseId}:${contentFingerprint(unsignedGerman)}`,
         })
         if (assistantMessage.error) console.error("[generate-letter] message_failed", { role: "assistant" })
+        else messageId = assistantMessage.data?.id ?? null
       }
     }
   } catch {
@@ -244,6 +247,7 @@ export async function POST(request: Request) {
       bulgarian: finishLetter(result.bulgarian, userName),
       subject,
       ...(caseId ? { caseId } : {}),
+      ...(messageId ? { messageId } : {}),
     },
     { status: 200 },
   )
