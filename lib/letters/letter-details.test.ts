@@ -36,6 +36,13 @@ describe("finishLetter", () => {
     expect(remainingPlaceholders(letter)).toEqual(["[Datum]", "[Name]"])
   })
 
+  it("replaces a signature written as the words 'Ihr Name'", () => {
+    for (const end of ["\n\nIhr Name", "\n(Ihr Name)", " Ihr Name", "\n**Vor- und Nachname**"]) {
+      expect(finishLetter(`Hallo,\n\nTest.\n\nMit freundlichen Grüßen${end}`, "Ivan Petrov")).toMatch(/Grüßen\n+Ivan Petrov$/)
+    }
+    expect(remainingPlaceholders(finishLetter("Hallo,\n\nTest.\n\nViele Grüße\nIhr Name", null))).toEqual(["[Name]"])
+  })
+
   it("leaves a finished letter unchanged", () => {
     const letter = "Hallo Peter,\n\nam 3. Januar komme ich.\n\nViele Grüße\nIvan"
     expect(finishLetter(letter, "Ivan Petrov")).toBe(letter)

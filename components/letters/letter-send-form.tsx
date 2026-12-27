@@ -1,0 +1,207 @@
+"use client"
+
+import { useId, useState } from "react"
+import { Check, Copy, Mail, Send } from "lucide-react"
+
+import { PillButton } from "@/components/ui/desk"
+import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
+import { useLanguage } from "@/lib/i18n/language-context"
+import { localizedPath } from "@/lib/i18n/routing"
+import { unwrapFilledGaps } from "@/lib/letters/letter-details"
+import { withHorizonSignature } from "@/lib/letters/mail-signature"
+import { OUTGOING_MAX_BODY, OUTGOING_MAX_SUBJECT, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+
+export type LetterSendFormProps = {
+  /** The German e-mail text, already signed. */
+  german: string
+  subject: string
+  recipient?: string | null
+  /** What the German text says, in the reader's language. */
+  meaning?: string | null
+  /** Shown under the recipient, e.g. where the suggestion comes from. */
+  recipientNote?: string | null
+  gmailConnected?: boolean
+}
+
+const FIELD = "w-full rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+const SECONDARY = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-xs font-semibold text-[color:var(--text)] hover:bg-[var(--chip-hover)]"
+const LABEL = "block text-xs font-medium text-[color:var(--text)]"
+const ADDRESS = /^[^\s@,;:"'<>()[\]]+@[^\s@,;:"'<>()[\]]+\.[A-Za-z]{2,}$/
+
+/**
+ * A finished German e-mail: recipient, subject and text on screen, all editable, and one
+ * button that sends exactly what is shown from the person's own connected Gmail
+ * (`/api/letters/send`). That press is the confirmation of both recipient and text. Without
+ * a connected Gmail the e-mail opens in the person's own mail app instead.
+ */
+export function LetterSendForm({ german, subject: initialSubject, recipient = null, meaning = null, recipientNote = null, gmailConnected = false }: LetterSendFormProps) {
+  const { locale, t } = useLanguage()
+  const copy = t.letterExplainer.reply
+  const send = t.outgoingLetter
+  const id = useId()
+  const [body, setBody] = useState(() => withHorizonSignature(german))
+  const [gaps] = useState(() => remainingPlaceholders(german))
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [subject, setSubject] = useState(initialSubject)
+  const [to, setTo] = useState(recipient ?? "")
+  const [phase, setPhase] = useState<"edit" | "sending" | "sent">("edit")
+  const [error, setError] = useState<string | null>(null)
+  const [gmailLost, setGmailLost] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const viaGmail = gmailConnected && !gmailLost
+  const openGaps = gaps.filter((gap) => body.includes(gap))
+  /** The text as it leaves: typed gap values filled in, brackets the person typed into dropped. */
+  const text = unwrapFilledGaps(
+    openGaps.reduce((current, gap) => (values[gap]?.trim() ? current.split(gap).join(values[gap].trim()) : current), body),
+    openGaps.filter((gap) => !values[gap]?.trim()),
+  )
+  const ready =
+    text.trim().length > 0 && text.length <= OUTGOING_MAX_BODY && subject.trim().length > 0 && remainingPlaceholders(text).length === 0
+  const addressOk = ADDRESS.test(to.trim())
+  const locked = phase !== "edit"
+
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  async function submit() {
+    if (phase !== "edit") return
+    setError(null)
+    setPhase("sending")
+    const form = new FormData()
+    form.set("to", to.trim())
+    form.set("subject", subject)
+    form.set("body", text)
+    form.set("confirmRecipient", "true")
+    form.set("confirmContent", "true")
+    try {
+      const response = await fetch("/api/letters/send", { method: "POST", body: form })
+      const payload = (await response.json().catch(() => null)) as { status?: string; code?: string } | null
+      if (response.ok && payload?.status === "sent") {
+        setBody(text)
+        setPhase("sent")
+        return
+      }
+      // A lost connection is no dead end: the form switches to the person's own mail app.
+      if (payload?.code === "CUSTOMER_GMAIL_UNAVAILABLE") setGmailLost(true)
+      const code = payload?.code ?? ""
+      setError(code in send.errors ? send.errors[code as keyof typeof send.errors] : send.errors.generic)
+    } catch {
+      setError(send.errors.generic)
+    }
+    setPhase("edit")
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] p-3">
+      {meaning ? (
+        <div>
+          <p className="text-xs font-medium text-[color:var(--text)]">{copy.meaning}</p>
+          <p className="mt-1 text-sm leading-6 whitespace-pre-line text-[color:var(--text)]">{meaning}</p>
+        </div>
+      ) : null}
+
+      <div className="space-y-1">
+        <label htmlFor={`${id}-to`} className={LABEL}>{copy.recipientLabel}</label>
+        <input
+          id={`${id}-to`}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={to}
+          readOnly={locked}
+          onChange={(event) => {
+            setTo(event.target.value)
+            setError(null)
+          }}
+          placeholder={copy.recipientPlaceholder}
+          className={`${FIELD} min-h-11`}
+        />
+        {recipientNote ? <p className="text-xs text-[color:var(--text-muted)]">{recipientNote}</p> : null}
+      </div>
+
+      <div className="space-y-1">
+        <label htmlFor={`${id}-subject`} className={LABEL}>{send.subjectLabel}</label>
+        <input
+          id={`${id}-subject`}
+          type="text"
+          lang="de"
+          maxLength={OUTGOING_MAX_SUBJECT}
+          value={subject}
+          readOnly={locked}
+          onChange={(event) => setSubject(event.target.value)}
+          className={`${FIELD} min-h-11`}
+        />
+      </div>
+
+      <div className="space-y-1">
+        <label htmlFor={`${id}-body`} className={LABEL}>{copy.textLabel}</label>
+        <textarea
+          id={`${id}-body`}
+          lang="de"
+          rows={10}
+          maxLength={OUTGOING_MAX_BODY}
+          value={body}
+          readOnly={locked}
+          onChange={(event) => {
+            setBody(event.target.value)
+            setCopied(false)
+          }}
+          className={`${FIELD} resize-y py-2 leading-6`}
+        />
+        {viaGmail ? (
+          <button type="button" onClick={() => void copyText()} className={SECONDARY}>
+            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
+            {copied ? copy.copied : copy.copy}
+          </button>
+        ) : null}
+      </div>
+
+      {openGaps.length > 0 ? (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-[color:var(--text)]">{copy.fillIn}</p>
+          {openGaps.map((gap) => (
+            <label key={gap} className="block space-y-1 text-xs text-[color:var(--text)]">
+              <span lang="de">{gap.slice(1, -1)}</span>
+              <input
+                type="text"
+                value={values[gap] ?? ""}
+                readOnly={locked}
+                onChange={(event) => setValues((current) => ({ ...current, [gap]: event.target.value }))}
+                className={`${FIELD} min-h-11`}
+              />
+            </label>
+          ))}
+        </div>
+      ) : null}
+
+      {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+
+      {phase === "sent" ? (
+        <p role="status" className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[color:var(--text)]">
+          <Check className="size-4" aria-hidden="true" />
+          {send.sent}
+        </p>
+      ) : viaGmail ? (
+        <PillButton variant="accent" icon={Send} disabled={!ready || !addressOk || locked} onClick={() => void submit()} className="min-h-14 w-full text-base">
+          {phase === "sending" ? send.sending : send.send}
+        </PillButton>
+      ) : (
+        <div className="space-y-2">
+          <OwnMailButtons to={to} subject={subject} body={text} disabled={!ready} />
+          <a href={localizedPath("/konto/integrationen/email", locale)} className={SECONDARY}>
+            <Mail className="size-3.5" aria-hidden="true" />
+            {copy.connectGmail}
+          </a>
+        </div>
+      )}
+    </div>
+  )
+}

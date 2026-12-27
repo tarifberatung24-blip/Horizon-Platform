@@ -1,13 +1,12 @@
 /**
- * Letter reply draft — recipient suggestion and mailto fallback.
+ * Letter reply draft — recipient suggestion, subject, text and mailto fallback.
  *
  * Pure and client-safe: no provider, no database, no clock. The suggestion is a
  * starting value for an editable field, never an automatic recipient; the send
  * pipeline still requires the user to confirm the address before anything leaves.
  */
 
-/** Provenance marker stored on a reply draft created from an explained letter. */
-export const LETTER_REPLY_DRAFT_MODEL = "horizon-letter-reply"
+import { finishLetter } from "./letter-details"
 
 export type SuggestLetterRecipientInput = {
   sourceText: string
@@ -88,6 +87,16 @@ export function replyDraftSubject(input: { subject?: string | null; senderName?:
   const sender = (input.senderName ?? "").trim()
   if (sender && !CYRILLIC.test(sender)) return `Antwort: ${sender}`
   return "Antwort auf Ihr Schreiben"
+}
+
+/** The reply as an e-mail text: no "Betreff:" line (it is the subject), no paper header, signed with the person's name. */
+export function replyDraftBody(draft: string, signerName: string | null): string {
+  const lines = draft.replace(/\r\n/g, "\n").split("\n")
+  const at = lines.findIndex((line) => line.trim())
+  const subjectAt = lines.findIndex((line) => SUBJECT_LINE.test(line))
+  // Only a heading line above the text; a "Betreff:" further down belongs to the letter.
+  if (subjectAt >= 0 && subjectAt - at <= 12) lines.splice(subjectAt, 1)
+  return finishLetter(lines.join("\n"), signerName)
 }
 
 function encodeMailtoAddress(value: string): string {

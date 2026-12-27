@@ -40,6 +40,7 @@ export function LetterExplainerView({
   initialDeadline = { done: false, overrideDate: null },
   initialSuggestedRecipient = null,
   gmailConnected = false,
+  signerName = null,
 }: {
   documentId: string
   filename: string
@@ -51,6 +52,8 @@ export function LetterExplainerView({
   initialSuggestedRecipient?: string | null
   /** Whether the user's Gmail mailbox is connected (connect link + mailto fallback otherwise). */
   gmailConnected?: boolean
+  /** The person's name from the profile; signs the reply. */
+  signerName?: string | null
 }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
@@ -308,8 +311,8 @@ export function LetterExplainerView({
             <DeskSectionHeader surface="glass" title={copy.reply.heading} />
             <div className="px-4 py-3">
               <ReplyDraftSend
-                documentId={documentId}
                 explanation={e}
+                signerName={signerName}
                 suggestedRecipient={state.suggestedRecipient ?? null}
                 gmailConnected={gmailConnected}
               />

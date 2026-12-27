@@ -160,6 +160,16 @@ describe("POST /api/generate-letter", () => {
     expect((await response.json()).subject).toBe(expected)
   })
 
+  it("gives the model the letter from the conversation and accepts numbers from it, but files only the request", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(answer(JSON.stringify({ german: "Hallo, Aktenzeichen 987654321.\n\nViele Grüße\nIhr Name", bulgarian: "Здравейте" })))
+    const response = await POST(request({ ...validRequest, context: "Letter from Jobcenter, Aktenzeichen 987654321" }))
+    expect(response.status).toBe(200)
+    expect((await response.json()).german).toMatch(/Viele Grüße\nTest User$/)
+    expect(String(state.fetch.mock.calls[0][1]?.body)).toContain("Letter from Jobcenter")
+    expect(state.repository.addMessage).not.toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ content: expect.stringContaining("Letter from Jobcenter") }))
+  })
+
   it("stores the description and German letter on the caller's case", async () => {
     vi.stubEnv("GROQ_API_KEY", "test-key")
     state.fetch.mockResolvedValueOnce(new Response(JSON.stringify({

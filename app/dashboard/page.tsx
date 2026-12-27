@@ -96,11 +96,12 @@ export default async function DashboardPage({
       ? await supabase.from("documents").select("id,original_filename,extracted_text").eq("id", documentId).eq("household_id", householdId).maybeSingle()
       : { data: null }
     if (!letter) redirect(backHref)
-    const [stored, deadlineStatus, emailConnection] = await Promise.all([
+    const [stored, deadlineStatus, emailConnection, signer] = await Promise.all([
       loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale }),
       // Owner-only (RLS). Before its migration the table is missing: no actions yet.
       supabase.from("letter_deadline_status").select("document_id,done_at,override_date").eq("document_id", letter.id).eq("user_id", user.id).maybeSingle(),
       loadEmailConnection(),
+      supabase.from("profiles").select("first_name,last_name").eq("id", user.id).maybeSingle(),
     ])
     const sourceText = typeof letter.extracted_text === "string" ? letter.extracted_text : ""
     const suggestedRecipient = suggestLetterRecipient({
@@ -118,6 +119,7 @@ export default async function DashboardPage({
         initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
         initialSuggestedRecipient={suggestedRecipient}
         gmailConnected={emailConnection.connected}
+        signerName={[signer.data?.first_name, signer.data?.last_name].filter(Boolean).join(" ") || null}
       />
     )
   }
@@ -167,6 +169,7 @@ export default async function DashboardPage({
         error: typeof params.email_error === "string" ? params.email_error : null,
       }}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
+      signerName={[chatProfile.data?.first_name, chatProfile.data?.last_name].filter(Boolean).join(" ") || null}
       costProfile={{
         firstName: greetingFirstName(chatProfile.data?.first_name, user.user_metadata),
         lastName: typeof chatProfile.data?.last_name === "string" ? chatProfile.data.last_name : null,
