@@ -1612,7 +1612,7 @@
     "warning": {
       "label": "Warnung",
       "title": "Betrug und Missbrauch erkennen",
-      "body": "Betrüger nutzen die Namen seriöser Dienstleister, um Vertrauen zu erschleichen. Wir fragen niemals per Telefon, SMS, E-Mail oder Messenger nach Passwörtern, PINs, TANs oder Überweisungen auf unbekannte Konten oder Krypto-Wallets. Bei Zweifeln: Kontakt abbrechen und uns direkt über horizon-platform.de erreichen."
+      "body": "Betrüger nutzen die Namen seriöser Dienstleister, um Vertrauen zu erschleichen. Wir fragen niemals per Telefon, SMS, E-Mail oder Messenger nach Passwörtern, PINs, TANs oder Überweisungen auf unbekannte Konten oder Krypto-Wallets. Bei Zweifeln: Kontakt abbrechen."
     },
     "methods": {
       "title": "Methoden von Betrügern",
@@ -1754,12 +1754,6 @@
           "text": "Betrug im Finanzbereich der BaFin unter bafin.de melden. Bei ELSTER-Betrug das Finanzamt informieren."
         }
       ]
-    },
-    "report": {
-      "title": "Missbrauch unseres Namens melden",
-      "text": "Wenn jemand HORIZON by VZG missbraucht, um Vertrauen zu erschleichen, möchten wir es sofort wissen. Schreiben Sie uns ausschließlich über unsere offiziellen Kanäle.",
-      "cta": "Verdacht melden",
-      "officialDomain": "Einzige offizielle Domain: horizon-platform.de"
     }
   }
 }
