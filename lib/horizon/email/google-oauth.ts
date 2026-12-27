@@ -132,17 +132,32 @@ function base64Url(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url")
 }
 
-export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
+/** Message text with CRLF line ends only, as RFC 5322 requires; a bare LF inside a CRLF message is a common spam signal. */
+function crlf(text: string): string {
+  return text.replace(/\r\n|\r|\n/g, "\r\n")
+}
+
+export function buildGmailMime(message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }, now: Date = new Date()): string {
+  const head = [`Date: ${now.toUTCString().replace("GMT", "+0000")}`, `From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0"]
+  const body = crlf(message.body)
+  if (message.attachments.length === 0) {
+    // A plain letter is one text/plain part, not a multipart wrapper around a single part.
+    return [...head, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body, ""].join("\r\n")
+  }
   const boundary = `=_HORIZON_${randomBytes(12).toString("hex")}`
-  const lines = [`From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", message.body]
+  const lines = [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body]
   for (const attachment of message.attachments) {
     lines.push(`--${boundary}`, `Content-Type: ${attachment.contentType}; name="${attachment.filename}"`, `Content-Disposition: attachment; filename="${attachment.filename}"`, "Content-Transfer-Encoding: base64", "", Buffer.from(attachment.bytes).toString("base64").replace(/(.{76})/g, "$1\r\n"))
   }
   lines.push(`--${boundary}--`, "")
+  return lines.join("\r\n")
+}
+
+export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
   const response = await fetch(GMAIL_SEND_ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ raw: base64Url(lines.join("\r\n")) }),
+    body: JSON.stringify({ raw: base64Url(buildGmailMime(message)) }),
   })
   if (!response.ok) throw new Error("gmail_send_failed")
   return response.json() as Promise<{ id?: string; threadId?: string }>

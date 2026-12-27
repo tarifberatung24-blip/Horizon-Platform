@@ -41,4 +41,15 @@ describe("sendGmail MIME message", () => {
     await sendGmail("token", { to: "a@b.de", from: "c@d.de", subject: "Mein Anliegen", body: "x", attachments: [] })
     expect(read()).toContain("Subject: Mein Anliegen\r\n")
   })
+
+  it("sends a plain letter as one text/plain part with CRLF line ends and a Date", async () => {
+    const read = capture()
+    await sendGmail("token", { to: "a@b.de", from: "c@d.de", subject: "Mein Anliegen", body: "Zeile 1\nZeile 2\n\n-- \nGesendet über Horizon", attachments: [] })
+    const mime = read()
+    expect(mime).toMatch(/^Date: /)
+    expect(mime).not.toContain("multipart")
+    expect(mime).toContain("Content-Type: text/plain; charset=UTF-8")
+    expect(mime.replace(/\r\n/g, "")).not.toMatch(/[\r\n]/)
+    expect(mime).toContain("Zeile 1\r\nZeile 2\r\n\r\n-- \r\nGesendet über Horizon")
+  })
 })
