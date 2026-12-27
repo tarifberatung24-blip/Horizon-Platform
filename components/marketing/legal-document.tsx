@@ -30,6 +30,7 @@ type LegalPageCopy = {
   description: string
   fields?: LegalField[]
   sections?: LegalSection[]
+  english?: LegalSection
   table?: LegalTable
 }
 
@@ -168,6 +169,15 @@ export async function LegalDocument({
             ) : null}
           </section>
         ))}
+
+        {copy.english ? (
+          <section lang="en" className="flex flex-col gap-3 border-t border-border pt-6">
+            <h2 className="text-xl font-semibold">{copy.english.title}</h2>
+            {copy.english.paragraphs?.map((paragraph, index) => (
+              <p key={index} className="leading-7 text-muted-foreground">{linkify(paragraph)}</p>
+            ))}
+          </section>
+        ) : null}
 
         {copy.table ? (
           <section className="flex flex-col gap-3 border-t border-border pt-6">
