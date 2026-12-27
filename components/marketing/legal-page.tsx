@@ -38,6 +38,7 @@ const legalHeadingBg: Record<string, string> = {
   "Internationale Datenübermittlungen": "Международни трансфери на данни",
   Kontaktanfragen: "Контактни запитвания",
   "Service-Anfragen": "Service заявки",
+  "Anmeldung mit Facebook oder Google": "Вход с Facebook или Google",
   Dokumentenupload: "Качване на документи",
   "Besondere Kategorien personenbezogener Daten": "Специални категории лични данни",
   "Lokale Demo-Daten": "Локални демо данни",
