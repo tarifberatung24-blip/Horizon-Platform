@@ -89,6 +89,21 @@ export function replyDraftSubject(input: { subject?: string | null; senderName?:
   return "Antwort auf Ihr Schreiben"
 }
 
+const DATE_GAP = "\\[(?:datum|date|дата)[^\\]\\n]{0,30}\\]"
+const LETTER_DATE_GAP = new RegExp(`(?:,)?\\s+(?:vom|от)\\s+${DATE_GAP}`, "gi")
+const DUE_DATE_GAP = new RegExp(`(bis(?:\\s+spätestens)?(?:\\s+(?:zum|am))?|spätestens(?:\\s+(?:zum|am))?|до|най-късно(?:\\s+(?:до|на))?)\\s+${DATE_GAP}`, "gi")
+
+/**
+ * Dates the model left open although nobody has to type them: "Ihr Schreiben vom [Datum]" is
+ * dropped, "bis zum [Datum]" gets the deadline the letter names (unless it has passed).
+ */
+export function fillKnownDates(text: string, deadline: string | null | undefined, today: Date = new Date()): string {
+  const withoutLetterDate = text.replace(LETTER_DATE_GAP, "")
+  if (!deadline || !/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < today.toISOString().slice(0, 10)) return withoutLetterDate
+  const date = deadline.split("-").reverse().join(".")
+  return withoutLetterDate.replace(DUE_DATE_GAP, `$1 ${date}`)
+}
+
 /** The reply as an e-mail text: no "Betreff:" line (it is the subject), no paper header, signed with the person's name. */
 export function replyDraftBody(draft: string, signerName: string | null): string {
   const lines = draft.replace(/\r\n/g, "\n").split("\n")

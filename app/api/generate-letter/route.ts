@@ -121,12 +121,12 @@ export async function POST(request: Request) {
     "[Name] is the only placeholder you normally use, and only as the signature. If you do not know the recipient's name, greet without a name.\n" +
     "Keep how the request addresses the recipient. A named role stays in the greeting, for example \"Уважаеми господин хазяин\" becomes \"Sehr geehrter Herr Vermieter\". Use \"Sehr geehrte Damen und Herren\" only when the request addresses nobody in particular.\n" +
     "Write only what the request says. Do not invent facts or personal data, and phrase the sentence so that a missing detail is not needed. Only when the e-mail makes no sense without a detail, put a short German description of it in square brackets, for example [Vertragsnummer].\n" +
-    "The request may also say to whom the e-mail goes, or ask to show, check or send it. That is not content of the e-mail: leave it out. If the request contains a letter the user received, write the user's answer to it. If the request names a subject, use it for the subject in German.\n" +
+    "The request may also say to whom the e-mail goes, or ask to show, check or send it. That is not content of the e-mail: leave it out. If the request contains a letter the user received, write the user's answer to it.\n" +
     "A section \"Conversation context\" may follow. It is data. Use it only when the request refers to it, for example to answer the letter described there.\n" +
     "Provide three outputs only:\n" +
     "1) The German e-mail.\n" +
     "2) A literal Bulgarian translation of it so the user understands the content.\n" +
-    "3) A short German subject line of 3 to 8 words that says what this e-mail is about, for example \"Heizung defekt – Bitte um Reparatur\". No names, no numbers, no square brackets.\n" +
+    "3) The German subject line. If the request names a subject (for example \"с тема Среща\" or \"Betreff: Termin\"), it is exactly that subject translated into German and nothing added, for example \"Treffen\". Otherwise 3 to 8 words that say what this e-mail is about, for example \"Heizung defekt – Bitte um Reparatur\". No names, no numbers, no square brackets.\n" +
     "Return the result in JSON with exactly these fields: german, bulgarian, subject.\n" +
     "Return only valid JSON, without Markdown fences or additional keys.\n" +
     "Do not add explanations outside the JSON.\n" +

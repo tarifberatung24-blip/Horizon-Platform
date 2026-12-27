@@ -3,10 +3,10 @@
 import { LetterSendForm } from "@/components/letters/letter-send-form"
 import { useLanguage } from "@/lib/i18n/language-context"
 import type { LetterExplanation } from "@/lib/letters/explanation"
-import { replyDraftBody, replyDraftSubject } from "@/lib/letters/reply-draft"
+import { fillKnownDates, replyDraftBody, replyDraftSubject } from "@/lib/letters/reply-draft"
 
 export type ReplyDraftSendProps = {
-  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning">
+  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning"> & Partial<Pick<LetterExplanation, "deadline">>
   suggestedRecipient?: string | null
   gmailConnected?: boolean
   /** The person's name from the profile; signs the reply. */
@@ -16,14 +16,14 @@ export type ReplyDraftSendProps = {
 /** The German reply to an explained letter, signed and ready to send with one press. */
 export function ReplyDraftSend({ explanation, suggestedRecipient = null, gmailConnected = false, signerName = null }: ReplyDraftSendProps) {
   const copy = useLanguage().t.letterExplainer.reply
-  const draft = explanation.replyDraftDe ?? ""
+  const draft = fillKnownDates(explanation.replyDraftDe ?? "", explanation.deadline)
   if (!draft.trim()) return null
   return (
     <LetterSendForm
       german={replyDraftBody(draft, signerName)}
       subject={replyDraftSubject({ ...explanation, body: draft })}
       recipient={suggestedRecipient}
-      meaning={explanation.replyMeaning}
+      meaning={fillKnownDates(explanation.replyMeaning ?? "", explanation.deadline)}
       recipientNote={suggestedRecipient ? copy.recipientHint : copy.recipientMissing}
       gmailConnected={gmailConnected}
     />

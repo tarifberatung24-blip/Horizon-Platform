@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildGmailComposeHref, buildMailtoHref, buildOwnMailHref, replyDraftSubject, suggestLetterRecipient } from "./reply-draft"
+import { buildGmailComposeHref, buildMailtoHref, buildOwnMailHref, replyDraftSubject, suggestLetterRecipient, fillKnownDates } from "./reply-draft"
 
 describe("suggestLetterRecipient", () => {
   it("finds the authority address and ignores the user's own email", () => {
@@ -78,5 +78,18 @@ describe("own mail links", () => {
     expect(buildOwnMailHref(long, false)).not.toContain("body=")
     expect(buildOwnMailHref(long, false)).toContain("mailto:amt@example.de?subject=Frist%20%26%20Zahlung")
     expect(buildOwnMailHref(long, true)).toContain("body=")
+  })
+})
+
+describe("fillKnownDates", () => {
+  const today = new Date("2026-12-28T10:00:00Z")
+  it("uses the letter's own deadline and drops the unknown date of the letter", () => {
+    expect(fillKnownDates("vielen Dank für Ihr Schreiben vom [Datum]. Ich zahle bis zum [Datum].", "2027-01-20", today)).toBe("vielen Dank für Ihr Schreiben. Ich zahle bis zum 20.01.2027.")
+    expect(fillKnownDates("Казваш, че ще платиш до [дата].", "2027-01-20", today)).toBe("Казваш, че ще платиш до 20.01.2027.")
+  })
+  it("never puts in a passed or unknown deadline", () => {
+    expect(fillKnownDates("Ich zahle bis zum [Datum].", "2026-12-01", today)).toContain("[Datum]")
+    expect(fillKnownDates("Ich zahle bis zum [Datum].", null, today)).toContain("[Datum]")
+    expect(fillKnownDates("Ich komme am [Datum].", "2027-01-20", today)).toContain("[Datum]")
   })
 })
