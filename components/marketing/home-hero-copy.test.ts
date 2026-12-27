@@ -7,10 +7,12 @@ const messages = (locale: "bg" | "de") =>
 const source = readFileSync(join(process.cwd(), "components/marketing/animated-hero.tsx"), "utf8")
 
 describe("home hero", () => {
-  it("is only the headline and two buttons, with no trial promise", () => {
+  it("is the headline, one benefit line and two buttons, with no trial promise", () => {
     expect(source).toContain("<HorizonWordmark")
-    expect(messages("bg").headline2).toBe("Твоят дигитален асистент в Германия")
-    expect(source).not.toMatch(/<ol|<p /)
+    expect(messages("bg").headline2).toBe("Едно ясно бъдеще за живота ти в Германия")
+    expect(messages("bg").subline).toBe("Писма, работа и помощи, обяснени на твоя език. Започни безплатно.")
+    expect(source).not.toMatch(/<ol/)
+    expect(source.match(/<p /g)).toHaveLength(1)
     expect(source.match(/<Link/g)).toHaveLength(2)
     expect(source).not.toMatch(/trialBadge/)
     expect(messages("bg").trialBadge).toBeUndefined()

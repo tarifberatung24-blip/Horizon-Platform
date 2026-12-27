@@ -327,7 +327,7 @@ export function ControlTower({ model }: { model: ControlTowerViewModel }) {
                 <span className="min-w-0 truncate font-semibold">{item.summary}</span>
                 <RunDecisionButtons
                   runId={item.runId}
-                  labels={{ approve: copy.approvalApprove, reject: copy.approvalReject, working: copy.approvalWorking, failed: copy.approvalFailed }}
+                  labels={{ approve: copy.approvalApprove, reject: copy.approvalReject, working: copy.approvalWorking, failed: copy.approvalFailed, signIn: copy.approvalSignIn, alreadyDecided: copy.approvalAlreadyDecided }}
                 />
               </li>
             ))}

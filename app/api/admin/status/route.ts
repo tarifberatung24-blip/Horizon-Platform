@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const smtp = await resolveSmtpConfig().catch(() => null)
   const report = await buildAdminStatusReport(process.env, {
     probe,
-    send: smtp ? { configured: smtp.config.ok, source: smtp.source } : undefined,
+    send: smtp ? { configured: smtp.config.ok, source: smtp.source, host: smtp.config.ok ? smtp.config.config.host : undefined } : undefined,
   })
   return NextResponse.json(report, { headers: NO_STORE })
 }

@@ -34,6 +34,7 @@ Copy this structure for any new "AI explains a user's document" feature.
 7. **Rate limit before the AI call.** `checkRateLimitDurable` (`lib/rate-limit-durable.ts`;
    table `rate_limit_buckets`, falls back to memory) per user: burst 5 / 10 min, daily 20.
    Answer 429 with `Retry-After`. Showing a stored result is free and not limited.
+   There is no free-daily-allowance counter any more (removed 2026-12-25 by owner decision); do not re-add one without the owner.
 8. **Never log the document.** Log `JSON.stringify({ source, code })` only. The test asserts the
    letter text is absent from every `console` call.
 9. **Work without the key.** No `GROQ_API_KEY` → `explainLetterWithAi` throws
@@ -78,13 +79,31 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** "Снимай писмо" opens the live scanner (`components/scanner/document-scanner.tsx`) with
   `persist={false}`; pages stay in the browser and are sent as one PDF (`lib/letters/scan-to-pdf.ts`).
 
-## Lesson: reply draft send keeps confirmations (2026-12-15)
-- The reply draft is saved as a case draft (`model: horizon-letter-reply`) with the editable
-  recipient and approved at that exact content hash, then handed to `SendPanel`. The recipient
-  is only suggested from the letter text (`suggestLetterRecipient`), never trusted without the
-  user's confirmations; the send pipeline rejects missing `recipientConfirmed`/`sendConfirmed`.
-- In the send registry the user's Gmail connection stays first, SMTP is the fallback. The
-  recipient field stays editable and changing it creates a new draft version for the new hash.
+## Lesson: one press sends what is on screen (2026-12-27)
+- **Owner's goal:** HORIZON writes the e-mail, shows recipient, subject and text, and sends it from the
+  person's own mailbox after one press, also for a letter typed or pasted into the chat.
+- `components/letters/letter-send-form.tsx` is the one send form (chat e-mail, letter reply in the chat and on
+  the letter page). It posts to `/api/letters/send`; the press confirms the shown recipient and text.
+  Do not bring back a second confirmation screen, and do not open an approval task for "write an e-mail".
+- `lib/chat/email-intent.ts` decides locally: a request to write goes to `/api/generate-letter` (with the
+  letter from the conversation as `context`), the wording of a received letter goes the upload way.
+- The recipient is only suggested (typed address first, then `suggestLetterRecipient`) and stays editable.
+
+## Lesson: the user must understand and complete the reply (2026-12-23)
+- `subject` and `senderName` are in the reader's language. Never put them in the German e-mail
+  unchecked: `replyDraftSubject` takes the "Betreff:" line and refuses Cyrillic.
+- Open `[placeholders]` block sending on the client and in `/api/letters/send`. A bare "Ihr Name" is a
+  placeholder too: `finishLetter` replaces it with the profile name.
+- `replyMeaning` says in the reader's language what the draft says; older stored rows have none.
+
+## Lesson: a generated e-mail must be ready to send (2026-12-25)
+- The prompt of `/api/generate-letter` demanded `[Your Address]`, `[Date]` and `[Customer Number]`, and
+  open placeholders lock the send button, so the owner's first real test could not be sent.
+- **Rule:** never ask a model for placeholders the app does not fill. `finishLetter`
+  (`lib/letters/letter-details.ts`) removes the paper header and signs in code; the name never goes to the
+  model. Only a missing fact inside a sentence stays open, with its own input field.
+- **Rule (owner):** before saying a function is ready, run its whole path yourself at least three times
+  with different inputs (here: write, translate, confirm, read the message that would be sent).
 
 ## Privacy
 - Groq (USA) processes the text: the owner must have the DPA signed and Zero Data Retention on.
@@ -101,3 +120,7 @@ Copy this structure for any new "AI explains a user's document" feature.
   Anonymous answers carry no reply draft. The browser keeps the result 24 h in `localStorage` so registering can claim it
   (`PendingLetterClaim`, mounted in the workspace shell).
 - **Not done:** no CAPTCHA (needs a provider and secret); add Turnstile if the global cap is ever hit.
+
+## Lesson: no date gaps in a letter reply (2026-12-28)
+- Live, the reply said "bis zum [Datum]" although the letter named the deadline. The prompt now allows only
+  `[Name]`, and `fillKnownDates` puts in the letter's deadline or drops "vom [Datum]" when the model does it anyway.

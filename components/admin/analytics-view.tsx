@@ -3,7 +3,7 @@ import { adminCopy } from "@/lib/admin/ui-copy"
 import type { AdminLocale } from "@/lib/admin/locale"
 import type { AnalyticsResult } from "@/lib/admin/analytics"
 import type { OnboardingPriorityStats } from "@/lib/admin/onboarding-analytics"
-import { onboardingServices } from "@/lib/navigation/service-catalog"
+import { allOnboardingServices } from "@/lib/navigation/service-catalog"
 
 /** Aggregates only: event kinds, modules, error codes and a daily series. No identities. */
 export function AnalyticsView({ locale, data, onboarding }: { locale: AdminLocale; data: AnalyticsResult; onboarding: OnboardingPriorityStats }) {
@@ -55,7 +55,7 @@ export function AnalyticsView({ locale, data, onboarding }: { locale: AdminLocal
                 </tr>
               </thead>
               <tbody>
-                {onboardingServices.map((entry) => {
+                {allOnboardingServices.map((entry) => {
                   const counts = onboarding.byServicePriority[entry.id] ?? [0, 0, 0, 0]
                   const total = onboarding.byService[entry.id] ?? 0
                   return (

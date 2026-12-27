@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useLanguage } from "@/lib/i18n/language-context"
 import { inboxCopy, renderNotification } from "@/lib/notifications/copy"
 import type { NotificationKind } from "@/lib/notifications/rules"
+import { announceEmailReminders, onEmailReminders } from "@/lib/notifications/email-preference"
 
 export type InboxNotification = {
   id: string
@@ -60,7 +61,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
   const buttonLabel = label ?? copy.title
   const [open, setOpen] = useState(false)
   const [items, setItems] = useState<InboxNotification[]>([])
-  const [emailEnabled, setEmailEnabled] = useState(true)
+  const [emailEnabled, setEmailEnabled] = useState(false)
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -72,7 +73,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
       if (!response.ok) throw new Error("mailbox")
       const data = (await response.json()) as InboxResponse
       setItems(Array.isArray(data.items) ? data.items : [])
-      setEmailEnabled(data.emailEnabled !== false)
+      setEmailEnabled(data.emailEnabled === true)
     } catch {
       setFailed(true)
     } finally {
@@ -83,6 +84,9 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
   useEffect(() => {
     void load()
   }, [load])
+
+  // The switch next to a deadline changes the same setting.
+  useEffect(() => onEmailReminders(setEmailEnabled), [])
 
   async function patch(body: Record<string, unknown>) {
     const response = await fetch("/api/notifications", {
@@ -103,7 +107,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
   async function toggleEmail() {
     setBusy(true)
     const next = !emailEnabled
-    if (await patch({ action: "email", enabled: next })) setEmailEnabled(next)
+    if (await patch({ action: "email", enabled: next })) announceEmailReminders(next)
     setBusy(false)
   }
 

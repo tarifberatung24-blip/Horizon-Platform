@@ -124,6 +124,12 @@ describe("security headers and worker-language prefixes", () => {
     expect(csp).toContain(`'nonce-${forwarded.headers.get("x-nonce")}'`)
   })
 
+  it.each(["/bg/hoeren", "/de/hoeren"])("lets the voice guide page %s through (not a 404)", async (path) => {
+    const response = await proxy(new NextRequest(`https://horizon.test${path}`))
+    expect(response.status).toBe(200)
+    expect(updateSessionMock).toHaveBeenCalled()
+  })
+
   it.each([
     ["/ro/welcome-desk", "/bg/welcome-desk"],
     ["/pl/welcome-desk", "/bg/welcome-desk"],

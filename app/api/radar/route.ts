@@ -29,10 +29,29 @@ export async function GET() {
         resolved_at: null,
       }
     })
+    // Keep the time a signal was first seen: new signals are inserted, existing rows are
+    // left alone. Signals that no longer apply are closed, and a closed one that comes
+    // back opens a new episode.
     if (rows.length) {
-      const { error: historyError } = await supabase.from("contract_radar_history").upsert(rows, { onConflict: "contract_id,signal_key,rule_version" })
+      const { error: historyError } = await supabase.from("contract_radar_history").upsert(rows, { onConflict: "contract_id,signal_key,rule_version", ignoreDuplicates: true })
       if (historyError) return NextResponse.json({ code: "RADAR_HISTORY_SAVE_FAILED" }, { status: 502 })
     }
+    const { data: stored } = await supabase.from("contract_radar_history")
+      .select("id,contract_id,signal_key,resolved_at")
+      .eq("household_id", householdId)
+      .eq("rule_version", "v1")
+      .limit(500)
+    const current = new Set(rows.map((row) => `${row.contract_id}:${row.signal_key}`))
+    const nowIso = new Date().toISOString()
+    const toClose: string[] = []
+    const toReopen: string[] = []
+    for (const row of (stored ?? []) as Array<{ id: string; contract_id: string; signal_key: string; resolved_at: string | null }>) {
+      const active = current.has(`${row.contract_id}:${row.signal_key}`)
+      if (!active && row.resolved_at === null) toClose.push(row.id)
+      if (active && row.resolved_at !== null) toReopen.push(row.id)
+    }
+    if (toClose.length) await supabase.from("contract_radar_history").update({ resolved_at: nowIso }).in("id", toClose)
+    if (toReopen.length) await supabase.from("contract_radar_history").update({ resolved_at: null, observed_at: nowIso }).in("id", toReopen)
     const { data: history } = await supabase.from("contract_radar_history")
       .select("id,contract_id,signal_key,title,detail,tone,rule_version,observed_at,resolved_at")
       .eq("household_id", householdId)

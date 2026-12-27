@@ -65,6 +65,8 @@ export type ControlTowerCopy = {
   approvalReject: string
   approvalWorking: string
   approvalFailed: string
+  approvalSignIn: string
+  approvalAlreadyDecided: string
   contractsHeading: string
   emptyContracts: string
   openContracts: string
@@ -174,6 +176,8 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     approvalReject: "Откажи",
     approvalWorking: "Записва се…",
     approvalFailed: "Решението не можа да бъде записано. Опитай отново.",
+    approvalSignIn: "Сесията е изтекла. Влез отново и опитай пак.",
+    approvalAlreadyDecided: "За това искане вече има решение. Списъкът се обновява.",
     contractsHeading: "Договори",
     emptyContracts: "Още няма договори.",
     openContracts: "Отвори договорите",
@@ -339,6 +343,8 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     approvalReject: "Ablehnen",
     approvalWorking: "Wird gespeichert…",
     approvalFailed: "Die Entscheidung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+    approvalSignIn: "Die Sitzung ist abgelaufen. Bitte melde dich erneut an und versuche es noch einmal.",
+    approvalAlreadyDecided: "Für diese Anfrage gibt es schon eine Entscheidung. Die Liste wird aktualisiert.",
     contractsHeading: "Verträge",
     emptyContracts: "Noch keine Verträge.",
     openContracts: "Verträge öffnen",

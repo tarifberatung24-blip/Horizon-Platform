@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { existsSync } from "node:fs"
 import path from "node:path"
 import { legacyRedirectTarget, legacyRedirects } from "./legacy-redirects"
@@ -49,7 +49,7 @@ describe("N7 legacy redirects", () => {
 
   it("keeps the routes the site map marks KEEP reachable", () => {
     // `FINAL_SITE_MAP.md` §8 keeps these; a redirect here would break a live channel.
-    for (const path of ["/kindergeld", "/za-nas", "/app", "/anfrage", "/zayavka", "/bg/kindergeld"]) {
+    for (const path of ["/kindergeld", "/za-nas", "/app", "/bg/kindergeld"]) {
       expect(legacyRedirectTarget(path)).toBeNull()
     }
     // `/email-generator` is RETIRE-on-approval, not yet approved.
@@ -58,7 +58,7 @@ describe("N7 legacy redirects", () => {
 
   it("never redirects a canonical destination", () => {
     // `/guide` now lands on the chat (chat-first dashboard, see ./chat-first.test.ts).
-    for (const path of ["/dashboard", "/guide/abc-123", "/vertraege", "/steuer", "/profil", "/finanzbildung", "/konto/sicherheit"]) {
+    for (const path of ["/dashboard", "/guide/abc-123", "/steuer", "/profil", "/finanzbildung", "/konto/sicherheit"]) {
       expect(legacyRedirectTarget(path)).toBeNull()
     }
   })
@@ -81,5 +81,25 @@ describe("N7 legacy redirects", () => {
     for (const legacy of ["/office", "/check", "/uslugi", "/produkte", "/tarife", "/protected/security", "/protected/home-office"]) {
       expect(rendersPage(legacy), `${legacy} should have no page`).toBe(false)
     }
+  })
+})
+
+describe("MVP freeze redirects", () => {
+  it("sends frozen functions to the chat, in both locales and below the prefix", () => {
+    for (const path of ["/vertraege", "/bg/vertraege", "/de/schufa", "/bg/konto/vollmacht", "/vollmacht/organisation", "/bg/anfrage", "/zayavka", "/angebote/strom", "/bg/kosten-senken"]) {
+      expect(legacyRedirectTarget(path), path).toBe("/dashboard")
+    }
+  })
+
+  it("keeps the MVP functions and the account reachable", () => {
+    for (const path of ["/email-generator", "/steuer", "/kindergeld", "/anspruch", "/forum", "/welcome-desk", "/control-tower", "/konto/integrationen/email", "/konto/sicherheit", "/pruefung", "/service-center"]) {
+      expect(legacyRedirectTarget(path), path).toBeNull()
+    }
+  })
+
+  it("can be switched off with HORIZON_MVP_FREEZE=off", () => {
+    vi.stubEnv("HORIZON_MVP_FREEZE", "off")
+    expect(legacyRedirectTarget("/bg/vertraege")).toBeNull()
+    vi.unstubAllEnvs()
   })
 })

@@ -23,6 +23,19 @@ export function sanitizeSubject(value: string): string {
   return value.replace(/[\r\n\u0000-\u001f]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, OUTGOING_MAX_SUBJECT)
 }
 
+/**
+ * The subject the model proposes for its own letter, or "" when it is not usable as it is
+ * (gap, Cyrillic, too long); the form then falls back to `defaultSubject`.
+ */
+export function proposedSubject(value: unknown): string {
+  if (typeof value !== "string") return ""
+  const subject = sanitizeSubject(value)
+    .replace(/^(?:betreff|subject)\s*:\s*/i, "")
+    .replace(/^["„“”']+|["„“”'.]+$/g, "")
+    .trim()
+  return subject.length > 100 || /[[\]]|\p{Script=Cyrillic}/u.test(subject) ? "" : subject
+}
+
 /** A file name safe inside a MIME header: ASCII letters, digits, dot, dash, underscore. */
 export function safeAttachmentName(name: string, fallback: string): string {
   const cleaned = name

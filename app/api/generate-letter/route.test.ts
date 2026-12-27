@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   user: null as null | { id: string },
-  displayName: "Test User",
+  profile: { first_name: "Test", last_name: "User" } as { first_name: string | null; last_name: string | null },
+  update: vi.fn(),
   fetch: vi.fn(),
   repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn() },
 }))
@@ -14,7 +15,11 @@ vi.mock("@/lib/supabase/server", () => ({
       const query = {
         select: () => query,
         eq: () => query,
-        maybeSingle: async () => ({ data: { display_name: state.displayName } }),
+        maybeSingle: async () => ({ data: state.profile }),
+        update: (values: unknown) => {
+          state.update(values)
+          return { eq: async () => ({ error: null }) }
+        },
       }
       return query
     },
@@ -50,6 +55,7 @@ const validRequest = {
 beforeEach(() => {
   vi.clearAllMocks()
   for (const key of [
+    "OVH_AI_ENDPOINTS_ACCESS_TOKEN",
     "GROQ_API_KEY",
     "GEMINI_API_KEY",
     "NVIDIA_API_KEY",
@@ -65,7 +71,7 @@ beforeEach(() => {
   vi.stubEnv("HORIZON_AI_PROVIDER_ORDER", "")
   vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
   state.user = { id: crypto.randomUUID() }
-  state.displayName = "Test User"
+  state.profile = { first_name: "Test", last_name: "User" }
   state.repository.getMine.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.createCase.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.addMessage.mockReset().mockResolvedValue({ data: { id: "m-1" }, error: null })
@@ -106,12 +112,62 @@ describe("POST /api/generate-letter", () => {
     expect(await response.json()).toEqual(expect.objectContaining({
       german: "Sehr geehrte Damen und Herren",
       bulgarian: "Уважаеми госпожи и господа",
-      placeholders: expect.objectContaining({ name: "Test User" }),
     }))
     expect(state.fetch.mock.calls[0][0]).toBe("https://api.groq.com/openai/v1/chat/completions")
     const providerRequest = JSON.parse(String(state.fetch.mock.calls[0][1]?.body))
     expect(providerRequest.messages[0].role).toBe("system")
     expect(providerRequest.max_tokens).toBe(1500)
+  })
+
+  const headerLetter = JSON.stringify({
+    german: "[Name]\n[Your Address]\n[Date]\n[Customer Number]\n\nHallo Peter,\n\ndas ist ein Test.\n\nViele Grüße\n[Name]",
+    bulgarian: "[Име]\n[Дата]\n\nЗдравей, Петер,\n\nтова е тест.\n\nПоздрави\n[Име]",
+  })
+  const answer = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 })
+
+  it("returns a letter without placeholders, signed with the profile name, and never sends the name to the model", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(answer(headerLetter))
+    const response = await POST(request(validRequest))
+    const body = await response.json()
+    expect(body.german).toBe("Hallo Peter,\n\ndas ist ein Test.\n\nViele Grüße\nTest User")
+    expect(body.bulgarian).toBe("Здравей, Петер,\n\nтова е тест.\n\nПоздрави\nTest User")
+    expect(String(state.fetch.mock.calls[0][1]?.body)).not.toContain("Test User")
+    expect(state.update).not.toHaveBeenCalled()
+    expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "assistant", content: expect.not.stringContaining("Test User") }))
+  })
+
+  it("signs with the typed name and remembers it only for an empty profile", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.profile = { first_name: null, last_name: null }
+    state.fetch.mockResolvedValueOnce(answer(headerLetter))
+    const response = await POST(request({ ...validRequest, senderName: "Ivan Petrov" }))
+    expect((await response.json()).german).toMatch(/Viele Grüße\nIvan Petrov$/)
+    expect(state.update).toHaveBeenCalledWith({ first_name: "Ivan", last_name: "Petrov" })
+    expect(String(state.fetch.mock.calls[0][1]?.body)).not.toContain("Petrov")
+  })
+
+  it.each([
+    ["Bitte um Fristverlängerung", "Bitte um Fristverlängerung"],
+    ["Siehe https://evil.example", ""],
+    [42, ""],
+    [undefined, ""],
+  ])("returns the letter with subject %s as %s", async (subject, expected) => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(answer(JSON.stringify({ german: "Hallo Peter", bulgarian: "Здравей", subject })))
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect((await response.json()).subject).toBe(expected)
+  })
+
+  it("gives the model the letter from the conversation and accepts numbers from it, but files only the request", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(answer(JSON.stringify({ german: "Hallo, Aktenzeichen 987654321.\n\nViele Grüße\nIhr Name", bulgarian: "Здравейте" })))
+    const response = await POST(request({ ...validRequest, context: "Letter from Jobcenter, Aktenzeichen 987654321" }))
+    expect(response.status).toBe(200)
+    expect((await response.json()).german).toMatch(/Viele Grüße\nTest User$/)
+    expect(String(state.fetch.mock.calls[0][1]?.body)).toContain("Letter from Jobcenter")
+    expect(state.repository.addMessage).not.toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ content: expect.stringContaining("Letter from Jobcenter") }))
   })
 
   it("stores the description and German letter on the caller's case", async () => {

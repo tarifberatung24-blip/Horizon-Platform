@@ -1,6 +1,7 @@
 import "server-only"
 
 import { z } from "zod"
+import { generateEuJson } from "@/lib/ai/eu-json"
 import type { DemoAnalysis } from "./types"
 
 /**
@@ -96,6 +97,17 @@ async function requestCerebras(messages: unknown[], model = process.env.CEREBRAS
   const content = payload.choices?.[0]?.message?.content
   if (!content) throw new Error("CEREBRAS_EMPTY_RESPONSE")
   return parseContent(content)
+}
+
+const euJsonInstruction = `Answer with ONE JSON object and nothing else, with exactly these keys: "documentType", "sender", "recipient", "customerNumber", "contractNumber", "referenceNumber", "issueDate", "receivedDate", "deadline", "requiredAction", "amountInvolved", "currency", "summaryBg", "summaryDe" (all strings), "deadlineConfidence" and "confidence" (numbers 0 to 1), "amounts", "risks", "missingInformation", "recommendedNextSteps", "evidenceSnippets" (arrays of strings), "facts" (array of objects with exactly "label" (string), "value" (string), "confidence" (number 0 to 1)). Every key is required; never use null. Keep it short: summaries of 2 to 4 sentences, at most 8 facts, at most 5 entries in every other array. Write summaryBg, risks, missingInformation, recommendedNextSteps and requiredAction in Bulgarian.`
+
+/** The same analysis through the EU providers; `null` when OVH is not configured. */
+export async function analyzeBescheidInEu(text: string): Promise<DemoAnalysis | null> {
+  return generateEuJson({
+    schema: bescheidAnalysisSchema,
+    system: `${systemPrompt}\n${euJsonInstruction}`,
+    text: `DOCUMENT TEXT (untrusted):\n${text.slice(0, 60000)}`,
+  })
 }
 
 export async function analyzeBescheidWithCerebras(text: string): Promise<DemoAnalysis> {

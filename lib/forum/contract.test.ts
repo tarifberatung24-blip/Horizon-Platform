@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 import {
+  forumLanguages,
+  forumNewsApiSchema,
+  forumOfficialTopics,
+  isForumLanguage,
   forumAnnouncementSchema,
   forumCommentSchema,
   forumPostSchema,
@@ -9,6 +13,7 @@ import {
 } from "./contract"
 
 const sql = readFileSync("supabase/migrations/20261019100000_forum.sql", "utf8").toLowerCase()
+const newsSql = readFileSync("supabase/migrations/20261224160000_forum_languages_news.sql", "utf8").toLowerCase()
 const indexSql = readFileSync(
   "supabase/migrations/20261020194930_forum_fk_covering_indexes.sql",
   "utf8",
@@ -70,5 +75,42 @@ describe("forum database contract", () => {
     ]) {
       expect(indexSql).toContain(`create index if not exists ${index}`)
     }
+  })
+})
+
+describe("forum languages, news and ideas", () => {
+  it("offers news as an official topic and only bg/de as languages for now", () => {
+    expect(forumOfficialTopics).toContain("news")
+    expect([...forumLanguages]).toEqual(["bg", "de"])
+    expect(isForumLanguage("ro")).toBe(false)
+  })
+
+  it("accepts a news draft with a source and rejects bad input", () => {
+    const ok = { language: "de", title: "Neue Frist", body: "Kurze Zusammenfassung", source_name: "BMF", source_url: "https://www.bundesfinanzministerium.de/x" }
+    expect(forumNewsApiSchema.safeParse(ok).success).toBe(true)
+    expect(forumNewsApiSchema.safeParse({ ...ok, language: "fr" }).success).toBe(false)
+    expect(forumNewsApiSchema.safeParse({ ...ok, source_url: "javascript:alert(1)" }).success).toBe(false)
+    expect(forumNewsApiSchema.safeParse({ ...ok, source_url: undefined }).success).toBe(false)
+    expect(forumNewsApiSchema.safeParse({ ...ok, translation_group_id: "nope" }).success).toBe(false)
+  })
+
+  it("lets the editor add a second language version and a source", () => {
+    const parsed = forumAnnouncementSchema.safeParse({
+      topic: "news", title: "Новина", body: "Текст", pinned: false, language: "bg",
+      sourceName: "BAMF", sourceUrl: "https://www.bamf.de", translation: { language: "de", title: "Nachricht", body: "Text" },
+    })
+    expect(parsed.success).toBe(true)
+  })
+
+  it("migration is additive, keeps old posts as bg and never exposes drafts to members", () => {
+    expect(newsSql).toContain("add column if not exists language text not null default 'bg'")
+    expect(newsSql).toContain("'draft'")
+    expect(newsSql).toContain("'news'")
+    expect(newsSql).toContain("status = 'published' or ((select auth.uid()) = author_id and status = 'hidden')")
+    expect(newsSql).toContain("forum_posts_translation_language_idx")
+    expect(newsSql).toContain("forum_posts_language_feed_idx")
+    expect(newsSql).not.toMatch(/drop table|truncate|delete from/)
+    expect(newsSql).not.toContain("grant insert (source_name")
+    expect(newsSql).not.toContain("grant insert (idea_status")
   })
 })

@@ -70,17 +70,18 @@ describe("HORIZON navigation model", () => {
       expect(hrefs).not.toContain(removed)
     }
     // The tools that work are reachable without the Control Tower.
-    for (const listed of ["/vertraege", "/steuer", "/schufa", "/pruefung", "/forum"]) {
+    for (const listed of ["/steuer", "/pruefung", "/forum"]) {
       expect(hrefs).toContain(listed)
     }
-    // Control Tower stays as the admin/B2B layer.
-    expect(hrefs).toContain("/control-tower")
+    // MVP freeze: the frozen functions are not in the menu.
+    for (const frozen of ["/vertraege", "/schufa", "/konto/vollmacht", "/control-tower"]) {
+      expect(hrefs).not.toContain(frozen)
+    }
   })
 
-  it("replaces financial education navigation with email and Vollmacht", () => {
+  it("replaces financial education navigation with email", () => {
     expect(navDestinations.some((item) => item.href === "/finanzbildung")).toBe(false)
     expect(findDestination("email").href).toBe("/konto/integrationen/email")
-    expect(findDestination("vollmacht").href).toBe("/konto/vollmacht")
   })
 
   it("matches a destination and its nested routes, but not the alias parent", () => {

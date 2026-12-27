@@ -83,7 +83,6 @@ export const ENV_PRESENCE_GROUPS = {
     "LEAD_NOTIFY_EMAIL",
     "HORIZON_GOOGLE_CLIENT_ID",
     "HORIZON_GOOGLE_CLIENT_SECRET",
-    "HORIZON_GOOGLE_REDIRECT_URI",
     "HORIZON_EMAIL_TOKEN_ENCRYPTION_KEY",
     "HORIZON_CONNECTOR_KEYRING",
     "HORIZON_CONNECTOR_ACTIVE_KEY_ID",
@@ -207,7 +206,7 @@ export async function readEngineReadiness(probe: TableProbe | null): Promise<Eng
 
 export async function buildAdminStatusReport(
   env: Env,
-  options: { probe: TableProbe | null; send?: { configured: boolean; source: PlatformStatus["sendSource"] } },
+  options: { probe: TableProbe | null; send?: { configured: boolean; source: PlatformStatus["sendSource"]; host?: string } },
 ): Promise<AdminStatusReport> {
   const platform = readPlatformStatus(env as Record<string, string | undefined>, options.send)
   return {

@@ -47,6 +47,13 @@ const LETTER_WORDS = [
   "bescheid", "решение от", "schreiben", "brief", "kündigung", "наемодател", "vermieter", "работодател", "arbeitgeber",
 ]
 
+/** The longest message the task engine stores (database limit 2000). */
+export const MAX_CHAT_MESSAGE = 2000
+/** From this length a message is taken to contain the letter text itself. */
+export const PASTED_LETTER_CHARS = 300
+/** How much text the chat box takes: a longer paste than the chat limit is made into a PDF (same size as the server limit). */
+export const MAX_PASTED_CHARS = 20_000
+
 export function mentionsLetter(message: string): boolean {
   const text = message.toLowerCase()
   return LETTER_WORDS.some((word) => text.includes(word))

@@ -12,13 +12,9 @@ export type LetterResult =
   | {
       german: string
       bulgarian: string
+      /** Proposed from the letter itself; empty when the model gave none that can be used. */
+      subject: string
       caseId?: string
-      placeholders: {
-        name: string
-        address: string
-        date: string
-        customerNumber: string
-      }
     }
 
 export async function requestLetter({
@@ -26,11 +22,15 @@ export async function requestLetter({
   recipient,
   locale,
   caseId,
+  senderName,
+  context,
 }: {
   description: string
   recipient: Recipient
   locale: string
   caseId?: string | null
+  senderName?: string
+  context?: string | null
 }): Promise<LetterResult> {
   const response = await fetch("/api/generate-letter", {
     method: "POST",
@@ -40,6 +40,8 @@ export async function requestLetter({
       recipient,
       userLanguage: locale === "bg" ? "bg" : "de",
       ...(caseId ? { caseId } : {}),
+      ...(senderName ? { senderName } : {}),
+      ...(context ? { context } : {}),
     }),
   })
 
@@ -58,24 +60,14 @@ export async function requestLetter({
   const json = (await response.json()) as {
     german?: string
     bulgarian?: string
+    subject?: string
     caseId?: string
-    placeholders?: {
-      name?: string
-      address?: string
-      date?: string
-      customerNumber?: string
-    }
   }
 
   return {
     german: json.german ?? "",
     bulgarian: json.bulgarian ?? "",
+    subject: json.subject ?? "",
     ...(typeof json.caseId === "string" && json.caseId ? { caseId: json.caseId } : {}),
-    placeholders: {
-      name: json.placeholders?.name ?? "[Name]",
-      address: json.placeholders?.address ?? "[Your Address]",
-      date: json.placeholders?.date ?? "[Date]",
-      customerNumber: json.placeholders?.customerNumber ?? "[Customer Number]",
-    },
   }
 }

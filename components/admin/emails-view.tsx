@@ -25,7 +25,7 @@ export function EmailsView({ locale, data }: { locale: AdminLocale; data: Emails
         <KpiCard label={copy.emailsSmtp} value={data.smtpConfigured ? copy.platformOn : copy.platformOff} tone={data.smtpConfigured ? "good" : "warn"} />
         <KpiCard label={copy.emailsGoogle} value={data.googleConfigured ? copy.platformOn : copy.platformOff} tone={data.googleConfigured ? "good" : "warn"} />
         <KpiCard label={copy.emailsConnections} value={data.connections} />
-        <KpiCard label={copy.emailsOptedOut} value={data.preferencesOptedOut} />
+        <KpiCard label={copy.emailsOptedIn} value={data.preferencesOptedIn} />
       </div>
 
       {!data.smtpConfigured && data.smtpMissing.length > 0 ? (

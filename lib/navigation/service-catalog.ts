@@ -1,13 +1,14 @@
 /**
  * The searchable destination catalog.
  *
- * One list backs the header service finder, the dashboard quick entries and the
- * AI search's platform results, so the three surfaces cannot disagree about what
+ * One list backs the dashboard quick entries, the onboarding services and the
+ * chat, so the surfaces cannot disagree about what
  * a service is called or where it lives. Each entry points at a real route; a
- * destination added here becomes reachable from every finder at once.
+ * destination added here becomes reachable from every surface at once.
  */
 
 import type { Locale } from "@/lib/i18n/dictionaries"
+import { withoutFrozen } from "./mvp-freeze"
 
 export type ServiceCatalogEntry = {
   id: string
@@ -23,7 +24,8 @@ export type ServiceCatalogEntry = {
   benefit?: Record<Locale, string>
 }
 
-export const serviceCatalog: readonly ServiceCatalogEntry[] = [
+/** Every destination, including the ones frozen outside the MVP (see ./mvp-freeze). */
+export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
   {
     id: "dashboard",
     href: "/dashboard",
@@ -122,6 +124,27 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     benefit: { bg: "Подготви данъчните си документи", de: "Steuerunterlagen vorbereiten" }
   },
   {
+    id: "voice-guide",
+    href: "/hoeren",
+    title: { bg: "Чуй какво мога", de: "Hör, was ich kann" },
+    detail: { bg: "Кратко гласово обяснение на услугите", de: "Kurze Sprachbeschreibung der Dienste" },
+    terms: { bg: "глас слушай аудио обяснение информатор какво можеш помощ", de: "stimme hören audio erklärung sprache hilfe was kannst du" },
+  },
+  {
+    id: "kindergeld",
+    href: "/kindergeld",
+    title: { bg: "Kindergeld", de: "Kindergeld" },
+    detail: { bg: "Заявление за Kindergeld със снимка на документ", de: "Kindergeld-Antrag mit Foto eines Dokuments" },
+    terms: { bg: "киндергелд детски добавки дете семейна каса familienkasse акт за раждане", de: "kindergeld familienkasse kind antrag geburtsurkunde" },
+  },
+  {
+    id: "welcome-desk",
+    href: "/welcome-desk",
+    title: { bg: "Welcome Desk за работодатели", de: "Welcome Desk für Arbeitgeber" },
+    detail: { bg: "Въвеждане на нови служители от чужбина, на техния език", de: "Neue Mitarbeitende aus dem Ausland in ihrer Sprache einarbeiten" },
+    terms: { bg: "работодател welcome desk служители наемане онбординг чуждестранни работници", de: "arbeitgeber welcome desk mitarbeiter einstellung onboarding ausland" },
+  },
+  {
     id: "assistant",
     href: "/assistant",
     title: { bg: "HORIZON асистент", de: "HORIZON Assistent" },
@@ -129,6 +152,27 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "асистент чатбот въпрос помощ", de: "assistent chatbot frage hilfe" },
     onboarding: true,
     benefit: { bg: "Въпроси по твоите потвърдени данни", de: "Fragen zu deinen bestätigten Daten" }
+  },
+  {
+    id: "jobs",
+    href: "/dashboard?view=jobs",
+    title: { bg: "Намери работа в Германия", de: "Arbeit in Deutschland finden" },
+    detail: { bg: "Търси обяви по професия и град", de: "Stellen nach Beruf und Stadt suchen" },
+    terms: { bg: "работа обяви търся работа джобцентър агенция по заетостта", de: "arbeit stellen job jobsuche stellenangebote arbeitssuche bewerbung" },
+  },
+  {
+    id: "cv",
+    href: "/dashboard?view=cv",
+    title: { bg: "Автобиография за Германия", de: "Lebenslauf für Deutschland" },
+    detail: { bg: "Кратки въпроси, готова автобиография на немски", de: "Kurze Fragen, fertiger Lebenslauf auf Deutsch" },
+    terms: { bg: "автобиография сиви cv лебенслауф кандидатстване работа", de: "lebenslauf cv bewerbung bewerbungsunterlagen arbeit" },
+  },
+  {
+    id: "rights",
+    href: "/dashboard?view=rights",
+    title: { bg: "Какво ми се полага", de: "Was steht mir zu" },
+    detail: { bg: "Кратки въпроси, после кои помощи може да важат за теб", de: "Kurze Fragen, dann welche Hilfen für dich gelten können" },
+    terms: { bg: "помощи полага право kindergeld wohngeld elterngeld kinderzuschlag кредит kfw семейство деца наем", de: "anspruch ansprüche leistungen hilfen kindergeld wohngeld elterngeld kinderzuschlag kfw kredit familie förderung" },
   },
   {
     id: "forum",
@@ -146,12 +190,23 @@ export const serviceCatalog: readonly ServiceCatalogEntry[] = [
   },
 ]
 
+/** The destinations offered today: the full catalog without the frozen functions. */
+export const serviceCatalog: readonly ServiceCatalogEntry[] = withoutFrozen(fullServiceCatalog)
+
+/** Every onboarding function, frozen ones included (admin statistics keep counting old choices). */
+export const allOnboardingServices: readonly ServiceCatalogEntry[] = fullServiceCatalog.filter(
+  (entry) => entry.onboarding === true && entry.benefit !== undefined,
+)
+
 /** The user-meaningful functions shown on the onboarding services step. */
 export const onboardingServices: readonly ServiceCatalogEntry[] = serviceCatalog.filter(
   (entry) => entry.onboarding === true && entry.benefit !== undefined,
 )
 
-const onboardingServiceIds = new Set(onboardingServices.map((entry) => entry.id))
+// Validity of a stored id does not depend on the freeze: priorities saved earlier stay recognised.
+const onboardingServiceIds = new Set(
+  fullServiceCatalog.filter((entry) => entry.onboarding === true && entry.benefit !== undefined).map((entry) => entry.id),
+)
 
 export function isOnboardingServiceId(value: unknown): value is string {
   return typeof value === "string" && onboardingServiceIds.has(value)

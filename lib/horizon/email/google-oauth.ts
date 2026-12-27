@@ -2,6 +2,8 @@ import "server-only"
 
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from "node:crypto"
 
+import { publicOrigin } from "@/lib/http/public-origin"
+
 const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
 const GOOGLE_USERINFO_ENDPOINT = "https://openidconnect.googleapis.com/v1/userinfo"
@@ -14,12 +16,26 @@ function required(name: string): string {
   return value
 }
 
+export const GOOGLE_CALLBACK_PATH = "/api/integrations/google/callback"
+
 export function googleOAuthConfig() {
   return {
     clientId: required("HORIZON_GOOGLE_CLIENT_ID"),
     clientSecret: required("HORIZON_GOOGLE_CLIENT_SECRET"),
-    redirectUri: required("HORIZON_GOOGLE_REDIRECT_URI"),
   }
+}
+
+/**
+ * The OAuth callback address for the host the user is on right now.
+ *
+ * It is derived from the request instead of a stored setting, so a move to a new
+ * domain (Render to Fly, a custom domain) cannot leave a stale address behind that
+ * sends the user to the old host. The state cookie is bound to the host that
+ * started the flow, so the callback must come back to that same host.
+ * The address must still be listed under "Authorized redirect URIs" in Google Cloud.
+ */
+export function googleRedirectUri(request: Request): string {
+  return new URL(GOOGLE_CALLBACK_PATH, publicOrigin(request)).toString()
 }
 
 function encryptionKey(): Buffer {
@@ -48,11 +64,11 @@ export function oauthStateHash(state: string): string {
   return createHash("sha256").update(`${state}:${required("HORIZON_EMAIL_TOKEN_ENCRYPTION_KEY")}`).digest("hex")
 }
 
-export function googleConsentUrl(state: string): string {
+export function googleConsentUrl(state: string, redirectUri: string): string {
   const config = googleOAuthConfig()
   const params = new URLSearchParams({
     client_id: config.clientId,
-    redirect_uri: config.redirectUri,
+    redirect_uri: redirectUri,
     response_type: "code",
     access_type: "offline",
     prompt: "consent",
@@ -77,12 +93,12 @@ async function googleErrorCode(response: Response): Promise<string> {
   return `http_${response.status}`
 }
 
-export async function exchangeGoogleCode(code: string) {
+export async function exchangeGoogleCode(code: string, redirectUri: string) {
   const config = googleOAuthConfig()
   const response = await fetch(GOOGLE_TOKEN_ENDPOINT, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ code, client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: config.redirectUri, grant_type: "authorization_code" }),
+    body: new URLSearchParams({ code, client_id: config.clientId, client_secret: config.clientSecret, redirect_uri: redirectUri, grant_type: "authorization_code" }),
   })
   if (!response.ok) throw new Error(`google_token_exchange_failed:${await googleErrorCode(response)}`)
   return response.json() as Promise<{ access_token: string; refresh_token?: string; expires_in: number; scope?: string }>
@@ -116,17 +132,32 @@ function base64Url(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url")
 }
 
-export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
+/** Message text with CRLF line ends only, as RFC 5322 requires; a bare LF inside a CRLF message is a common spam signal. */
+function crlf(text: string): string {
+  return text.replace(/\r\n|\r|\n/g, "\r\n")
+}
+
+export function buildGmailMime(message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }, now: Date = new Date()): string {
+  const head = [`Date: ${now.toUTCString().replace("GMT", "+0000")}`, `From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0"]
+  const body = crlf(message.body)
+  if (message.attachments.length === 0) {
+    // A plain letter is one text/plain part, not a multipart wrapper around a single part.
+    return [...head, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body, ""].join("\r\n")
+  }
   const boundary = `=_HORIZON_${randomBytes(12).toString("hex")}`
-  const lines = [`From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", message.body]
+  const lines = [...head, `Content-Type: multipart/mixed; boundary="${boundary}"`, "", `--${boundary}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: 8bit", "", body]
   for (const attachment of message.attachments) {
     lines.push(`--${boundary}`, `Content-Type: ${attachment.contentType}; name="${attachment.filename}"`, `Content-Disposition: attachment; filename="${attachment.filename}"`, "Content-Transfer-Encoding: base64", "", Buffer.from(attachment.bytes).toString("base64").replace(/(.{76})/g, "$1\r\n"))
   }
   lines.push(`--${boundary}--`, "")
+  return lines.join("\r\n")
+}
+
+export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
   const response = await fetch(GMAIL_SEND_ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ raw: base64Url(lines.join("\r\n")) }),
+    body: JSON.stringify({ raw: base64Url(buildGmailMime(message)) }),
   })
   if (!response.ok) throw new Error("gmail_send_failed")
   return response.json() as Promise<{ id?: string; threadId?: string }>

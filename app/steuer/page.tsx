@@ -8,6 +8,10 @@ import { createClient } from "@/lib/supabase/server"
 import { buildCanonicalTaxReturn } from "@/lib/tax-pipeline"
 import { TaxPipelineReview } from "@/components/finance/tax-pipeline-review"
 import { requestLocale } from "@/lib/i18n/server-locale"
+import { localizedPath } from "@/lib/i18n/routing"
+import { GlassCard, PillButton } from "@/components/ui/desk"
+import { ArrowRight } from "lucide-react"
+import { SteuerStartGate } from "@/components/finance/steuer-start-gate"
 
 export default async function Page() {
   const locale = await requestLocale()
@@ -38,8 +42,14 @@ export default async function Page() {
     ? { title: "Steuererklärung", description: "Sammle deine steuerrelevanten Informationen und erkenne fehlende Angaben.", items: ["Persönliche Situation und Steuerjahr erfassen", "Werbungskosten und abzugsfähige Ausgaben sammeln", "Belege sicher zuordnen", "Ergebnis vor dem Einreichen prüfen"] }
     : { title: "Данъчна декларация", description: "Събери информацията, важна за данъците, и разпознай липсващите данни.", items: ["Лична ситуация и данъчна година", "Werbungskosten и признати разходи", "Сигурно подреждане на документите", "Преглед на резултата преди подаване"] }
   return (
+    <SteuerStartGate>
     <WorkspacePage>
       <FinanceModulePage title={moduleCopy.title} description={moduleCopy.description} items={moduleCopy.items} />
+      <GlassCard hover={false} className="mt-6 space-y-3 p-4">
+        <h2 className="text-base font-semibold text-[color:var(--text)]">{locale === "de" ? "Mit einem Foto starten" : "Започни със снимка"}</h2>
+        <p className="text-sm text-[color:var(--text-muted)]">{locale === "de" ? "Lohnsteuerbescheinigung fotografieren, wir füllen vor. Du prüfst und änderst." : "Снимай Lohnsteuerbescheinigung, ние попълваме. Ти проверяваш и променяш."}</p>
+        <PillButton href={`${localizedPath("/steuer", locale)}?start=1`} icon={ArrowRight} variant="accent">{locale === "de" ? "Los geht's" : "Започни"}</PillButton>
+      </GlassCard>
       <div className="mt-6"><SteuerTabs /></div>
       <div className="mt-6">
         <TaxQuestionnaire initialCase={taxCase ? { id: taxCase.id, answers: initialAnswers, status: taxCase.status } : null} />
@@ -47,5 +57,6 @@ export default async function Page() {
         <TaxFormRegistry forms={forms ?? []} locale={locale} />
       </div>
     </WorkspacePage>
+    </SteuerStartGate>
   )
 }

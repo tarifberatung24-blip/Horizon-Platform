@@ -11,6 +11,9 @@ export type EmailConnectionCopy = {
   reconnectRequired: string
   connectionFailed: string
   authorizationDeclined: string
+  sessionExpired: string
+  providerProblem: string
+  saveProblem: string
   disconnect: string
   disconnectQuestion: string
   confirmDisconnect: string
@@ -22,6 +25,7 @@ export type EmailConnectionCopy = {
   disclosure: string
   disclosureText: string
   securityNote: string
+  googleWarning: string
 }
 
 export const emailIntegrationPageCopy: Record<Locale, { title: string; heading: string; sectionLabel: string }> = {
@@ -40,7 +44,10 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     reconnect: "Gmail erneut verbinden",
     reconnectRequired: "Die Verbindung muss erneuert werden. Bitte verbinde Gmail erneut.",
     connectionFailed: "Gmail konnte nicht verbunden werden. Grund: Die Autorisierung oder Speicherung ist fehlgeschlagen.",
-    authorizationDeclined: "Die Verbindung wurde abgebrochen. Es wurde nichts verbunden.",
+    authorizationDeclined: "Die Verbindung wurde abgebrochen oder von Google nicht erlaubt. Es wurde nichts verbunden. Du kannst es jederzeit noch einmal versuchen.",
+    sessionExpired: "Die Anmeldung bei Google ist abgelaufen. Bitte starte „Gmail verbinden“ noch einmal.",
+    providerProblem: "Google hat die Verbindung nicht bestätigt. Bitte versuche es in einer Minute noch einmal.",
+    saveProblem: "Die Verbindung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
     disconnect: "Verbindung trennen",
     disconnectQuestion: "Möchtest du die Gmail-Verbindung wirklich trennen? HORIZON bleibt weiterhin nutzbar.",
     confirmDisconnect: "Verbindung jetzt trennen",
@@ -52,6 +59,7 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     disclosure: "Was bedeutet das?",
     disclosureText: "Wenn du dein E-Mail-Postfach verbindest, darf HORIZON Nachrichten über deine Gmail-Adresse versenden. Der Zugriff umfasst nicht das Lesen, Suchen, Ändern oder Löschen von Nachrichten. Vor jedem Versand kannst du Empfänger, Inhalt und Anhänge prüfen und musst den Versand ausdrücklich bestätigen. Du kannst die Verbindung jederzeit trennen.",
     securityNote: "Die Verbindung ist optional. Du kannst HORIZON auch ohne sie weiter nutzen.",
+    googleWarning: "Google zeigt dir beim Verbinden evtl. den Hinweis „Google hat diese App nicht überprüft“. Das ist normal, solange die Prüfung läuft. Tippe auf „Erweitert“ und dann auf „Weiter zu horizon-platform.de“. HORIZON darf damit nur E-Mails senden, die du selbst bestätigst. Mails lesen, suchen oder löschen kann HORIZON nicht.",
   },
   bg: {
     heading: "Свържи личния си имейл",
@@ -63,7 +71,10 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     reconnect: "Свържи Gmail отново",
     reconnectRequired: "Връзката трябва да бъде подновена. Свържи Gmail отново.",
     connectionFailed: "Gmail не можа да бъде свързан. Причина: потвърждението или запазването не успя.",
-    authorizationDeclined: "Свързването беше прекратено. Не е създадена връзка.",
+    authorizationDeclined: "Свързването беше прекратено или Google не го позволи. Не е създадена връзка. Можеш да опиташ отново по всяко време.",
+    sessionExpired: "Влизането в Google е изтекло. Натисни „Свържи Gmail“ отново.",
+    providerProblem: "Google не потвърди връзката. Опитай отново след минута.",
+    saveProblem: "Връзката не можа да бъде запазена. Опитай отново.",
     disconnect: "Прекъсни връзката",
     disconnectQuestion: "Наистина ли искаш да прекъснеш връзката с Gmail? HORIZON ще остане достъпен.",
     confirmDisconnect: "Прекъсни връзката",
@@ -75,5 +86,6 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     disclosure: "Разбери какво означава това",
     disclosureText: "Когато свържеш имейла си, HORIZON получава разрешение да изпраща съобщения от твоя Gmail адрес. Достъпът не включва четене, търсене, промяна или изтриване на съобщения. Преди всяко изпращане ще можеш да провериш получателя, съдържанието и приложенията и трябва изрично да потвърдиш действието. Можеш да прекъснеш връзката по всяко време.",
     securityNote: "Връзката е по избор. Можеш да продължиш да използваш HORIZON и без нея.",
+    googleWarning: "При свързването Google може да покаже съобщение „Google не е проверил това приложение“. Това е нормално, докато проверката е в ход. Натисни „Разширени“, после „Към horizon-platform.de“. HORIZON може само да изпраща писма, които ти сам потвърдиш. Не може да чете, търси или трие имейли.",
   },
 }

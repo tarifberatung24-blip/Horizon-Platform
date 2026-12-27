@@ -32,38 +32,70 @@ const explanation = {
 const render = (props: Partial<React.ComponentProps<typeof ReplyDraftSend>> = {}, locale: "bg" | "de" = "bg") =>
   renderToStaticMarkup(
     <LanguageProvider initialLocale={locale}>
-      <ReplyDraftSend documentId="doc-1" explanation={explanation} {...props} />
+      <ReplyDraftSend explanation={explanation} {...props} />
     </LanguageProvider>,
   )
 
 describe("ReplyDraftSend", () => {
+  it("shows the Horizon origin line inside the editable reply text", () => {
+    const html = render({ suggestedRecipient: "leistungen@jobcenter.de" })
+    expect(html).toContain("Gesendet über Horizon")
+    expect(html).toMatch(/<textarea[^>]*>[^<]*Gesendet über Horizon/)
+  })
+
   it("prefills the suggested recipient in an editable input", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" })
     expect(html).toContain(bg.letterExplainer.reply.recipientLabel)
     expect(html).toMatch(/<input[^>]*type="email"[^>]*value="leistungen@jobcenter\.de"/)
-    expect(html).toContain(bg.letterExplainer.reply.prepare)
   })
 
-  it("shows the existing Gmail connect flow and a prefilled mailto fallback when Gmail is not connected", () => {
+  it("leads with the own mail app, prefilled, when Gmail is not connected", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de", gmailConnected: false })
     expect(html).toContain(bg.letterExplainer.reply.connectGmail)
     expect(html).toContain('href="/bg/konto/integrationen/email"')
-    expect(html).toContain(bg.letterExplainer.reply.mailto)
+    expect(html).toContain(bg.ownMail.open)
+    expect(html).toContain("https://mail.google.com/mail/?view=cm")
     expect(html).toMatch(/mailto:leistungen@jobcenter\.de\?subject=Mitwirkung&amp;body=Sehr%20geehrte/)
-    expect(html).toContain(bg.letterExplainer.reply.noGmail)
+    expect(html).not.toContain(bg.outgoingLetter.send)
   })
 
-  it("hides the connect and mailto fallback when Gmail is connected", () => {
+  it("sends through Horizon with one button when Gmail is connected", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de", gmailConnected: true })
     expect(html).not.toContain(bg.letterExplainer.reply.connectGmail)
-    expect(html).not.toContain(bg.letterExplainer.reply.mailto)
+    expect(html).not.toContain(bg.ownMail.open)
+    expect(html).toContain(bg.outgoingLetter.send)
     expect(html).not.toContain("mailto:")
+  })
+
+  it("offers a field per open placeholder and blocks sending until they are filled", () => {
+    const html = render({
+      suggestedRecipient: "leistungen@jobcenter.de",
+      explanation: { ...explanation, replyDraftDe: "Sehr geehrte Damen und Herren,\n[Vertragsnummer]" },
+    })
+    expect(html).toContain(bg.letterExplainer.reply.fillIn)
+    expect(html).toContain('<span lang="de">Vertragsnummer</span>')
+    expect(html).toContain('disabled=""')
+    expect(html).not.toContain("mailto:")
+    expect(render({ suggestedRecipient: "leistungen@jobcenter.de" })).not.toContain('disabled=""')
+  })
+
+  it("signs with the profile name and moves the Betreff line into the subject", () => {
+    const html = render({ signerName: "Ivan Petrov", gmailConnected: true, explanation: { ...explanation, replyDraftDe: "Betreff: Unterlagen\n\nSehr geehrte Damen und Herren,\n\nanbei.\n\nMit freundlichen Grüßen\nIhr Name" } })
+    expect(html).toContain("Ivan Petrov")
+    expect(html).not.toContain("Ihr Name")
+    expect(html).not.toContain("Betreff:")
+    expect(html).toMatch(/value="Unterlagen"/)
+  })
+
+  it("shows what the German text says in the reader's language, when known", () => {
+    expect(render({ explanation: { ...explanation, replyMeaning: "Изпращате документите." } })).toContain("Изпращате документите.")
+    expect(render()).not.toContain(bg.letterExplainer.reply.meaning)
   })
 
   it("speaks German on the German page", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" }, "de")
     expect(html).toContain(de.letterExplainer.reply.connectGmail)
-    expect(html).toContain(de.letterExplainer.reply.prepare)
+    expect(html).toContain(de.ownMail.open)
     expect(html).not.toContain(bg.letterExplainer.reply.connectGmail)
   })
 })

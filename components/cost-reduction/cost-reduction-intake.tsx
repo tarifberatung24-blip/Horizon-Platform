@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import { ArrowLeft, BookOpenCheck, CheckCircle2, ChevronDown, ExternalLink, FileUp, MessageCircle, ShieldCheck, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,6 +28,39 @@ export function CostReductionIntake({
 }) {
   const de = locale === "de"
   const [state, formAction, pending] = useActionState(startCostReductionRequest, initialCostReductionState)
+  const [billNote, setBillNote] = useState<string | null>(null)
+
+  async function readBill(file: File | undefined) {
+    if (!file) return
+    setBillNote(de ? "Rechnung wird gelesen…" : "Фактурата се чете…")
+    try {
+      const body = new FormData()
+      body.append("file", file)
+      const res = await fetch("/api/cost-reduction/read-bill", { method: "POST", body })
+      const json = (await res.json()) as { status?: string; lowConfidence?: boolean; fields?: Record<string, string> }
+      if (!res.ok || json.status !== "ok" || !json.fields) {
+        setBillNote(de ? "Die Rechnung konnte nicht gelesen werden. Trage die Werte bitte selbst ein." : "Фактурата не може да се прочете. Попълни стойностите ръчно.")
+        return
+      }
+      let filled = 0
+      for (const [id, value] of Object.entries(json.fields)) {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null
+        if (!el || el.value || !value) continue
+        el.value = value
+        filled += 1
+      }
+      setBillNote(
+        filled === 0
+          ? (de ? "Nichts erkannt. Trage die Werte bitte selbst ein." : "Не е разпознато нищо. Попълни стойностите ръчно.")
+          : json.lowConfidence
+            ? (de ? `${filled} Angaben aus der Rechnung übernommen. Das Foto war unscharf: bitte jeden Wert mit der Rechnung vergleichen.` : `${filled} данни са взети от фактурата. Снимката е неясна: сверете всяка стойност с фактурата.`)
+            : (de ? `${filled} Angaben aus der Rechnung übernommen. Bitte kurz prüfen und bei Bedarf ändern.` : `${filled} данни са взети от фактурата. Прегледай ги и ги поправи при нужда.`),
+      )
+    } catch {
+      setBillNote(de ? "Die Rechnung konnte nicht gelesen werden. Trage die Werte bitte selbst ein." : "Фактурата не може да се прочете. Попълни стойностите ръчно.")
+    }
+  }
+
   const caseHref = state.caseId ? `/${locale}/guide/${state.caseId}` : null
 
   const copy = de
@@ -277,7 +310,8 @@ export function CostReductionIntake({
               <label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/50 bg-primary/5 px-4 text-center transition-colors hover:bg-primary/10" htmlFor="cost-reduction-documents">
                 <FileUp className="size-5 text-primary" aria-hidden="true" /><span className="mt-2 text-sm font-semibold">{copy.documents}</span><span className="mt-1 text-xs text-muted-foreground">PDF, JPG, PNG</span>
               </label>
-              <input id="cost-reduction-documents" name="documents" className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png" multiple />
+              <input id="cost-reduction-documents" name="documents" className="sr-only" type="file" accept="application/pdf,image/jpeg,image/png" multiple onChange={(e) => void readBill(e.target.files?.[0])} />
+              {billNote ? <p role="status" className="mt-2 text-sm text-muted-foreground">{billNote}</p> : null}
             </section>
 
             <section className="border-t border-border pt-7">

@@ -4,8 +4,8 @@ import { isProtectedAppPath } from "./supabase/auth-routing"
 import { stripLocale } from "./i18n/routing"
 
 describe("KintexBG workspace navigation", () => {
-  it("keeps all ten modules under the existing authentication boundary", () => {
-    expect(kintexModules).toHaveLength(10)
+  it("keeps all nine modules under the existing authentication boundary", () => {
+    expect(kintexModules).toHaveLength(9)
     for (const item of kintexModules) {
       const path = item.href.split("?")[0]
       expect(isProtectedAppPath(`/bg${path}`)).toBe(path !== "/protected")
@@ -22,7 +22,6 @@ describe("KintexBG workspace navigation", () => {
 
   it("keeps existing module pages active without selecting overview as well", () => {
     expect(activeKintexModule("/bg/protected/home-office", null)).toBe("assistant")
-    expect(activeKintexModule("/de/vertraege", "credits")).toBe("contracts")
     expect(activeKintexModule("/bg/profil", null)).toBe("profile")
     expect(activeKintexModule("/de/konto/integrationen/email", null)).toBe("email")
     expect(activeKintexModule("/konto/sicherheit", null)).toBeNull()

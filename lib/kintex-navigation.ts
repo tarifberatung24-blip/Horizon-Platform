@@ -2,7 +2,6 @@ import { stripLocale } from "./i18n/routing"
 
 export const kintexModules = [
   { id: "overview", href: "/dashboard", bg: "Преглед", de: "Übersicht" },
-  { id: "contracts", href: "/vertraege", bg: "Договори", de: "Verträge" },
   { id: "insurance", href: "/dashboard?module=insurance", bg: "Застраховки", de: "Versicherungen", planned: true },
   { id: "credits", href: "/dashboard?module=credits", bg: "Кредити", de: "Kredite", planned: true },
   { id: "documents", href: "/documents", bg: "Документи", de: "Dokumente" },
@@ -23,7 +22,7 @@ export const kintexModules = [
 // the admin sidebar — two rails on one page.
 export function isKintexWorkspacePath(pathname: string) {
   const path = stripLocale(pathname)
-  return ["/control-tower", "/dashboard", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/onboarding"]
+  return ["/control-tower", "/dashboard", "/hoeren", "/protected", "/vertraege", "/documents", "/finanzbildung", "/email-generator", "/forum", "/profil", "/konto", "/assistant", "/steuer", "/finanzamt", "/guide", "/pruefung", "/kosten-senken", "/schufa", "/onboarding"]
     .some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { analyzeWithGroq } from "@/lib/home-office/groq-provider"
-import { analyzeBescheidWithCerebras } from "@/lib/home-office/cerebras-provider"
-import { extractContractWithGroq } from "@/lib/contracts/extraction"
+import { analyzeBescheidInEu, analyzeBescheidWithCerebras } from "@/lib/home-office/cerebras-provider"
+import { extractContractInEu, extractContractWithGroq } from "@/lib/contracts/extraction"
 import { createClient } from "@/lib/supabase/server"
 import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { ensureHousehold } from "@/lib/supabase/household"
@@ -27,11 +27,12 @@ export async function POST(request: Request) {
         await supabase.from("documents").update({ processing_status: "analysis_not_configured" }).eq("id", document.id).eq("household_id", householdId)
         return NextResponse.json({ code: "OCR_NOT_CONFIGURED" }, { status: 503 })
       }
+      // EU providers first; `null` means OVH is not configured here. A failed EU call throws and never moves to a US provider.
       const analysis = body.mode === "contract"
-        ? await extractContractWithGroq(text)
-        : process.env.CEREBRAS_API_KEY
+        ? await extractContractInEu(text) ?? await extractContractWithGroq(text)
+        : await analyzeBescheidInEu(text) ?? (process.env.CEREBRAS_API_KEY
           ? await analyzeBescheidWithCerebras(text)
-          : await analyzeWithGroq(text)
+          : await analyzeWithGroq(text))
       await supabase.from("document_analysis_results").insert({ document_id: document.id, user_id: user.id, result: analysis, source: "ai" })
       await supabase.from("documents").update({ processing_status: "needs_review" }).eq("id", document.id).eq("household_id", householdId)
       await recordAuditEvent(supabase, { actorId: user.id, action: "document.analyzed", metadata: { entityType: "document", entityId: document.id, summary: "Document analyzed", source: "ai" } })

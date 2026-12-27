@@ -42,6 +42,30 @@ export async function legalPageMetadata(locale: Locale, kind: LegalPageKind): Pr
   }
 }
 
+/** Documents that still have open fields and must not read as final. */
+const DRAFT_KINDS: ReadonlySet<LegalPageKind> = new Set<LegalPageKind>(["avv"])
+
+const URL_PATTERN = /(https:\/\/[^\s]+)/
+
+/** Copy is plain text; a full https address inside it becomes a link. */
+function linkify(text: string) {
+  return text.split(URL_PATTERN).map((part, index) =>
+    index % 2 === 1 ? (
+      <a
+        key={index}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-all text-primary underline-offset-4 hover:underline"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  )
+}
+
 export async function LegalDocument({
   locale,
   kind,
@@ -82,7 +106,7 @@ export async function LegalDocument({
     <main className="min-h-screen bg-background px-4 py-12 text-foreground sm:py-16">
       <article className="paper mx-auto flex max-w-5xl flex-col gap-8 px-5 py-7 sm:px-9 sm:py-10">
         <header className="flex flex-col gap-4">
-          {kind !== "impressum" ? (
+          {DRAFT_KINDS.has(kind) ? (
             <p className="w-fit rounded border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200">
               {t("draftNotice")}
             </p>
@@ -134,7 +158,7 @@ export async function LegalDocument({
             <h2 className="text-xl font-semibold">{section.title}</h2>
             {section.paragraphs?.map((paragraph, index) => (
               <p key={index} className="whitespace-pre-line leading-7 text-muted-foreground">
-                {paragraph}
+                {linkify(paragraph)}
               </p>
             ))}
             {section.bullets?.length ? (
@@ -148,11 +172,11 @@ export async function LegalDocument({
         {copy.table ? (
           <section className="flex flex-col gap-3 border-t border-border pt-6">
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+              <table className="w-full border-collapse text-left text-sm sm:min-w-[900px]">
                 <caption className="border-b border-border bg-muted/40 px-4 py-3 text-left font-semibold">
                   {copy.table.caption}
                 </caption>
-                <thead className="bg-muted/50">
+                <thead className="hidden bg-muted/50 sm:table-header-group">
                   <tr>
                     {copy.table.headers.map((header) => (
                       <th key={header} scope="col" className="border-b border-border px-4 py-3 align-top font-semibold">
@@ -161,12 +185,13 @@ export async function LegalDocument({
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="block sm:table-row-group">
                   {copy.table.rows.map((row, rowIndex) => (
-                    <tr key={rowIndex} className="border-b border-border align-top last:border-b-0">
+                    <tr key={rowIndex} className="block border-b border-border p-4 last:border-b-0 sm:table-row sm:p-0">
                       {row.map((cell, cellIndex) => (
-                        <td key={cellIndex} className="px-4 py-4 leading-6 text-muted-foreground">
-                          {cell}
+                        <td key={cellIndex} className="grid grid-cols-[minmax(7rem,32%)_1fr] gap-3 border-b border-border/60 py-3 last:border-b-0 sm:table-cell sm:border-b-0 sm:px-4 sm:py-4 sm:leading-6">
+                          <span className="font-semibold text-foreground sm:hidden">{copy.table?.headers[cellIndex]}</span>
+                          <span className="min-w-0 break-words text-muted-foreground">{cell}</span>
                         </td>
                       ))}
                     </tr>
@@ -177,7 +202,7 @@ export async function LegalDocument({
           </section>
         ) : null}
 
-        {kind !== "impressum" ? (
+        {DRAFT_KINDS.has(kind) ? (
           <p className="border-t border-border pt-6 text-sm leading-6 text-muted-foreground">
             {t("closingNotice")}
           </p>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildMailtoHref, replyDraftSubject, suggestLetterRecipient } from "./reply-draft"
+import { buildGmailComposeHref, buildMailtoHref, buildOwnMailHref, replyDraftSubject, suggestLetterRecipient, fillKnownDates } from "./reply-draft"
 
 describe("suggestLetterRecipient", () => {
   it("finds the authority address and ignores the user's own email", () => {
@@ -44,7 +44,13 @@ describe("reply email draft helpers", () => {
   it("uses the letter subject and falls back to the sender name", () => {
     expect(replyDraftSubject({ subject: "Mitwirkung", senderName: "Jobcenter" })).toBe("Mitwirkung")
     expect(replyDraftSubject({ subject: "  ", senderName: "Jobcenter" })).toBe("Antwort: Jobcenter")
-    expect(replyDraftSubject({ subject: null, senderName: null })).toBe("Antwort")
+    expect(replyDraftSubject({ subject: null, senderName: null })).toBe("Antwort auf Ihr Schreiben")
+  })
+
+  it("never sends a Bulgarian subject and prefers the reply's own Betreff line", () => {
+    expect(replyDraftSubject({ subject: "Липсващи документи", senderName: "Джобцентър" })).toBe("Antwort auf Ihr Schreiben")
+    expect(replyDraftSubject({ subject: "Липсващи документи", body: "Max Muster\n\n**Betreff: Ihr Schreiben vom 01.12.2026**\n\nSehr geehrte" }))
+      .toBe("Ihr Schreiben vom 01.12.2026")
   })
 
   it("builds a mailto link with recipient, subject and body prefilled", () => {
@@ -55,6 +61,35 @@ describe("reply email draft helpers", () => {
     })
     expect(href).toMatch(/^mailto:leistungen@jobcenter\.de\?/)
     expect(href).toContain("subject=Mitwirkung")
-    expect(href).toContain(encodeURIComponent("Sehr geehrte Damen und Herren,\n\nanbei die Unterlagen."))
+    expect(href).toContain(encodeURIComponent("Sehr geehrte Damen und Herren,\r\n\r\nanbei die Unterlagen."))
+  })
+})
+
+describe("own mail links", () => {
+  const letter = { to: "amt@example.de", subject: "Frist & Zahlung", body: "Grüße\nIvan" }
+  it("prefills Gmail's compose window", () => {
+    const url = new URL(buildGmailComposeHref(letter))
+    expect(url.origin).toBe("https://mail.google.com")
+    expect(Object.fromEntries(url.searchParams)).toMatchObject({ to: letter.to, su: letter.subject, body: letter.body })
+  })
+  it("leaves a long text out of a desktop mailto: link, never on a phone", () => {
+    const long = { ...letter, body: "ä".repeat(1_000) }
+    expect(buildOwnMailHref(letter, false)).toContain("body=")
+    expect(buildOwnMailHref(long, false)).not.toContain("body=")
+    expect(buildOwnMailHref(long, false)).toContain("mailto:amt@example.de?subject=Frist%20%26%20Zahlung")
+    expect(buildOwnMailHref(long, true)).toContain("body=")
+  })
+})
+
+describe("fillKnownDates", () => {
+  const today = new Date("2026-12-28T10:00:00Z")
+  it("uses the letter's own deadline and drops the unknown date of the letter", () => {
+    expect(fillKnownDates("vielen Dank für Ihr Schreiben vom [Datum]. Ich zahle bis zum [Datum].", "2027-01-20", today)).toBe("vielen Dank für Ihr Schreiben. Ich zahle bis zum 20.01.2027.")
+    expect(fillKnownDates("Казваш, че ще платиш до [дата].", "2027-01-20", today)).toBe("Казваш, че ще платиш до 20.01.2027.")
+  })
+  it("never puts in a passed or unknown deadline", () => {
+    expect(fillKnownDates("Ich zahle bis zum [Datum].", "2026-12-01", today)).toContain("[Datum]")
+    expect(fillKnownDates("Ich zahle bis zum [Datum].", null, today)).toContain("[Datum]")
+    expect(fillKnownDates("Ich komme am [Datum].", "2027-01-20", today)).toContain("[Datum]")
   })
 })

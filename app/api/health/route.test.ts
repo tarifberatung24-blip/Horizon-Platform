@@ -89,4 +89,29 @@ describe("health endpoint", () => {
     ;({ body } = await readHealth())
     expect((body.capabilities as { automationHandoff: boolean }).automationHandoff).toBe(false)
   })
+
+  it("names the AI provider that is asked first, never its key", async () => {
+    vi.stubEnv("HORIZON_BUILD_MODE", "on")
+    vi.stubEnv("HORIZON_CHAT_AI_ALLOWED_HOSTS", "")
+    vi.stubEnv("WELCOME_DESK_TRANSLATION_ALLOWED_HOSTS", "")
+    vi.stubEnv("GROQ_API_KEY", "gk-secret")
+    vi.stubEnv("OVH_AI_ENDPOINTS_ACCESS_TOKEN", "ovh-secret")
+    const { body } = await readHealth()
+    expect(body.ai).toMatchObject({ chat: "ovh", translation: "ovh" })
+    expect(JSON.stringify(body)).not.toContain("secret")
+  })
+
+  it("names the mail company, never the key or the host", async () => {
+    vi.stubEnv("HORIZON_SMTP_HOST", "smtp-relay.brevo.com")
+    vi.stubEnv("HORIZON_SMTP_PORT", "587")
+    vi.stubEnv("HORIZON_SMTP_USER", "mailer")
+    vi.stubEnv("HORIZON_SMTP_PASSWORD", "secret-value")
+    vi.stubEnv("HORIZON_SMTP_FROM", "no-reply@example.com")
+    const { body } = await readHealth()
+    expect(body.mailProvider).toBe("brevo")
+    expect(JSON.stringify(body)).not.toMatch(/secret|smtp-relay/)
+
+    vi.stubEnv("HORIZON_SMTP_HOST", "brevo.com.example.org")
+    expect((await readHealth()).body.mailProvider).toBe("other")
+  })
 })

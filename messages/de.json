@@ -38,7 +38,8 @@
       "navSecurity": "Sicherheit",
       "navAbout": "So funktioniert's",
       "navContact": "Kontakt",
-      "headline2": "Dein digitaler Assistent in Deutschland",
+      "headline2": "Eine klare Zukunft für dein Leben in Deutschland",
+      "subline": "Briefe, Arbeit und Hilfen, in deiner Sprache erklärt. Kostenlos starten.",
       "loginCta": "Anmelden",
       "letterCta": "Brief hochladen",
       "howCta": "Leistungen entdecken"
@@ -187,16 +188,17 @@
   },
   "appShell": {
     "navigation": "Hauptnavigation",
-    "search": "Suchen",
     "notifications": "Benachrichtigungen",
     "expandNavigation": "Seitenleiste ausklappen",
     "collapseNavigation": "Seitenleiste einklappen",
     "openNavigation": "Navigation öffnen",
     "adminConsole": "Admin-Konsole",
+    "backToChat": "Zurück zum Chat",
     "skipToContent": "Zum Inhalt"
   },
   "dashboardMore": {
     "title": "Mehr",
+    "backToChat": "Zurück zum Chat",
     "description": "Alle Bereiche.",
     "disclaimer": "HORIZON bereitet Informationen und Dokumente vor – keine Rechts- oder Steuerberatung."
   },
@@ -682,7 +684,7 @@
     "datenschutz": {
       "title": "Datenschutzerklärung",
       "metaDescription": "Informationen zur Verarbeitung personenbezogener Daten bei HORIZON by VZG.",
-      "description": "Diese Erklärung beschreibt die in der aktuellen Anwendung erkennbaren Verarbeitungsvorgänge. Angaben zu tatsächlichen Einstellungen, Aufbewahrungsfristen und Verträgen müssen vor Veröffentlichung anhand der Produktionskonfiguration ergänzt werden.",
+      "description": "Diese Erklärung beschreibt, welche personenbezogenen Daten HORIZON verarbeitet, wofür das geschieht und welche Anbieter daran beteiligt sind. Stand: 27. Dezember 2026.",
       "sections": [
         {
           "title": "1. Verantwortlicher und Kontakt",
@@ -695,32 +697,34 @@
         {
           "title": "2. Zwecke und Rechtsgrundlagen",
           "paragraphs": [
-            "Wir verarbeiten personenbezogene Daten, soweit dies zur Bereitstellung eines Nutzerkontos, der angeforderten Funktionen, der Speicherung von Fällen und Dokumenten sowie zur Beantwortung von Kontakt- und Angebotsanfragen erforderlich ist. Soweit die Verarbeitung zur Durchführung vorvertraglicher Maßnahmen oder eines Vertrags mit Ihnen erforderlich ist, ist Art. 6 Abs. 1 lit. b DSGVO die mögliche Rechtsgrundlage.",
-            "Technische Betriebs-, Fehler- und Sicherheitsinformationen können zur Aufrechterhaltung, Fehleranalyse und zum Schutz des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeitet werden, soweit nach dokumentierter Interessenabwägung erforderlich. Optionale Partner- und Affiliate-Messung erfolgt nur nach Einwilligung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO und den Anforderungen des § 25 TDDDG.",
+            "Wir verarbeiten personenbezogene Daten, soweit dies zur Bereitstellung eines Nutzerkontos, der angeforderten Funktionen, der Speicherung von Fällen und Dokumenten sowie zur Beantwortung von Kontakt- und Angebotsanfragen erforderlich ist. Soweit die Verarbeitung zur Durchführung vorvertraglicher Maßnahmen oder eines Vertrags mit Ihnen erforderlich ist, ist Art. 6 Abs. 1 lit. b DSGVO die Rechtsgrundlage.",
+            "Technische Betriebs-, Fehler- und Sicherheitsinformationen können zur Aufrechterhaltung, Fehleranalyse und zum Schutz des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeitet werden, soweit dies erforderlich ist und Ihre Interessen nicht überwiegen. Optionale Partner- und Affiliate-Messung erfolgt nur nach Einwilligung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO und den Anforderungen des § 25 TDDDG.",
             "Besondere Kategorien personenbezogener Daten werden nicht allgemein vorausgesetzt. Soweit ein konkret angeforderter Ablauf solche Daten verarbeitet, insbesondere Angaben mit Gesundheitsbezug, ist eine gesonderte Prüfung und gegebenenfalls eine ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO erforderlich."
           ]
         },
         {
           "title": "3. Konto, Authentifizierung und Falldaten",
           "paragraphs": [
-            "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Das konfigurierte Produktionsprojekt befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
+            "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Die Datenbank befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
             "Die Datenbank enthält unter anderem fallbezogene Inhalte, Statusangaben, Nachrichten, Aufgaben, Einwilligungsnachweise und technische Ereignisse. Zugriffe auf persönliche Fälle und Dokumente sind in der Anwendung nutzer- und fallbezogen begrenzt. Die konkreten Datenfelder hängen von den tatsächlich verwendeten Funktionen ab."
           ]
         },
         {
           "title": "4. Kontakt- und Lead-Formular",
           "paragraphs": [
-            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Angaben werden gespeichert, damit Ihre Anfrage bearbeitet werden kann. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird die IP-Adresse technisch zur Begrenzung der Anfragen verwendet.",
-            "Eine E-Mail-Benachrichtigung an die vom Betreiber festgelegte Empfängeradresse kann zusätzlich versandt werden, sofern ein E-Mail-Dienst vollständig eingerichtet ist. Ohne diese Einrichtung bleibt die Speicherung der Anfrage davon unberührt.",
-            "Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
+            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeiten wir Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache und die Seite, von der die Anfrage kommt. Die Angaben werden in unserer Datenbank gespeichert, damit wir Ihre Anfrage bearbeiten können. Die IP-Adresse verwenden wir technisch, um automatisierte oder missbräuchliche Anfragen zu begrenzen.",
+            "Zusätzlich können wir die Anfrage per E-Mail an unsere eigene Adresse erhalten.",
+            "Anfragen speichern wir, solange wir sie für die Bearbeitung und Rückfragen brauchen. Sie können jederzeit verlangen, dass wir Ihre Anfrage löschen; siehe Abschnitt 13."
           ]
         },
         {
           "title": "5. Chat und KI-gestützte Funktionen",
           "paragraphs": [
             "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist in der Anwendung an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
-            "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Die erforderlichen Zugangsdaten werden geschützt aufbewahrt und ausschließlich serverseitig verwendet. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
-            "Eine allgemeine automatische Übermittlung sämtlicher gespeicherter Dokumente an einen KI-Anbieter findet nicht allein durch das Hochladen statt. Bei einer ausdrücklich angeforderten KI-Analyse können die für diese Analyse ausgewählten Inhalte und der nötige Kontext an den dann aktiven Anbieter übermittelt werden. Der konkrete Anbieter, dessen Verarbeitungsland, Speicherfristen und Vertragsbedingungen müssen anhand der aktiven Produktionskonfiguration geprüft werden.",
+            "Für KI-Funktionen setzen wir OVHcloud AI Endpoints der OVH SAS, Frankreich, mit dem Modell Qwen3.8 ein. Die Verarbeitung erfolgt in der EU. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI SAS, Frankreich, über einen EU-Endpunkt verwendet werden. Für den Lebenslauf und den Assistenten in einem Fall gibt es keinen Ersatzanbieter. Inhalte werden nur übermittelt, wenn Sie die jeweilige Funktion aufrufen.",
+            "Briefe erklären: Der Text eines hochgeladenen Briefes geht jeweils nur an einen dieser beiden Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten.",
+            "Lebenslauf: Wählen Sie beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden Ihre Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit Ihrer angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert. Nur wenn Sie das Profil für Firmen ankreuzen, werden Wunschberuf, Ort, Sprachen, Führerschein und Kontakt gespeichert, bis Sie sie löschen. Das Profil können Sie jederzeit löschen; es wird derzeit niemandem gezeigt.",
+            "Durch das Hochladen allein werden gespeicherte Dokumente nicht an einen KI-Anbieter übermittelt. Bei einer ausdrücklich angeforderten KI-Analyse übermitteln wir die dafür ausgewählten Inhalte und den nötigen Kontext an die oben genannten Anbieter.",
             "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
           ]
         },
@@ -749,43 +753,57 @@
         {
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
-            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Die Anwendung übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
-            "Render hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Render verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
+            "Für angemeldete Nutzer können wir Seitenaufrufe und begrenzte Fehlerkennungen erfassen. Dabei verarbeiten wir Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet.",
+            "Fly.io hostet die Anwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Fly.io verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
         {
           "title": "10. Empfänger und Auftragsverarbeiter",
           "paragraphs": [
-            "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Render und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
-            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Render hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Render-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
-            "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider gemäß der tatsächlich aktiven Konfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
+            "Für Hosting, Datenbank, Anmeldung und Dateispeicher setzen wir Fly.io und Supabase ein. Eine Übersicht aller Anbieter finden Sie auf der Seite „Unterauftragsverarbeiter und Empfänger“.",
+            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; Vertragspartei ist Fly.io, Inc. in den USA, sodass eine Verarbeitung außerhalb der EU möglich ist.",
+            "Fehlerüberwachung: Zur Erkennung technischer Fehler setzt HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region ein. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
+            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS und ersatzweise Mistral AI SAS, wie in Abschnitt 5 beschrieben."
           ]
         },
         {
-          "title": "11. Drittlandübermittlungen",
+          "title": "11. E-Mail-Versand und Verbindung mit Gmail",
           "paragraphs": [
-            "Je nach eingesetztem Dienst können personenbezogene Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet oder dorthin übermittelt werden. Für solche Übermittlungen müssen die jeweils anwendbaren Garantien nach Kapitel V DSGVO bestehen, zum Beispiel ein Angemessenheitsbeschluss, eine wirksame Zertifizierung im EU-US Data Privacy Framework im konkreten Anwendungsbereich oder Standardvertragsklauseln mit erforderlichen ergänzenden Maßnahmen.",
-            "Für Supabase und die jeweils aktivierten KI- bzw. E-Mail-Anbieter sind die einschlägigen Vertragsdokumente und Transfermechanismen je Anbieter und Konto zu prüfen. Eine pauschale Zusage, dass alle Daten ausschließlich in der EU verbleiben, wird nicht abgegeben."
+            "Sie können einen fertigen Brief auf zwei Wegen per E-Mail versenden.",
+            "Eigene E-Mail-App: Über „In meiner Mail-App öffnen“ oder „In Gmail öffnen“ werden Empfänger, Betreff und Text an das von Ihnen gewählte E-Mail-Programm übergeben. Bei „In Gmail öffnen“ gehen diese Angaben an Google. Den Versand lösen Sie dort selbst aus. HORIZON erfährt nicht, ob die E-Mail versendet wurde.",
+            "Verbundenes Gmail-Konto (freiwillig): Wenn Sie Ihr Gmail-Konto verbinden, erhält HORIZON von Google Ihre E-Mail-Adresse und die Berechtigung, E-Mails in Ihrem Namen zu senden (gmail.send). HORIZON kann Ihre E-Mails, Ihr Postfach und Ihre Kontakte damit nicht lesen. Eine E-Mail wird nur gesendet, wenn Sie den Versand ausdrücklich bestätigen.",
+            "Für die Verbindung speichern wir Ihre Gmail-Adresse, den Umfang der Berechtigung und die Zugangsschlüssel von Google. Die Zugangsschlüssel werden verschlüsselt gespeichert. Beim Versand übermitteln wir Empfänger, Betreff, Text und gegebenenfalls den Anhang an Google. Zum Nachweis können wir den gekürzten Empfänger, den Zeitpunkt, die Größe des Anhangs und die Nachrichtenkennung von Google protokollieren. Der Text eines Briefes kann in Ihrem Fall in HORIZON gespeichert sein.",
+            "Sie können die Verbindung jederzeit in HORIZON unter „E-Mail“ trennen. Dann löschen wir die gespeicherte Gmail-Adresse und die Zugangsschlüssel dieser Verbindung. Die Berechtigung selbst können Sie zusätzlich in Ihrem Google-Konto unter „Verbindungen zu Drittanbietern“ entfernen. Bei Löschung Ihres HORIZON-Kontos wird die Verbindung ebenfalls gelöscht.",
+            "Daten, die HORIZON von Google erhält, verwenden wir nur für den von Ihnen ausgelösten Versand. Wir verkaufen sie nicht, nutzen sie nicht für Werbung und geben sie nicht an KI-Anbieter weiter. Die Nutzung und Weitergabe von Informationen, die HORIZON über Google-APIs erhält, entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use): https://developers.google.com/terms/api-services-user-data-policy",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil Sie den Versand anfordern. Empfänger der Daten ist Google Ireland Limited, Irland. Dabei können Daten auch in Ländern außerhalb des Europäischen Wirtschaftsraums verarbeitet werden; siehe Abschnitt 12."
           ]
         },
         {
-          "title": "12. Speicherdauer und Löschung",
+          "title": "12. Drittlandübermittlungen",
           "paragraphs": [
-            "Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Zweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Für Konto-, Fall-, Dokument-, Chat-, Lead-, Protokoll- und Sicherungsdaten sind die konkreten Fristen je Kategorie festzulegen und technisch umzusetzen.",
-            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]."
+            "Je nach eingesetztem Dienst können personenbezogene Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet oder dorthin übermittelt werden. Für solche Übermittlungen gelten die Anforderungen nach Kapitel V DSGVO, zum Beispiel ein Angemessenheitsbeschluss, eine wirksame Zertifizierung im EU-US Data Privacy Framework im konkreten Anwendungsbereich oder Standardvertragsklauseln mit erforderlichen ergänzenden Maßnahmen.",
+            "Für welche Anbieter eine Verarbeitung außerhalb der EU in Betracht kommt, steht auf der Seite „Unterauftragsverarbeiter und Empfänger“. Eine pauschale Zusage, dass alle Daten ausschließlich in der EU verbleiben, geben wir nicht."
           ]
         },
         {
-          "title": "13. Ihre Rechte",
+          "title": "13. Speicherdauer und Löschung",
+          "paragraphs": [
+            "Wir speichern Ihre Daten, solange sie für die Nutzung von HORIZON nötig sind oder eine gesetzliche Aufbewahrungspflicht besteht. Briefe können Sie in HORIZON selbst löschen.",
+            "Die Löschung Ihres Kontos und aller übrigen Daten können Sie jederzeit per E-Mail an info@horizon-platform.de verlangen. Wir bearbeiten die Anfrage innerhalb eines Monats.",
+            "Automatisch gelöscht werden derzeit gescannte Seiten für Vollmachten nach 7 Tagen, technische Einträge zu nicht abgeschlossenen Uploads nach 30 Tagen sowie IP-Adresse, Gerät und Standort bei der Unterschrift nach 90 Tagen. Für andere Daten gibt es derzeit keine automatische Löschfrist."
+          ]
+        },
+        {
+          "title": "14. Ihre Rechte",
           "paragraphs": [
             "Sie haben nach Maßgabe der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Soweit eine Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch einlegen. Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen.",
             "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: Unabhängiges Datenschutzzentrum Saarland. Anfragen richten Sie an: info@horizon-platform.de."
           ]
         },
         {
-          "title": "14. Änderungen dieser Erklärung",
+          "title": "15. Änderungen dieser Erklärung",
           "paragraphs": [
-            "Diese Datenschutzerklärung wird angepasst, wenn sich die eingesetzten Funktionen, Anbieter, Datenflüsse oder rechtlichen Anforderungen ändern. Vor jeder Veröffentlichung ist zu prüfen, ob alle beschriebenen Anbieter, Einstellungen, Rechtsgrundlagen und Aufbewahrungsfristen noch mit dem tatsächlichen Produktionsbetrieb übereinstimmen."
+            "Diese Datenschutzerklärung wird angepasst, wenn sich die eingesetzten Funktionen, Anbieter, Datenflüsse oder rechtlichen Anforderungen ändern. Es gilt die auf dieser Seite veröffentlichte Fassung."
           ]
         }
       ]
@@ -935,46 +953,64 @@
     },
     "subprocessors": {
       "title": "Unterauftragsverarbeiter und Empfänger",
-      "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister und möglichen Drittlandübermittlungen.",
-      "description": "Die folgende Liste unterscheidet den bekannten technischen Einsatz von Einstellungen, die je Kundenkonto oder Produktionskonfiguration bestätigt werden müssen. Die bloße Auflistung bedeutet keine pauschale Freigabe für jede Datenart.",
+      "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister.",
+      "description": "Diese Liste zeigt, welche Anbieter HORIZON einsetzt, wofür und wo sie Daten verarbeiten. Stand: 27. Dezember 2026.",
       "table": {
-        "caption": "Bekannte Dienste und notwendige Prüfung vor produktiver B2B-Verarbeitung",
+        "caption": "Eingesetzte Anbieter",
         "headers": [
-          "Dienst / Vertragspartei",
+          "Anbieter",
           "Land / Verarbeitungsregion",
-          "Zweck und Datenarten",
-          "Transfergrundlage / Status"
+          "Zweck und Daten",
+          "Übermittlung außerhalb der EU"
         ],
         "rows": [
           [
-            "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc. für bestimmte Support-/Betriebsleistungen",
-            "Singapur (Hauptvertragspartei) und USA (bestimmte Support-/Betriebszugriffe); Produktionsdatenbank, Auth und Storage in eu-central-1, Frankfurt",
-            "Authentifizierung, PostgreSQL-Datenbank, private Dokumentenspeicherung und zugehörige technische Betriebsleistungen. Dokumente, Falldaten, Kontodaten und Authentifizierungsdaten je nach Nutzung.",
-            "Supabase-DPA; bei erforderlichen Drittlandübermittlungen Standardvertragsklauseln (Module 2 bzw. 3) und ergänzende Maßnahmen nach dem konkreten Datenfluss. Region Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
+            "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc.",
+            "Vertragspartei in Singapur, Supportleistungen auch aus den USA; Datenbank, Anmeldung und Dateispeicher in Frankfurt, Deutschland",
+            "Anmeldung, Datenbank und private Dateispeicherung: Konto- und Profildaten, Fälle, Briefe und Dokumente.",
+            "Möglich bei Support-, Metadaten- und CDN-Verarbeitung. Der Auftragsverarbeitungsvertrag von Supabase sieht dafür EU-Standardvertragsklauseln vor."
           ],
           [
-            "Render – Render Services, Inc.",
-            "USA als Vertragspartei; Anwendungshosting in Frankfurt, Deutschland",
-            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Render kann im Rahmen seiner Plattform weitere Unterauftragnehmer einsetzen.",
-            "Render-DPA. Render nennt eine Zertifizierung nach dem EU-US Data Privacy Framework; Anwendbarkeit für den konkreten Empfänger und Datenfluss sowie ggf. Standardvertragsklauseln und ergänzende Maßnahmen vor Freigabe prüfen."
+            "Fly.io – Fly.io, Inc.",
+            "Vertragspartei in den USA; Hosting in Frankfurt, Deutschland",
+            "Betrieb der Website und Anwendung: technische Anfragen, Laufzeitinformationen und Protokolle.",
+            "Möglich. Fly.io nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil."
           ],
           [
-            "SMTP-Dienst – [BITTE AUSFÜLLEN: vollständiger Anbietername]",
-            "[BITTE AUSFÜLLEN: Sitz, Land und tatsächlicher Verarbeitungs-/Speicherort]",
-            "Optionale E-Mail-Benachrichtigung zu Leads und – abhängig von weiteren SMTP-Funktionen – sonstiger ausdrücklich ausgelöster E-Mail-Versand. Übermittelt werden Empfängeradresse, Absender, Betreff, Nachrichtentext und ggf. Anhänge.",
-            "Nur aktiv, wenn die erforderlichen Zugangsdaten des E-Mail-Dienstes vollständig konfiguriert sind. DPA, Datenstandort und Transfermechanismus (Angemessenheitsbeschluss oder SCC nach Art. 46 DSGVO) vor Einsatz ergänzen."
+            "OVHcloud AI Endpoints – OVH SAS",
+            "Frankreich; Verarbeitung in der EU",
+            "KI-Funktionen: der von Ihnen ausgewählte Text und der nötige Kontext, nur wenn Sie die Funktion aufrufen.",
+            "Nach Angaben des Anbieters erfolgt die Verarbeitung in der EU."
           ],
           [
-            "KI-Dienst – Groq oder der tatsächlich aktivierte Anbieter [BITTE AUSFÜLLEN]",
-            "[BITTE AUSFÜLLEN: tatsächlicher Provider, Vertragspartei und Verarbeitungsland laut aktiver Produktionskonfiguration]",
-            "Nur bei ausdrücklich aufgerufener Chat- oder KI-Analysefunktion: Eingaben, ausgewählter Fallkontext und ggf. ausgewählte Dokumentinhalte zur Erzeugung einer Antwort. Standardmäßig ist Groq vorgesehen; weitere Anbieter sowie lokal betriebene bzw. OpenAI-kompatible Dienste können ebenfalls eingesetzt werden.",
-            "Nur aktiv, wenn ein Anbieter eingerichtet ist. Für Groq: DPA und Standardvertragsklauseln, soweit erforderlich. Für jeden anderen Provider sind DPA, Datenregion, Speicherfristen und Transfergrundlage vor Aktivierung gesondert einzutragen."
+            "Mistral AI – Mistral AI SAS",
+            "Frankreich; EU-Endpunkt",
+            "Ersatz für OVHcloud, wenn dieser Dienst nicht antwortet. Nicht für den Lebenslauf und den Assistenten in einem Fall.",
+            "HORIZON verwendet den EU-Endpunkt des Anbieters."
           ],
           [
-            "Impact.com – optionale Partner-/Affiliate-Messung",
-            "[BITTE AUSFÜLLEN: genaue Vertragspartei und Verarbeitungsland]",
-            "Optionales Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Kategorie „Partner“ geladen.",
-            "Keine Aktivierung ohne Einwilligung. Rolle (Auftragsverarbeiter oder eigenständiger Verantwortlicher), DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Impact-Vertragsunterlagen zu bestimmen und hier zu ergänzen."
+            "Brevo – Brevo GmbH",
+            "Deutschland; Muttergesellschaft Brevo SAS, Frankreich",
+            "Versand von E-Mails durch HORIZON: Empfängeradresse, Betreff, Inhalt und gegebenenfalls Anhang.",
+            "Anbieter mit Sitz in der EU. Eigene Unterauftragnehmer nennt Brevo in seinen Datenschutzunterlagen."
+          ],
+          [
+            "Google – Google Ireland Limited (Gmail)",
+            "Irland; weltweite Google-Infrastruktur",
+            "Versand aus Ihrem eigenen Gmail-Konto, nur wenn Sie es verbinden und den Versand bestätigen: Absender, Empfänger, Betreff, Text und Anhang.",
+            "Möglich. Es gelten die Bedingungen Ihres Google-Kontos."
+          ],
+          [
+            "Sentry – Functional Software, Inc.",
+            "Vertragspartei in den USA; Speicherung in der EU-Region",
+            "Erkennung technischer Fehler: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser und System. Sensible Inhalte werden vorher entfernt.",
+            "Möglich. Der Anbieter nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil."
+          ],
+          [
+            "Impact.com – Impact Tech, Inc.",
+            "USA",
+            "Messung von Partner-Links, nur nach Ihrer Einwilligung in die Cookie-Kategorie „Partner“.",
+            "Ja, nur nach Ihrer Einwilligung."
           ]
         ]
       },
@@ -982,9 +1018,9 @@
         {
           "title": "Hinweise zur Liste",
           "paragraphs": [
-            "Supabase und Render sind in der Anwendung bzw. in der Produktionsarchitektur als zentrale technische Dienste erkennbar. Die tatsächliche Nutzung von SMTP- und KI-Anbietern hängt von der aktiven Produktionskonfiguration ab. Der E-Mail-Anbieter wird bei Bedarf vom Betreiber eingerichtet. Der KI-Anbieter richtet sich nach der tatsächlich aktivierten Konfiguration.",
-            "PDF-Textauslesung und OCR über Tesseract werden in der Anwendung ausgeführt und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Eine gesonderte Cloud-KI-Analyse kann jedoch Inhalte an den dann aktivierten KI-Anbieter übertragen.",
-            "Vor einer B2B-Freigabe müssen die vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge und Transfergarantien anhand der tatsächlich abgeschlossenen Anbietervereinbarungen bestätigt werden. Änderungen der Liste sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
+            "Texterkennung aus Fotos und PDF-Dateien läuft innerhalb der Anwendung. Dafür wird kein externer KI-Anbieter eingesetzt.",
+            "Google und Impact.com erhalten Daten nur, wenn Sie die jeweilige Funktion nutzen oder zustimmen.",
+            "Ändern sich die eingesetzten Anbieter, passen wir diese Liste an."
           ]
         }
       ]
@@ -996,10 +1032,98 @@
       "subprocessors": "Unterauftragsverarbeiter"
     }
   },
+  "cv": {
+    "title": "Lebenslauf für Deutschland",
+    "description": "Beantworte ein paar kurze Fragen. Du bekommst einen fertigen Lebenslauf auf Deutsch.",
+    "step": "Schritt {n} von {total}",
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "remove": "Entfernen",
+    "contactTitle": "Wer bist du?",
+    "name": "Vor- und Nachname",
+    "city": "Wohnort",
+    "phone": "Telefon",
+    "email": "E-Mail",
+    "goalTitle": "Welche Arbeit suchst du?",
+    "goal": "Wunschberuf",
+    "goalPlaceholder": "z. B. Schweißer, Fahrer, Koch",
+    "jobsTitle": "Wo hast du gearbeitet?",
+    "jobsHint": "Das Neueste zuerst. In Bulgarien oder in Deutschland.",
+    "employer": "Firma",
+    "place": "Ort, Land",
+    "role": "Stelle",
+    "from": "Von (Jahr)",
+    "to": "Bis (Jahr)",
+    "tasks": "Was war deine Arbeit?",
+    "tasksPlaceholder": "in Stichworten, in deiner Sprache",
+    "addJob": "Noch eine Stelle",
+    "schoolsTitle": "Was hast du gelernt?",
+    "school": "Schule oder Universität",
+    "degree": "Abschluss oder Fach",
+    "year": "Jahr",
+    "addSchool": "Noch eine",
+    "languagesTitle": "Sprachen und Führerschein",
+    "language": "Sprache",
+    "level": "Niveau",
+    "native": "Muttersprache",
+    "addLanguage": "Noch eine Sprache",
+    "licence": "Führerschein",
+    "licencePlaceholder": "z. B. B, C+E",
+    "extra": "Sonst noch etwas",
+    "extraPlaceholder": "Kurse, Zeugnisse, Zertifikate",
+    "finishTitle": "Bereit zum Erstellen",
+    "consentLabel": "Ich bin einverstanden, dass mein Lebenslauf zur Formulierung an den KI-Dienst OVHcloud (EU) gesendet wird. Bei uns wird nichts gespeichert.",
+    "consentNote": "Ohne Einwilligung bekommst du einen Lebenslauf nach Vorlage, ohne KI. Deine Texte bleiben in der Sprache, in der du sie geschrieben hast.",
+    "makeAi": "Mit KI erstellen",
+    "makeTemplate": "Ohne KI erstellen",
+    "working": "Wird formuliert …",
+    "aiFailed": "Die KI hat nicht geantwortet. Hier ist der Lebenslauf nach Vorlage.",
+    "leftoverBulgarian": "Im Lebenslauf steht noch Text auf Bulgarisch. Ein deutscher Arbeitgeber liest ihn nicht: ändere ihn auf Deutsch oder versuche es mit der KI, die ihn übersetzt.",
+    "needMore": "Schreibe mindestens deinen Namen und einen Wunschberuf oder eine Arbeitsstelle.",
+    "resultTitle": "Dein Lebenslauf",
+    "resultHint": "Lies ihn durch und korrigiere Fehler. Prüfe die Jahreszahlen.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "print": "Drucken oder PDF",
+    "edit": "Antworten ändern",
+    "mustSignIn": "Melde dich an, um die KI zu nutzen.",
+    "profileTitle": "Von Firmen gefunden werden?",
+    "profileText": "Wenn du möchtest, speichern wir Beruf, Ort, Sprachen, Führerschein und Kontakt. Im Moment siehst nur du sie. Wenn wir Firmen einladen, sehen sie dein Profil. Du kannst es jederzeit löschen.",
+    "profileConsent": "Ich bin einverstanden, dass mein Profil gespeichert und später Firmen gezeigt wird, die Arbeitskräfte suchen.",
+    "profileSave": "Profil speichern",
+    "profileSaved": "Profil gespeichert.",
+    "profileRemove": "Profil löschen",
+    "profileRemoved": "Profil gelöscht.",
+    "profileNeed": "Für ein Profil brauchst du einen Wunschberuf und Telefon oder E-Mail.",
+    "profileFailed": "Nicht gespeichert. Versuche es noch einmal."
+  },
+  "jobs": {
+    "title": "Arbeit in Deutschland finden",
+    "description": "Schreib, welche Arbeit du suchst und wo. Wir öffnen die Suche mit deinen Wörtern.",
+    "whatLabel": "Welche Arbeit?",
+    "whatPlaceholder": "z. B. Fahrer, Koch, Lager",
+    "whereLabel": "Wo?",
+    "wherePlaceholder": "Stadt, z. B. Berlin",
+    "sourcesHeading": "Wo du suchen kannst",
+    "sourceArbeitsagentur": "Jobbörse der Bundesagentur für Arbeit",
+    "open": "Öffnen",
+    "needTerm": "Schreib einen Beruf oder eine Stadt.",
+    "germanHint": "Dieses Wort ist nicht Deutsch. Versuche es auf Deutsch, z. B. Pflegekraft, Fahrer, Koch, und die Stadt auf Deutsch.",
+    "leaveNote": "Eine fremde Seite öffnet sich. Wir senden dorthin nur die Suchwörter, keine Daten von dir.",
+    "chatHeading": "Brauchst du Hilfe?",
+    "chatText": "Frag den Chat, wie du dich bewirbst oder was du für die Arbeit in Deutschland wissen musst.",
+    "chatCta": "Zum Chat",
+    "chatPrompt": "Ich möchte Arbeit in Deutschland finden. Was mache ich zuerst?",
+    "cvHeading": "Lebenslauf",
+    "cvText": "Beantworte kurze Fragen und erhalte einen Lebenslauf auf Deutsch.",
+    "cvCta": "Lebenslauf erstellen"
+  },
   "agency": {
     "tabs": {
       "personal": "Persönlich",
-      "agency": "Firma"
+      "agency": "Firma",
+      "jobs": "Arbeit finden"
     },
     "title": "Meine Firma",
     "description": "Verträge, Briefe, nächster Schritt.",
@@ -1071,7 +1195,10 @@
   "chat": {
     "title": "Assistent",
     "welcome": "Fotografiere einen Brief oder schreibe deine Frage. Ich erkläre dir, was er bedeutet und was du jetzt tun kannst.",
-    "scannerHero": { "label": "HORIZON Scanner", "headline": "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden." },
+    "scannerHero": {
+      "label": "HORIZON Scanner",
+      "headline": "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden."
+    },
     "logLabel": "Unterhaltung",
     "inputLabel": "Deine Nachricht",
     "placeholder": "Frage schreiben …",
@@ -1130,6 +1257,7 @@
     "notFiled": "Die Nachricht konnte nicht im Fall gespeichert werden. Der Auftrag enthält sie trotzdem.",
     "errors": {
       "generic": "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.",
+      "tooLong": "Der Text ist zu lang oder konnte nicht verarbeitet werden. Lade das Schreiben als Foto oder PDF hoch (📎 oder 📷).",
       "RATE_LIMITED": "Zu viele Nachrichten auf einmal. Bitte später noch einmal.",
       "ENGINE_MIGRATION_NOT_APPLIED": "Der Assistent ist in dieser Umgebung noch nicht bereit.",
       "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",
@@ -1148,6 +1276,8 @@
       "letters": "Briefe",
       "overview": "Übersicht"
     },
+    "emailAsk": "Was soll in der E-Mail stehen?",
+    "emailWriting": "Die E-Mail wird geschrieben …",
     "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",
     "thinking": "Ich denke nach …",
     "emailGenerator": {
@@ -1298,16 +1428,33 @@
       "errorGeneric": "Die Anfrage konnte nicht gespeichert werden. Versuche es erneut."
     }
   },
+  "ownMail": {
+    "open": "In meiner Mail-App öffnen",
+    "gmail": "In Gmail öffnen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "opened": "Tippe in deiner Mail-App auf „Senden“. Nichts geöffnet? Nimm „In Gmail öffnen“.",
+    "pasteHint": "Ist die E-Mail leer? Füge den Text ein, er ist schon kopiert.",
+    "attachFile": "Dokument herunterladen",
+    "attachHint": "Hänge das Dokument in deiner Mail-App selbst an."
+  },
   "outgoingLetter": {
     "title": "Brief senden",
     "documentTitle": "Dokument",
     "scan": "Scannen",
     "attach": "Datei anhängen",
     "remove": "Dokument entfernen",
+    "nameLabel": "Dein Name",
     "toLabel": "An welche E-Mail?",
     "toPlaceholder": "name@firma.de",
     "recipientType": "Empfänger",
-    "types": { "Finanzamt": "Finanzamt", "Jobcenter": "Jobcenter", "Familienkasse": "Familienkasse", "Health Insurance": "Krankenkasse", "Other": "Sonstiges" },
+    "types": {
+      "Finanzamt": "Finanzamt",
+      "Jobcenter": "Jobcenter",
+      "Familienkasse": "Familienkasse",
+      "Health Insurance": "Krankenkasse",
+      "Other": "Sonstiges"
+    },
     "textLabel": "Was soll im Brief stehen?",
     "textPlaceholder": "Beschreibe in deiner Sprache, was du sagen möchtest …",
     "translate": "Ins Deutsche übersetzen",
@@ -1317,7 +1464,7 @@
     "germanLabel": "Brief auf Deutsch",
     "bulgarianLabel": "Übersetzung auf Bulgarisch",
     "subjectLabel": "Betreff",
-    "placeholders": "Im Text ausfüllen",
+    "placeholders": "Bitte noch ausfüllen",
     "saveHorizon": "In Horizon speichern",
     "saveDevice": "Aufs Handy laden",
     "summaryTo": "An",
@@ -1404,6 +1551,7 @@
     "rateLimited": "Zu viele Briefe auf einmal. Bitte später noch einmal.",
     "retry": "Nochmal versuchen",
     "tooManyPages": "Der Brief hat zu viele gescannte Seiten. Lade nur die Seiten des Briefs hoch (bis zu 10) oder fotografiere ihn Seite für Seite.",
+    "unreadPages": "Nicht lesbar: Seite {pages}. Dort können Frist oder Betrag stehen. Fotografiere sie neu.",
     "lowConfidence": "Das Foto ist nicht ganz scharf. Vergleiche Daten, Beträge und Namen mit dem Brief.",
     "meaning": "Was bedeutet das?",
     "steps": "Was jetzt tun",
@@ -1419,7 +1567,7 @@
       "today": "heute",
       "overdue": "seit {days} Tagen vorbei",
       "none": "Keine Frist erkannt",
-      "remind": "Wir erinnern dich vor der Frist.",
+      "remind": "Vor der Frist siehst du eine Erinnerung im Postfach.",
       "done": "Erledigt",
       "undo": "Rückgängig",
       "wrong": "Stimmt nicht",
@@ -1427,23 +1575,23 @@
       "dateLabel": "Datum der Frist",
       "save": "Speichern",
       "cancel": "Abbrechen",
-      "saveFailed": "Speichern hat nicht geklappt. Versuch es noch einmal."
+      "saveFailed": "Speichern hat nicht geklappt. Versuch es noch einmal.",
+      "quote": "Im Brief steht: „{text}“",
+      "unclear": "Es gibt eine Frist, sie ist aber nicht klar lesbar. Prüfe das Datum im Brief."
     },
     "reply": {
       "heading": "Antwort auf Deutsch",
       "copy": "Kopieren",
       "copied": "Kopiert",
-      "hint": "Prüfen, ergänzen und senden – mit Empfänger- und Versandbestätigung. Oder einfach kopieren.",
+      "hint": "Text und Empfänger prüfen und senden.",
       "recipientLabel": "Empfänger (E-Mail)",
       "recipientPlaceholder": "empfaenger@behoerde.de",
       "recipientHint": "Vorschlag aus dem Brief. Bitte prüfen und bei Bedarf ändern.",
-      "prepare": "Weiter zum Versand",
-      "preparing": "Wird vorbereitet …",
-      "prepareFailed": "Der Versand konnte nicht vorbereitet werden. Bitte erneut versuchen.",
-      "invalidRecipient": "Bitte eine gültige E-Mail-Adresse des Empfängers eintragen.",
       "connectGmail": "Gmail verbinden",
-      "mailto": "Mit E-Mail-Programm öffnen",
-      "noGmail": "Kein Gmail verbunden. Du kannst Gmail verbinden oder den Entwurf mit deinem E-Mail-Programm senden."
+      "meaning": "Das steht in der vorgeschlagenen Antwort",
+      "textLabel": "Text auf Deutsch (änderbar)",
+      "fillIn": "Bitte noch ausfüllen",
+      "recipientMissing": "Im Brief steht keine E-Mail-Adresse. Bitte beim Absender nachsehen."
     },
     "senderTypes": {
       "authority": "Behörde",
@@ -1472,6 +1620,7 @@
       ],
       "guide": "Zum Ratgeber"
     },
+    "inkassoCheck": "Forderung prüfen (Inkasso-Check)",
     "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen.",
     "legalBasis": "Rechtsgrundlage",
     "options": "Deine Möglichkeiten"
@@ -1480,158 +1629,136 @@
     "title": "Betrugsschutz",
     "metaDescription": "So erkennen Sie Betrug mit gefälschten Verträgen, Phishing und falschen Absendern – und was Sie im Ernstfall tun.",
     "breadcrumbHome": "Startseite",
-    "heading": "Sicherheit und Verbraucherschutz",
+    "heading": "Sicherheit & Verbraucherschutz",
     "warning": {
       "label": "Warnung",
       "title": "Betrug und Missbrauch erkennen",
-      "body": "Betrüger nutzen die Namen seriöser Dienstleister, um Vertrauen zu erschleichen. Wir fragen niemals per Telefon, SMS, E-Mail oder Messenger nach Passwörtern, PINs, TANs oder Überweisungen auf unbekannte Konten oder Krypto-Wallets. Bei Zweifeln: Kontakt abbrechen und uns direkt über horizon-platform.de erreichen."
+      "body": "Betrüger werden immer raffinierter. Sie nutzen Namen seriöser Dienstleister wie HORIZON, um Vertrauen zu erschleichen und Verbraucher zu schädigen. HORIZON verlangt niemals Vorauszahlungen, Kryptowährungs-Transfers oder sensible Zugangsdaten per Telefon, SMS oder E-Mail."
     },
     "methods": {
       "title": "Methoden von Betrügern",
-      "intro": "Betrüger wirken vertrauenswürdig und freundlich – und bereiten sich sorgfältig vor.",
+      "intro": "Betrüger erscheinen vertrauenswürdig, kompetent und freundlich — sie bereiten sich sorgfältig vor.",
       "items": [
         {
-          "title": "Phishing-E-Mails und Fake-Websites",
-          "text": "Gefälschte Seiten imitieren Dienstleister oder Behörden, um Daten zu stehlen."
+          "title": "Phishing-E-Mails & Fake-Websites",
+          "text": "Gefälschte Seiten, die HORIZON oder Behörden imitieren, um Daten zu stehlen."
         },
         {
-          "title": "Fake-Vergleichsportale",
-          "text": "Sie sammeln Daten, verkaufen sie weiter oder schließen ungewollte Verträge ab."
+          "title": "Fake Tarifvergleichsportale",
+          "text": "Sammeln Daten, verkaufen sie weiter oder schließen ungewünschte Verträge ab."
         },
         {
           "title": "Identitätsbetrug",
-          "text": "Gestohlene Personalien werden für Verträge, Kredite oder Konten in Ihrem Namen genutzt."
+          "text": "Gestohlene Personalien für Verträge, Kredite oder Konten in deinem Namen."
         },
         {
-          "title": "Rufnummernfälschung (Spoofing)",
+          "title": "Spoofing (Rufnummernfälschung)",
           "text": "Es sieht so aus, als würde ein bekanntes Unternehmen anrufen."
         },
         {
           "title": "Künstlicher Zeitdruck",
-          "text": "„Das Angebot gilt nur bis heute Abend“ – Druck erzeugt Unaufmerksamkeit."
+          "text": "\"Das Angebot gilt nur bis heute Abend\" — Druck erzeugt Unaufmerksamkeit."
         },
         {
-          "title": "Deepfake und KI-Betrug",
-          "text": "KI-generierte Stimmen oder Videos täuschen Glaubwürdigkeit vor."
+          "title": "Deepfake & KI-Betrug",
+          "text": "KI-generierte Stimmen bekannter Persönlichkeiten simulieren Glaubwürdigkeit."
         }
       ]
     },
     "redFlags": {
-      "title": "Warnsignale",
-      "intro": "Erkennen Sie eines dieser Zeichen? Brechen Sie den Kontakt sofort ab.",
+      "title": "Warnsignale — Red Flags",
+      "intro": "Erkennst du eines dieser Zeichen? Brich den Kontakt sofort ab.",
       "items": [
-        "Aufforderung zur Zahlung auf unbekannte Bankkonten oder Krypto-Wallets.",
-        "Auffällig hohe Renditeversprechen oder Erstattungen, die zu gut klingen, um wahr zu sein.",
+        "Weiterleitung zu unbekannten Bankkonten oder Kryptowährungs-Wallets — HORIZON veranlasst niemals solche Zahlungen.",
+        "Auffällig hohe Renditeversprechen oder Steuerrückerstattungen, die zu gut klingen, um wahr zu sein.",
         "Rechtschreib- und Grammatikfehler in offiziell wirkenden Schreiben oder E-Mails.",
-        "Angebliche Behördenpost von kostenlosen Webmail-Adressen.",
-        "Unbekannte Absender, die sich als Dienstleister, Finanzamt oder BaFin ausgeben.",
-        "Neue Zahlungsaufforderungen „zur Freigabe“ bereits geleisteter Zahlungen.",
-        "Geheimhaltungsvereinbarungen – ein typisches Vorgehen bei Manipulationsbetrug."
+        "Nachrichten von kostenlosen Webmail-Diensten (Gmail, Yahoo) als angebliche Behördenkommunikation.",
+        "Unbekannte Absender, die sich als HORIZON, Finanzamt oder BaFin ausgeben.",
+        "Neue Zahlungsaufforderungen \"zur Freigabe\" bereits geleisteter Investitionen.",
+        "Geheimhaltungsvereinbarungen — typisches Vorgehen bei Manipulationsbetrug."
       ]
     },
     "types": {
       "title": "Betrugsarten im Detail",
-      "intro": "Öffnen Sie eine Betrugsart, um Warnzeichen und Beispiele zu sehen.",
+      "intro": "Klicke auf eine Betrugsart, um Details und Warnzeichen zu sehen.",
       "warnLabel": "Warnzeichen",
-      "exampleLabel": "Beispiele",
+      "exampleLabel": "Aktuelle Beispiele",
       "items": [
         {
-          "title": "Tarif- und Vertragsbetrug",
-          "badge": "Häufig",
-          "text": "Betrüger geben sich als Tarifberater aus und schließen im Namen der Opfer unerwünschte Strom-, Gas- oder Telekommunikationsverträge ab – mit gefälschten Vollmachten, Kaltanrufen oder Fake-Vergleichsportalen.",
-          "warnings": [
-            "Unerwartete Kündigung Ihres bisherigen Vertrags",
-            "Vertragsbestätigung eines unbekannten Anbieters",
-            "Aufforderung, eine Vollmacht per Messenger zu bestätigen"
-          ],
-          "examples": [
-            "Anruf eines angeblichen „Tarifservice“",
-            "Fake-SMS: „Ihr Vertrag wurde gekündigt“"
-          ]
-        },
-        {
-          "title": "Phishing und Cyberkriminalität",
+          "title": "Phishing & Cyberkriminalität",
           "badge": "Sehr häufig",
-          "text": "Gefälschte E-Mails oder SMS fordern auf, Zugangsdaten auf einer nachgebauten Website einzugeben. Angreifer erhalten so Zugriff auf ELSTER, Online-Banking oder Ihr Konto.",
+          "text": "Gefälschte E-Mails oder SMS fordern auf, Login-Daten auf einer imitierten Website einzugeben. Angreifer erhalten Zugang zu ELSTER, Online-Banking oder Konten.",
           "warnings": [
-            "„Ihre ELSTER-Sitzung ist abgelaufen“",
+            "\"Ihre ELSTER-Sitzung ist abgelaufen\"",
             "Link führt nicht zu *.elster.de",
-            "Aufforderung, Zugangsdaten zu „verifizieren“"
+            "Zugangsdaten \"verifizieren\""
           ],
           "examples": [
-            "Domain mit leichter Abweichung statt horizon-platform.de",
-            "SMS: „847 € warten auf Ihre Freigabe“"
+            "SMS: \"847 € warten auf Ihre Freigabe\""
           ]
         },
         {
           "title": "Identitätsmissbrauch",
           "badge": "Wachsend",
-          "text": "Gestohlene Personalien werden genutzt, um Konten zu eröffnen, Kredite aufzunehmen oder Steuererstattungen umzuleiten.",
+          "text": "Gestohlene Personalien werden genutzt, um Konten zu eröffnen, Kredite aufzunehmen oder Steuerrückerstattungen umzuleiten.",
           "warnings": [
-            "Unbekannte Einträge in Ihrer Schufa",
-            "Post von Banken zu fremden Transaktionen"
+            "Unbekannte Konten in deiner Schufa",
+            "Post von Banken für fremde Transaktionen"
           ],
           "examples": [
-            "Kreditantrag auf Ihren Namen",
-            "Steuererstattung auf ein fremdes Konto"
+            "Kreditantrag auf deinen Namen",
+            "Steuerrückerstattung auf fremdes Konto"
           ]
         },
         {
           "title": "Social-Media-Betrug",
           "badge": "Digital",
-          "text": "Gefälschte Profile auf LinkedIn, Instagram, WhatsApp oder Telegram geben sich als Mitarbeiter eines Dienstleisters aus.",
+          "text": "Gefälschte Profile auf LinkedIn, Instagram, WhatsApp oder Telegram geben sich als HORIZON-Mitarbeiter aus.",
           "warnings": [
-            "Unbekannte Profile mit „hohen Gewinnen“",
-            "Kein Verifizierungs-Haken"
+            "Unbekannte Profile mit \"hohen Gewinnen\"",
+            "Kein blauer Verifizierungs-Haken"
           ],
           "examples": [
-            "LinkedIn: „Berater bei …“ ohne nachprüfbaren Arbeitgeber",
-            "Telegram: „Steuer-Insider-Tipps 3.000 €“"
+            "Telegram: \"Steuer-Insider-Tipps 3.000 €\""
           ]
         }
       ]
     },
     "protect": {
-      "title": "Schützen Sie sich",
-      "doTitle": "Das sollten Sie tun",
+      "title": "Schütze dich vor Betrug",
+      "doTitle": "Das solltest du tun",
       "dos": [
-        "Absenderadresse vollständig prüfen",
-        "Zwei-Faktor-Authentifizierung für wichtige Konten aktivieren",
+        "E-Mail-Absender vollständig prüfen",
+        "2FA für alle wichtigen Konten aktivieren",
         "Schufa regelmäßig auf fremde Einträge prüfen",
-        "Antivirensoftware aktuell halten",
-        "Im Zweifel abbrechen und melden"
+        "Antivirensoftware installiert halten",
+        "Bei Zweifel: abbrechen und melden"
       ],
-      "dontTitle": "Das sollten Sie nie tun",
+      "dontTitle": "Das solltest du niemals tun",
       "donts": [
         "Passwörter oder PINs weitergeben",
         "Unter Druck überweisen",
-        "Fernzugriff auf Ihren Computer erlauben",
-        "Vorauszahlungen für „zugesagte“ Leistungen leisten",
+        "Fernzugriff auf deinen Computer erlauben",
+        "Vorauszahlungen für \"zugesagte\" Leistungen",
         "Links in unerwarteten SMS anklicken"
       ]
     },
     "emergency": {
-      "title": "Betrogen worden? Sofort handeln.",
+      "title": "Betrogen? Sofort handeln.",
       "steps": [
         {
           "title": "Bank kontaktieren",
-          "text": "Sofort informieren, laufende Transaktionen stoppen, Karten und Zugänge sperren."
+          "text": "Sofort informieren, laufende Transaktionen stoppen. Karten und Zugänge sperren."
         },
         {
-          "title": "Polizei und Verbraucherzentrale",
-          "text": "Anzeige erstatten. Die Verbraucherzentrale bietet eine erste Beratung."
+          "title": "Polizei & Verbraucherschutz",
+          "text": "Anzeige erstatten. Verbraucherzentrale für kostenlose Erstberatung kontaktieren."
         },
         {
-          "title": "BaFin und Finanzamt",
-          "text": "Betrug im Finanzbereich der BaFin unter bafin.de melden. Bei ELSTER-Betrug das Finanzamt informieren."
+          "title": "BaFin melden",
+          "text": "Betrug der BaFin unter bafin.de melden. Bei ELSTER-Betrug: Finanzamt informieren."
         }
       ]
-    },
-    "report": {
-      "title": "Missbrauch unseres Namens melden",
-      "text": "Wenn jemand HORIZON by VZG missbraucht, um Vertrauen zu erschleichen, möchten wir es sofort wissen. Schreiben Sie uns ausschließlich über unsere offiziellen Kanäle.",
-      "cta": "Verdacht melden",
-      "officialDomain": "Einzige offizielle Domain: horizon-platform.de"
     }
   }
 }

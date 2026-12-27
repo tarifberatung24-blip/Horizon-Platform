@@ -1,5 +1,7 @@
 import { isAwinConfigured } from "@/lib/affiliate/awin"
+import { resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
 import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
+import { resolveTranslationProviders } from "@/lib/welcome-desk/translation"
 
 /**
  * The platform's own readiness, computed once and read by both `/api/health` and
@@ -19,6 +21,8 @@ export type PlatformCapability = "send" | "automationHandoff"
 /** Where the outbound-mail capability comes from, so "on" is never ambiguous. */
 export type SendSource = "database" | "environment" | "none"
 
+export type MailProvider = "brevo" | "other" | "none"
+
 export type PlatformStatus = {
   status: "ok"
   /** The deployed commit, when the host exposes it. `unknown` is honest, not a guess. */
@@ -34,7 +38,14 @@ export type PlatformStatus = {
    * so a silent no-op send is visible instead of looking configured.
    */
   emailDelivery: "configured" | "unavailable"
+  /** The mail company behind the SMTP server (the privacy notice names it), never the host itself. */
+  mailProvider: MailProvider
   integrations: { awin: boolean }
+  /**
+   * The AI provider asked first: `chat` also covers new letters, `translation` the Welcome Desk
+   * messages. A provider id (the privacy notice names them) or "none", never a key or host.
+   */
+  ai: { chat: string; translation: string }
 }
 
 /**
@@ -71,6 +82,12 @@ export function isAutomationWebhookConfigured(env: Record<string, string | undef
   }
 }
 
+/** Brevo still serves its relay under the old Sendinblue name too. */
+export function mailProviderOf(host: string | undefined): MailProvider {
+  if (!host) return "none"
+  return /(^|\.)(brevo|sendinblue)\.com$/i.test(host.trim()) ? "brevo" : "other"
+}
+
 /**
  * Liveness and capability are reported separately on purpose. `status` answers
  * "is this process serving?", which is what a restart probe needs, and must not
@@ -85,7 +102,7 @@ export function isAutomationWebhookConfigured(env: Record<string, string | undef
  */
 export function readPlatformStatus(
   env: Record<string, string | undefined> = process.env,
-  send?: { configured: boolean; source: SendSource },
+  send?: { configured: boolean; source: SendSource; host?: string },
 ): PlatformStatus {
   const smtp = readSmtpConfig(env as NodeJS.ProcessEnv)
   return {
@@ -98,6 +115,11 @@ export function readPlatformStatus(
     },
     sendSource: send?.source ?? (smtp.ok ? "environment" : "none"),
     emailDelivery: (send?.configured ?? smtp.ok) ? "configured" : "unavailable",
+    mailProvider: mailProviderOf(send ? send.host : smtp.ok ? smtp.config.host : undefined),
     integrations: { awin: isAwinConfigured(env) },
+    ai: {
+      chat: resolveChatProviders(env)[0]?.id ?? "none",
+      translation: resolveTranslationProviders(env)[0]?.id ?? "none",
+    },
   }
 }

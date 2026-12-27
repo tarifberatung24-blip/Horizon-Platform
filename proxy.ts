@@ -11,7 +11,7 @@ import { publishedPuckPageExists } from "./lib/puck/published-exists"
 import { buildCsp, createNonce, CSP_HEADER, NONCE_HEADER } from "./lib/security/csp"
 
 const localizedStaticPaths = new Set([
-  "/", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
+  "/", "/hoeren", "/anspruch", "/kindergeld", "/za-nas", "/vertraege", "/documents", "/auth/login",
   "/auth/sign-up", "/auth/sign-up-success", "/auth/error", "/auth/forgot-password",
   "/auth/update-password", "/auth/mfa-verify", "/finanzamt", "/profil", "/dashboard",
   "/control-tower",

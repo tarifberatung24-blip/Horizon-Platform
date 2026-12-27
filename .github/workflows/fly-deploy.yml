@@ -23,6 +23,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Stage OVH AI key as Fly secret
+        # Copies the GitHub secret into the Fly app without printing it; skipped when unset.
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          OVH_AI_ENDPOINTS_ACCESS_TOKEN: ${{ secrets.OVH_AI_ENDPOINTS_ACCESS_TOKEN }}
+        run: |
+          if [ -n "$OVH_AI_ENDPOINTS_ACCESS_TOKEN" ] && [ -n "$FLY_API_TOKEN" ]; then
+            printf 'OVH_AI_ENDPOINTS_ACCESS_TOKEN=%s\n' "$OVH_AI_ENDPOINTS_ACCESS_TOKEN" | flyctl secrets import --stage -a vzgplatform
+          fi
       - name: Deploy
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

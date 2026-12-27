@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
   inserts: [] as Array<Record<string, unknown>>,
   aiCalls: [] as string[],
   aiError: null as null | Error,
-  draft: "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach." as string | null,
+  draft: { replyDraftDe: "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach.", replyMeaning: "Sie reichen die Unterlagen nach." } as { replyDraftDe: string; replyMeaning: string } | null,
   draftCalls: [] as string[],
   aiAnswer: null as unknown,
   rateAllowed: true,
@@ -118,7 +118,7 @@ beforeEach(() => {
   state.inserts = []
   state.aiCalls = []
   state.aiError = null
-  state.draft = "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach."
+  state.draft = { replyDraftDe: "Sehr geehrte Damen und Herren,\n\nich reiche die Unterlagen nach.", replyMeaning: "Sie reichen die Unterlagen nach." }
   state.draftCalls = []
   state.aiAnswer = validAnswer
   state.rateAllowed = true
@@ -167,6 +167,7 @@ describe("POST /api/documents/explain", () => {
     state.aiCalls = []
     const payload = await (await call({ documentId: DOC, locale: "de" })).json()
     expect(payload.result.explanation.replyDraftDe).toContain("ich reiche die Unterlagen nach")
+    expect(payload.result.explanation.replyMeaning).toBe("Sie reichen die Unterlagen nach.")
     expect(state.draftCalls).toEqual(["SECRET LETTER TEXT"])
     expect(state.aiCalls).toHaveLength(0)
     expect(state.inserts).toHaveLength(1)

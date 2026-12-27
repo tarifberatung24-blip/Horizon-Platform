@@ -5,6 +5,9 @@ import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
+import { CvBuilderView } from "@/components/jobs/cv-builder-view"
+import { JobSearchView } from "@/components/jobs/job-search-view"
+import { RightsView } from "@/components/benefits/rights-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
 import { toDeadlineState } from "@/lib/letters/deadline-guard"
 import { loadStoredLetterExplanation } from "@/lib/letters/stored"
@@ -29,6 +32,9 @@ import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grun
 
 const LETTER_VIEW = "brief"
 const OVERVIEW_VIEW = "overview"
+const JOBS_VIEW = "jobs"
+const CV_VIEW = "cv"
+const RIGHTS_VIEW = "rights"
 
 export default async function DashboardPage({
   searchParams,
@@ -69,6 +75,13 @@ export default async function DashboardPage({
     agencyOrganizationId = decision.organizationId
   }
 
+  // "Find work in Germany": links into other sites' public searches, no data of the person.
+  if (params.view === JOBS_VIEW) return <JobSearchView />
+  if (params.view === CV_VIEW) return <CvBuilderView />
+
+  // "What am I entitled to": short questions, then the benefits that may apply. Nothing is stored.
+  if (params.view === RIGHTS_VIEW) return <RightsView />
+
   const householdId = await ensureHousehold(supabase)
 
   // "Brief verstehen" (?view=brief&doc=<id>): one of the caller's own letters,
@@ -83,11 +96,12 @@ export default async function DashboardPage({
       ? await supabase.from("documents").select("id,original_filename,extracted_text").eq("id", documentId).eq("household_id", householdId).maybeSingle()
       : { data: null }
     if (!letter) redirect(backHref)
-    const [stored, deadlineStatus, emailConnection] = await Promise.all([
+    const [stored, deadlineStatus, emailConnection, signer] = await Promise.all([
       loadStoredLetterExplanation(supabase, { documentId: letter.id, userId: user.id, locale }),
       // Owner-only (RLS). Before its migration the table is missing: no actions yet.
       supabase.from("letter_deadline_status").select("document_id,done_at,override_date").eq("document_id", letter.id).eq("user_id", user.id).maybeSingle(),
       loadEmailConnection(),
+      supabase.from("profiles").select("first_name,last_name").eq("id", user.id).maybeSingle(),
     ])
     const sourceText = typeof letter.extracted_text === "string" ? letter.extracted_text : ""
     const suggestedRecipient = suggestLetterRecipient({
@@ -105,6 +119,7 @@ export default async function DashboardPage({
         initialDeadline={toDeadlineState(deadlineStatus.error ? null : deadlineStatus.data)}
         initialSuggestedRecipient={suggestedRecipient}
         gmailConnected={emailConnection.connected}
+        signerName={[signer.data?.first_name, signer.data?.last_name].filter(Boolean).join(" ") || null}
       />
     )
   }
@@ -154,6 +169,7 @@ export default async function DashboardPage({
         error: typeof params.email_error === "string" ? params.email_error : null,
       }}
       firstName={greetingFirstName(chatProfile.data?.first_name, user.user_metadata)}
+      signerName={[chatProfile.data?.first_name, chatProfile.data?.last_name].filter(Boolean).join(" ") || null}
       costProfile={{
         firstName: greetingFirstName(chatProfile.data?.first_name, user.user_metadata),
         lastName: typeof chatProfile.data?.last_name === "string" ? chatProfile.data.last_name : null,
