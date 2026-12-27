@@ -7,8 +7,16 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { GoogleConnectButton } from "@/components/brand/google-connect-button"
-import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
+import { emailConnectionCopy, type EmailConnectionCopy } from "@/lib/horizon/email/connect-copy"
 import type { Locale } from "@/lib/i18n/dictionaries"
+
+function connectionErrorNotice(error: string, copy: EmailConnectionCopy): string {
+  if (error === "access_denied") return copy.authorizationDeclined
+  if (error === "state_invalid") return copy.sessionExpired
+  if (error === "provider_unavailable") return copy.providerProblem
+  if (error === "connection_save_failed") return copy.saveProblem
+  return `${copy.connectionFailed} (${error})`
+}
 
 export function EmailConnectionCard({
   locale,
@@ -47,14 +55,14 @@ export function EmailConnectionCard({
       setNeedsReconnect(true)
       setNotice(copy.reconnectRequired)
     } else if (error) {
-      setNotice(error === "access_denied" ? copy.authorizationDeclined : `${copy.connectionFailed} (${error})`)
+      setNotice(connectionErrorNotice(error, copy))
     }
     if (!status && !error) return
     params.delete("email")
     params.delete("email_error")
     const query = params.toString()
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`)
-  }, [copy.authorizationDeclined, copy.connectionFailed, copy.reconnectRequired, copy.successNotice])
+  }, [copy])
 
   async function disconnect() {
     setBusy(true)

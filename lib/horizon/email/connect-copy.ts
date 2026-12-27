@@ -11,6 +11,9 @@ export type EmailConnectionCopy = {
   reconnectRequired: string
   connectionFailed: string
   authorizationDeclined: string
+  sessionExpired: string
+  providerProblem: string
+  saveProblem: string
   disconnect: string
   disconnectQuestion: string
   confirmDisconnect: string
@@ -40,7 +43,10 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     reconnect: "Gmail erneut verbinden",
     reconnectRequired: "Die Verbindung muss erneuert werden. Bitte verbinde Gmail erneut.",
     connectionFailed: "Gmail konnte nicht verbunden werden. Grund: Die Autorisierung oder Speicherung ist fehlgeschlagen.",
-    authorizationDeclined: "Die Verbindung wurde abgebrochen. Es wurde nichts verbunden.",
+    authorizationDeclined: "Die Verbindung wurde abgebrochen oder von Google nicht erlaubt. Es wurde nichts verbunden. Wenn Google „Zugriff blockiert“ zeigte, ist dieses Google-Konto noch nicht als Tester freigeschaltet. Schreib uns kurz, dann schalten wir es frei.",
+    sessionExpired: "Die Anmeldung bei Google ist abgelaufen. Bitte starte „Gmail verbinden“ noch einmal.",
+    providerProblem: "Google hat die Verbindung nicht bestätigt. Bitte versuche es in einer Minute noch einmal.",
+    saveProblem: "Die Verbindung konnte nicht gespeichert werden. Bitte versuche es noch einmal.",
     disconnect: "Verbindung trennen",
     disconnectQuestion: "Möchtest du die Gmail-Verbindung wirklich trennen? HORIZON bleibt weiterhin nutzbar.",
     confirmDisconnect: "Verbindung jetzt trennen",
@@ -63,7 +69,10 @@ export const emailConnectionCopy: Record<Locale, EmailConnectionCopy> = {
     reconnect: "Свържи Gmail отново",
     reconnectRequired: "Връзката трябва да бъде подновена. Свържи Gmail отново.",
     connectionFailed: "Gmail не можа да бъде свързан. Причина: потвърждението или запазването не успя.",
-    authorizationDeclined: "Свързването беше прекратено. Не е създадена връзка.",
+    authorizationDeclined: "Свързването беше прекратено или Google не го позволи. Не е създадена връзка. Ако Google показа „Достъпът е блокиран“, този Google акаунт още не е добавен като тестер. Пиши ни и ще го добавим.",
+    sessionExpired: "Влизането в Google е изтекло. Натисни „Свържи Gmail“ отново.",
+    providerProblem: "Google не потвърди връзката. Опитай отново след минута.",
+    saveProblem: "Връзката не можа да бъде запазена. Опитай отново.",
     disconnect: "Прекъсни връзката",
     disconnectQuestion: "Наистина ли искаш да прекъснеш връзката с Gmail? HORIZON ще остане достъпен.",
     confirmDisconnect: "Прекъсни връзката",
