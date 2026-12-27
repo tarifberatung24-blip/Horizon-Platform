@@ -16,7 +16,6 @@ import {
   MessageCircle,
   PanelLeftOpen,
   Receipt,
-  Search,
   ShieldCheck,
   UserRound,
   WalletCards,
@@ -79,8 +78,6 @@ export type LightAppShellProps = {
   notificationCount?: number
   /** Part 2 connects the bell to the existing inbox. */
   onNotificationsClick?: () => void
-  /** Replaces the decorative search pill with a working trigger (e.g. `AiSearch`). */
-  search?: React.ReactNode | ((collapsed: boolean) => React.ReactNode)
   /** Extra header controls, placed left of the bell (language, privacy, help). */
   headerActions?: React.ReactNode
   /** Replaces the placeholder bell with the real inbox control. */
@@ -98,7 +95,6 @@ export function LightAppShell({
   firstName,
   notificationCount,
   onNotificationsClick,
-  search,
   headerActions,
   notifications,
   navExtra,
@@ -138,7 +134,6 @@ export function LightAppShell({
 
   const renderSidebar = (rail: boolean, inSheet = false) => {
     const iconOnly = rail
-    const searchNode = typeof search === "function" ? search(iconOnly) : search
     const toggleLabel = iconOnly ? t.appShell.expandNavigation : t.appShell.collapseNavigation
     const ToggleIcon = iconOnly ? ChevronRight : ChevronLeft
     const rowClass = (active: boolean) =>
@@ -189,21 +184,6 @@ export function LightAppShell({
             </button>
           ) : null}
         </div>
-
-        {searchNode ?? (
-          <div
-            role="search"
-            className="flex h-11 items-center gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 backdrop-blur-[20px]"
-          >
-            <Search className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label={t.appShell.search}
-              placeholder={t.appShell.search}
-              className="min-w-0 flex-1 bg-transparent text-sm text-[color:var(--text)] outline-none placeholder:text-[color:var(--text-muted)]"
-            />
-          </div>
-        )}
 
         <nav
           aria-label={t.appShell.navigation}

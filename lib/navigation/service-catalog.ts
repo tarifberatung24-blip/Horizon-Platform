@@ -1,10 +1,10 @@
 /**
  * The searchable destination catalog.
  *
- * One list backs the header service finder, the dashboard quick entries and the
- * AI search's platform results, so the three surfaces cannot disagree about what
+ * One list backs the dashboard quick entries, the onboarding services and the
+ * chat, so the surfaces cannot disagree about what
  * a service is called or where it lives. Each entry points at a real route; a
- * destination added here becomes reachable from every finder at once.
+ * destination added here becomes reachable from every surface at once.
  */
 
 import type { Locale } from "@/lib/i18n/dictionaries"

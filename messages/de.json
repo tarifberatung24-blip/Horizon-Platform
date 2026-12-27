@@ -187,7 +187,6 @@
   },
   "appShell": {
     "navigation": "Hauptnavigation",
-    "search": "Suchen",
     "notifications": "Benachrichtigungen",
     "expandNavigation": "Seitenleiste ausklappen",
     "collapseNavigation": "Seitenleiste einklappen",
@@ -721,11 +720,10 @@
           "title": "5. Chat und KI-gestützte Funktionen",
           "paragraphs": [
             "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist in der Anwendung an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
-            "Für KI-Funktionen, mit Ausnahme der unten beschriebenen KI-Suche, setzen wir OVHcloud AI Endpoints der OVH SAS, Frankreich, mit dem Modell Qwen3.8 ein. Die Verarbeitung erfolgt in der EU. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI SAS, Frankreich, über einen EU-Endpunkt verwendet werden. Für den Lebenslauf und den Assistenten in einem Fall gibt es keinen Ersatzanbieter. Inhalte werden nur übermittelt, wenn Sie die jeweilige Funktion aufrufen.",
+            "Für KI-Funktionen setzen wir OVHcloud AI Endpoints der OVH SAS, Frankreich, mit dem Modell Qwen3.8 ein. Die Verarbeitung erfolgt in der EU. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI SAS, Frankreich, über einen EU-Endpunkt verwendet werden. Für den Lebenslauf und den Assistenten in einem Fall gibt es keinen Ersatzanbieter. Inhalte werden nur übermittelt, wenn Sie die jeweilige Funktion aufrufen.",
             "Briefe erklären: Der Text eines hochgeladenen Briefes geht jeweils nur an einen dieser beiden Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten.",
             "Lebenslauf: Wählen Sie beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden Ihre Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit Ihrer angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert. Nur wenn Sie das Profil für Firmen ankreuzen, werden Wunschberuf, Ort, Sprachen, Führerschein und Kontakt gespeichert, bis Sie sie löschen. Das Profil können Sie jederzeit löschen; es wird derzeit niemandem gezeigt.",
             "Durch das Hochladen allein werden gespeicherte Dokumente nicht an einen KI-Anbieter übermittelt. Bei einer ausdrücklich angeforderten KI-Analyse übermitteln wir die dafür ausgewählten Inhalte und den nötigen Kontext an die oben genannten Anbieter.",
-            "KI-Suche: Wenn Sie die Suche im Kopfbereich oder Menü der Website benutzen, senden wir Ihre Frage und den bisherigen Verlauf dieser Suche an OpenRouter, Inc., USA. OpenRouter leitet sie an Anbieter von KI-Modellen und Websuchen weiter, auch in den USA, um eine Antwort mit Quellen aus dem Internet zu erstellen. Ihre gespeicherten Briefe, Dokumente und Fälle werden dabei nicht mitgeschickt. Geben Sie in die Suche bitte keine persönlichen Daten ein.",
             "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
           ]
         },
@@ -764,7 +762,7 @@
             "Für Hosting, Datenbank, Anmeldung und Dateispeicher setzen wir Fly.io und Supabase ein. Eine Übersicht aller Anbieter finden Sie auf der Seite „Unterauftragsverarbeiter und Empfänger“.",
             "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; Vertragspartei ist Fly.io, Inc. in den USA, sodass eine Verarbeitung außerhalb der EU möglich ist.",
             "Fehlerüberwachung: Zur Erkennung technischer Fehler setzt HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region ein. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
-            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS, ersatzweise Mistral AI SAS und für die KI-Suche OpenRouter, Inc., wie in Abschnitt 5 beschrieben."
+            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS und ersatzweise Mistral AI SAS, wie in Abschnitt 5 beschrieben."
           ]
         },
         {
@@ -990,12 +988,6 @@
             "HORIZON verwendet den EU-Endpunkt des Anbieters."
           ],
           [
-            "OpenRouter – OpenRouter, Inc.",
-            "USA; leitet Anfragen an Anbieter von KI-Modellen und Websuchen weiter",
-            "KI-Suche auf der Website: Ihre Frage und der bisherige Verlauf dieser Suche, nur wenn Sie die Suche benutzen. Keine gespeicherten Briefe, Dokumente oder Fälle.",
-            "Ja. OpenRouter nennt dafür EU-Standardvertragsklauseln in seinen Datenschutzhinweisen."
-          ],
-          [
             "Brevo – Brevo GmbH",
             "Deutschland; Muttergesellschaft Brevo SAS, Frankreich",
             "Versand von E-Mails durch HORIZON: Empfängeradresse, Betreff, Inhalt und gegebenenfalls Anhang.",
@@ -1026,7 +1018,7 @@
           "title": "Hinweise zur Liste",
           "paragraphs": [
             "Texterkennung aus Fotos und PDF-Dateien läuft innerhalb der Anwendung. Dafür wird kein externer KI-Anbieter eingesetzt.",
-            "Google, OpenRouter und Impact.com erhalten Daten nur, wenn Sie die jeweilige Funktion nutzen oder zustimmen.",
+            "Google und Impact.com erhalten Daten nur, wenn Sie die jeweilige Funktion nutzen oder zustimmen.",
             "Ändern sich die eingesetzten Anbieter, passen wir diese Liste an."
           ]
         }

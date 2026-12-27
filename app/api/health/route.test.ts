@@ -101,18 +101,13 @@ describe("health endpoint", () => {
     expect(JSON.stringify(body)).not.toContain("secret")
   })
 
-  it("names the search and mail companies, never the key or the host", async () => {
-    vi.stubEnv("OPENROUTER_API_KEY", "")
-    expect((await readHealth()).body.ai).toMatchObject({ search: "none" })
-
-    vi.stubEnv("OPENROUTER_API_KEY", "or-secret")
+  it("names the mail company, never the key or the host", async () => {
     vi.stubEnv("HORIZON_SMTP_HOST", "smtp-relay.brevo.com")
     vi.stubEnv("HORIZON_SMTP_PORT", "587")
     vi.stubEnv("HORIZON_SMTP_USER", "mailer")
     vi.stubEnv("HORIZON_SMTP_PASSWORD", "secret-value")
     vi.stubEnv("HORIZON_SMTP_FROM", "no-reply@example.com")
     const { body } = await readHealth()
-    expect(body.ai).toMatchObject({ search: "openrouter" })
     expect(body.mailProvider).toBe("brevo")
     expect(JSON.stringify(body)).not.toMatch(/secret|smtp-relay/)
 

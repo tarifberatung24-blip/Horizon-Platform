@@ -15,7 +15,7 @@ const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8")
 
 type Catalog = { appShell?: Record<string, unknown> }
 
-const SHELL_KEYS = ["navigation", "search", "notifications", "openNavigation"] as const
+const SHELL_KEYS = ["navigation", "notifications", "openNavigation"] as const
 
 describe("light theme foundation", () => {
   const css = read(path.join("app", "globals.css"))
