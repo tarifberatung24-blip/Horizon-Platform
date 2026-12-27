@@ -42,6 +42,30 @@ export async function legalPageMetadata(locale: Locale, kind: LegalPageKind): Pr
   }
 }
 
+/** Documents that still have open fields and must not read as final. */
+const DRAFT_KINDS: ReadonlySet<LegalPageKind> = new Set<LegalPageKind>(["avv"])
+
+const URL_PATTERN = /(https:\/\/[^\s]+)/
+
+/** Copy is plain text; a full https address inside it becomes a link. */
+function linkify(text: string) {
+  return text.split(URL_PATTERN).map((part, index) =>
+    index % 2 === 1 ? (
+      <a
+        key={index}
+        href={part}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="break-all text-primary underline-offset-4 hover:underline"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  )
+}
+
 export async function LegalDocument({
   locale,
   kind,
@@ -82,7 +106,7 @@ export async function LegalDocument({
     <main className="min-h-screen bg-background px-4 py-12 text-foreground sm:py-16">
       <article className="paper mx-auto flex max-w-5xl flex-col gap-8 px-5 py-7 sm:px-9 sm:py-10">
         <header className="flex flex-col gap-4">
-          {kind !== "impressum" ? (
+          {DRAFT_KINDS.has(kind) ? (
             <p className="w-fit rounded border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-sm font-semibold text-amber-800 dark:text-amber-200">
               {t("draftNotice")}
             </p>
@@ -134,7 +158,7 @@ export async function LegalDocument({
             <h2 className="text-xl font-semibold">{section.title}</h2>
             {section.paragraphs?.map((paragraph, index) => (
               <p key={index} className="whitespace-pre-line leading-7 text-muted-foreground">
-                {paragraph}
+                {linkify(paragraph)}
               </p>
             ))}
             {section.bullets?.length ? (
@@ -178,7 +202,7 @@ export async function LegalDocument({
           </section>
         ) : null}
 
-        {kind !== "impressum" ? (
+        {DRAFT_KINDS.has(kind) ? (
           <p className="border-t border-border pt-6 text-sm leading-6 text-muted-foreground">
             {t("closingNotice")}
           </p>

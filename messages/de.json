@@ -684,7 +684,7 @@
     "datenschutz": {
       "title": "Datenschutzerklärung",
       "metaDescription": "Informationen zur Verarbeitung personenbezogener Daten bei HORIZON by VZG.",
-      "description": "Diese Erklärung beschreibt die in der aktuellen Anwendung erkennbaren Verarbeitungsvorgänge. Angaben zu tatsächlichen Einstellungen, Aufbewahrungsfristen und Verträgen müssen vor Veröffentlichung anhand der Produktionskonfiguration ergänzt werden.",
+      "description": "Diese Erklärung beschreibt, welche personenbezogenen Daten HORIZON verarbeitet, wofür das geschieht und welche Anbieter daran beteiligt sind. Stand: 27. Dezember 2026.",
       "sections": [
         {
           "title": "1. Verantwortlicher und Kontakt",
@@ -697,33 +697,35 @@
         {
           "title": "2. Zwecke und Rechtsgrundlagen",
           "paragraphs": [
-            "Wir verarbeiten personenbezogene Daten, soweit dies zur Bereitstellung eines Nutzerkontos, der angeforderten Funktionen, der Speicherung von Fällen und Dokumenten sowie zur Beantwortung von Kontakt- und Angebotsanfragen erforderlich ist. Soweit die Verarbeitung zur Durchführung vorvertraglicher Maßnahmen oder eines Vertrags mit Ihnen erforderlich ist, ist Art. 6 Abs. 1 lit. b DSGVO die mögliche Rechtsgrundlage.",
-            "Technische Betriebs-, Fehler- und Sicherheitsinformationen können zur Aufrechterhaltung, Fehleranalyse und zum Schutz des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeitet werden, soweit nach dokumentierter Interessenabwägung erforderlich. Optionale Partner- und Affiliate-Messung erfolgt nur nach Einwilligung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO und den Anforderungen des § 25 TDDDG.",
+            "Wir verarbeiten personenbezogene Daten, soweit dies zur Bereitstellung eines Nutzerkontos, der angeforderten Funktionen, der Speicherung von Fällen und Dokumenten sowie zur Beantwortung von Kontakt- und Angebotsanfragen erforderlich ist. Soweit die Verarbeitung zur Durchführung vorvertraglicher Maßnahmen oder eines Vertrags mit Ihnen erforderlich ist, ist Art. 6 Abs. 1 lit. b DSGVO die Rechtsgrundlage.",
+            "Technische Betriebs-, Fehler- und Sicherheitsinformationen können zur Aufrechterhaltung, Fehleranalyse und zum Schutz des Dienstes auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO verarbeitet werden, soweit dies erforderlich ist und Ihre Interessen nicht überwiegen. Optionale Partner- und Affiliate-Messung erfolgt nur nach Einwilligung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO und den Anforderungen des § 25 TDDDG.",
             "Besondere Kategorien personenbezogener Daten werden nicht allgemein vorausgesetzt. Soweit ein konkret angeforderter Ablauf solche Daten verarbeitet, insbesondere Angaben mit Gesundheitsbezug, ist eine gesonderte Prüfung und gegebenenfalls eine ausdrückliche Einwilligung nach Art. 9 Abs. 2 lit. a DSGVO erforderlich."
           ]
         },
         {
           "title": "3. Konto, Authentifizierung und Falldaten",
           "paragraphs": [
-            "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Das konfigurierte Produktionsprojekt befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
+            "Bei Registrierung und Anmeldung verarbeitet HORIZON Authentifizierungs- und Kontodaten sowie die vom Nutzer bereitgestellten Profil- und Falldaten. Supabase wird für Authentifizierung, PostgreSQL-Datenbank und private Dateispeicherung eingesetzt. Die Datenbank befindet sich in der Region eu-central-1 (Frankfurt, Deutschland).",
             "Die Datenbank enthält unter anderem fallbezogene Inhalte, Statusangaben, Nachrichten, Aufgaben, Einwilligungsnachweise und technische Ereignisse. Zugriffe auf persönliche Fälle und Dokumente sind in der Anwendung nutzer- und fallbezogen begrenzt. Die konkreten Datenfelder hängen von den tatsächlich verwendeten Funktionen ab."
           ]
         },
         {
           "title": "4. Kontakt- und Lead-Formular",
           "paragraphs": [
-            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeitet die Anwendung Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache sowie – soweit verfügbar – die Herkunftsadresse der Anfrage. Die Angaben werden gespeichert, damit Ihre Anfrage bearbeitet werden kann. Zur Begrenzung automatisierter oder missbräuchlicher Anfragen wird die IP-Adresse technisch zur Begrenzung der Anfragen verwendet.",
-            "Eine E-Mail-Benachrichtigung an die vom Betreiber festgelegte Empfängeradresse kann zusätzlich versandt werden, sofern ein E-Mail-Dienst vollständig eingerichtet ist. Ohne diese Einrichtung bleibt die Speicherung der Anfrage davon unberührt.",
-            "Aufbewahrungsdauer für nicht weiterverfolgte Anfragen: [BITTE AUSFÜLLEN: verbindliche Frist und Löschroutine]."
+            "Wenn Sie das öffentliche Anfrageformular absenden, verarbeiten wir Ihren Namen, Ihre E-Mail-Adresse, Ihre Nachricht, die ausgewählte Sprache und die Seite, von der die Anfrage kommt. Die Angaben werden in unserer Datenbank gespeichert, damit wir Ihre Anfrage bearbeiten können. Die IP-Adresse verwenden wir technisch, um automatisierte oder missbräuchliche Anfragen zu begrenzen.",
+            "Zusätzlich können wir die Anfrage per E-Mail an unsere eigene Adresse erhalten.",
+            "Anfragen speichern wir, solange wir sie für die Bearbeitung und Rückfragen brauchen. Sie können jederzeit verlangen, dass wir Ihre Anfrage löschen; siehe Abschnitt 13."
           ]
         },
         {
           "title": "5. Chat und KI-gestützte Funktionen",
           "paragraphs": [
             "Wenn Sie eine Chat- oder KI-Funktion ausdrücklich aufrufen, verarbeitet HORIZON Ihre Nachricht sowie den für den jeweiligen Fall erforderlichen Kontext, um eine Antwort zu erzeugen. Der Chat ist in der Anwendung an eine authentifizierte Sitzung und den Zugriff auf den jeweiligen Fall gebunden.",
-            "Der KI-Anbieter wird durch die aktive Serverkonfiguration bestimmt. Standardmäßig ist Groq vorgesehen; je nach Konfiguration können unter anderem OpenAI, Anthropic, OpenRouter, Cerebras oder ein selbst betriebener bzw. OpenAI-kompatibler Endpunkt verwendet werden. Die erforderlichen Zugangsdaten werden geschützt aufbewahrt und ausschließlich serverseitig verwendet. Eine Übermittlung an einen KI-Anbieter findet nur statt, wenn die betreffende Funktion aufgerufen wird und ein Anbieter tatsächlich konfiguriert und erreichbar ist.",
-            "Briefe erklären: Für die Erklärung eines hochgeladenen Briefes kann HORIZON den Dienst OVHcloud AI Endpoints (OVH SAS, Frankreich, Verarbeitung in der EU) mit dem Modell Qwen3.8 einsetzen. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI (Mistral AI SAS, Frankreich, EU-Endpunkt) verwendet werden, sofern dort ein Zugang konfiguriert ist. Der Brieftext geht jeweils nur an einen dieser Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten. Die Verträge zur Auftragsverarbeitung sind abzuschließen, bevor echte Briefe verarbeitet werden. Lebenslauf: Wählst du beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden deine Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit deiner angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert. Nur wenn du das Profil für Firmen ankreuzt, werden Wunschberuf, Ort, Sprachen, Führerschein und Kontakt gespeichert, bis du sie löschst; das Profil kann jederzeit gelöscht werden und wird derzeit niemandem gezeigt.",
-            "Eine allgemeine automatische Übermittlung sämtlicher gespeicherter Dokumente an einen KI-Anbieter findet nicht allein durch das Hochladen statt. Bei einer ausdrücklich angeforderten KI-Analyse können die für diese Analyse ausgewählten Inhalte und der nötige Kontext an den dann aktiven Anbieter übermittelt werden. Der konkrete Anbieter, dessen Verarbeitungsland, Speicherfristen und Vertragsbedingungen müssen anhand der aktiven Produktionskonfiguration geprüft werden.",
+            "Für KI-Funktionen, mit Ausnahme der unten beschriebenen KI-Suche, setzen wir OVHcloud AI Endpoints der OVH SAS, Frankreich, mit dem Modell Qwen3.8 ein. Die Verarbeitung erfolgt in der EU. Antwortet dieser Dienst nicht, kann ersatzweise Mistral AI SAS, Frankreich, über einen EU-Endpunkt verwendet werden. Für den Lebenslauf und den Assistenten in einem Fall gibt es keinen Ersatzanbieter. Inhalte werden nur übermittelt, wenn Sie die jeweilige Funktion aufrufen.",
+            "Briefe erklären: Der Text eines hochgeladenen Briefes geht jeweils nur an einen dieser beiden Anbieter und nur, wenn Sie die Erklärung ausdrücklich starten.",
+            "Lebenslauf: Wählen Sie beim Lebenslauf für die Arbeitssuche „Mit KI erstellen“, werden Ihre Angaben für den Lebenslauf (Name, Kontakt, Berufserfahrung, Ausbildung) nur mit Ihrer angehakten Einwilligung und nur zur Formulierung an OVHcloud AI Endpoints (EU) gesendet. Der Lebenslauf wird bei uns nicht gespeichert. Nur wenn Sie das Profil für Firmen ankreuzen, werden Wunschberuf, Ort, Sprachen, Führerschein und Kontakt gespeichert, bis Sie sie löschen. Das Profil können Sie jederzeit löschen; es wird derzeit niemandem gezeigt.",
+            "Durch das Hochladen allein werden gespeicherte Dokumente nicht an einen KI-Anbieter übermittelt. Bei einer ausdrücklich angeforderten KI-Analyse übermitteln wir die dafür ausgewählten Inhalte und den nötigen Kontext an die oben genannten Anbieter.",
+            "KI-Suche: Wenn Sie die Suche im Kopfbereich oder Menü der Website benutzen, senden wir Ihre Frage und den bisherigen Verlauf dieser Suche an OpenRouter, Inc., USA. OpenRouter leitet sie an Anbieter von KI-Modellen und Websuchen weiter, auch in den USA, um eine Antwort mit Quellen aus dem Internet zu erstellen. Ihre gespeicherten Briefe, Dokumente und Fälle werden dabei nicht mitgeschickt. Geben Sie in die Suche bitte keine persönlichen Daten ein.",
             "KI-Ausgaben dienen der Information und Vorbereitung. Rechtlich oder wirtschaftlich verbindliche Entscheidungen werden nicht allein durch das KI-System getroffen. Bitte prüfen Sie Ergebnisse und Originalunterlagen."
           ]
         },
@@ -752,44 +754,57 @@
         {
           "title": "9. Betriebsprotokolle und Nutzungsereignisse",
           "paragraphs": [
-            "Die Anwendung enthält eine optionale Journey-Erfassung für angemeldete Nutzer, sofern die entsprechende Erfassung aktiviert ist. Dabei können Seitenaufrufe und begrenzte Fehlerkennungen verarbeitet werden. Die Anwendung übermittelt dafür Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet. Die konkrete Aktivierung und Aufbewahrung in der Produktionsumgebung ist zu dokumentieren.",
-            "Fly.io hostet die Produktionsanwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Fly.io verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
+            "Für angemeldete Nutzer können wir Seitenaufrufe und begrenzte Fehlerkennungen erfassen. Dabei verarbeiten wir Benutzerkennung, normalisierten Modul-/Schrittpfad, Sprache, Ereignistyp, eine Sitzungskennung sowie bei Fehlern einen begrenzten Fehlercode. Es werden keine Seiteninhalte, Formulareingaben oder vollständigen Fehlermeldungen für diese Erfassung gesendet.",
+            "Fly.io hostet die Anwendung in Frankfurt. Im Rahmen des Betriebs können technische Anfragen, Laufzeitinformationen und Anwendungsprotokolle durch Fly.io verarbeitet werden. Frankfurt als Hosting-Region bedeutet nicht automatisch, dass sämtliche Support-, Metadaten- oder Unterauftragnehmerverarbeitungen ausschließlich in Deutschland stattfinden."
           ]
         },
         {
           "title": "10. Empfänger und Auftragsverarbeiter",
           "paragraphs": [
-            "Für Hosting, Datenbank, Authentifizierung und Speicher werden insbesondere Fly.io und Supabase eingesetzt. Ein SMTP-Dienst wird nur dann genutzt, wenn die entsprechenden SMTP-Einstellungen vorhanden sind. Der KI-Anbieter richtet sich nach der aktiven Konfiguration. Eine aktuelle Übersicht und die bekannten Übermittlungsbedingungen finden Sie unter Unterauftragsverarbeiter.",
-            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; die vertragliche Anbieterstruktur und mögliche internationale Verarbeitungen sind anhand des Fly.io-DPA und der aktuellen Unterauftragnehmerliste zu prüfen.",
-            "Fehlerüberwachung: Zur Erkennung technischer Fehler kann HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region einsetzen. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Der Dienst ist nur aktiv, wenn ein Sentry-Schlüssel konfiguriert ist. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
-            "SMTP-Anbieter: [BITTE AUSFÜLLEN: vollständige Anbieterfirma, Land/Verarbeitungsregion, DPA und Transfermechanismus]. Aktiver KI-Anbieter: [BITTE AUSFÜLLEN: tatsächlicher Provider gemäß der tatsächlich aktiven Konfiguration, Vertragspartei, Land/Verarbeitungsregion und DPA]."
+            "Für Hosting, Datenbank, Anmeldung und Dateispeicher setzen wir Fly.io und Supabase ein. Eine Übersicht aller Anbieter finden Sie auf der Seite „Unterauftragsverarbeiter und Empfänger“.",
+            "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; Vertragspartei ist Fly.io, Inc. in den USA, sodass eine Verarbeitung außerhalb der EU möglich ist.",
+            "Fehlerüberwachung: Zur Erkennung technischer Fehler setzt HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region ein. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
+            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS, ersatzweise Mistral AI SAS und für die KI-Suche OpenRouter, Inc., wie in Abschnitt 5 beschrieben."
           ]
         },
         {
-          "title": "11. Drittlandübermittlungen",
+          "title": "11. E-Mail-Versand und Verbindung mit Gmail",
           "paragraphs": [
-            "Je nach eingesetztem Dienst können personenbezogene Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet oder dorthin übermittelt werden. Für solche Übermittlungen müssen die jeweils anwendbaren Garantien nach Kapitel V DSGVO bestehen, zum Beispiel ein Angemessenheitsbeschluss, eine wirksame Zertifizierung im EU-US Data Privacy Framework im konkreten Anwendungsbereich oder Standardvertragsklauseln mit erforderlichen ergänzenden Maßnahmen.",
-            "Für Supabase und die jeweils aktivierten KI- bzw. E-Mail-Anbieter sind die einschlägigen Vertragsdokumente und Transfermechanismen je Anbieter und Konto zu prüfen. Eine pauschale Zusage, dass alle Daten ausschließlich in der EU verbleiben, wird nicht abgegeben."
+            "Sie können einen fertigen Brief auf zwei Wegen per E-Mail versenden.",
+            "Eigene E-Mail-App: Über „In meiner Mail-App öffnen“ oder „In Gmail öffnen“ werden Empfänger, Betreff und Text an das von Ihnen gewählte E-Mail-Programm übergeben. Bei „In Gmail öffnen“ gehen diese Angaben an Google. Den Versand lösen Sie dort selbst aus. HORIZON erfährt nicht, ob die E-Mail versendet wurde.",
+            "Verbundenes Gmail-Konto (freiwillig): Wenn Sie Ihr Gmail-Konto verbinden, erhält HORIZON von Google Ihre E-Mail-Adresse und die Berechtigung, E-Mails in Ihrem Namen zu senden (gmail.send). HORIZON kann Ihre E-Mails, Ihr Postfach und Ihre Kontakte damit nicht lesen. Eine E-Mail wird nur gesendet, wenn Sie den Versand ausdrücklich bestätigen.",
+            "Für die Verbindung speichern wir Ihre Gmail-Adresse, den Umfang der Berechtigung und die Zugangsschlüssel von Google. Die Zugangsschlüssel werden verschlüsselt gespeichert. Beim Versand übermitteln wir Empfänger, Betreff, Text und gegebenenfalls den Anhang an Google. Zum Nachweis können wir den gekürzten Empfänger, den Zeitpunkt, die Größe des Anhangs und die Nachrichtenkennung von Google protokollieren. Der Text eines Briefes kann in Ihrem Fall in HORIZON gespeichert sein.",
+            "Sie können die Verbindung jederzeit in HORIZON unter „E-Mail“ trennen. Dann löschen wir die gespeicherte Gmail-Adresse und die Zugangsschlüssel dieser Verbindung. Die Berechtigung selbst können Sie zusätzlich in Ihrem Google-Konto unter „Verbindungen zu Drittanbietern“ entfernen. Bei Löschung Ihres HORIZON-Kontos wird die Verbindung ebenfalls gelöscht.",
+            "Daten, die HORIZON von Google erhält, verwenden wir nur für den von Ihnen ausgelösten Versand. Wir verkaufen sie nicht, nutzen sie nicht für Werbung und geben sie nicht an KI-Anbieter weiter. Die Nutzung und Weitergabe von Informationen, die HORIZON über Google-APIs erhält, entspricht der Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use): https://developers.google.com/terms/api-services-user-data-policy",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, weil Sie den Versand anfordern. Empfänger der Daten ist Google Ireland Limited, Irland. Dabei können Daten auch in Ländern außerhalb des Europäischen Wirtschaftsraums verarbeitet werden; siehe Abschnitt 12."
           ]
         },
         {
-          "title": "12. Speicherdauer und Löschung",
+          "title": "12. Drittlandübermittlungen",
           "paragraphs": [
-            "Personenbezogene Daten werden nur so lange gespeichert, wie dies für den jeweiligen Zweck erforderlich ist oder gesetzliche Aufbewahrungspflichten bestehen. Für Konto-, Fall-, Dokument-, Chat-, Lead-, Protokoll- und Sicherungsdaten sind die konkreten Fristen je Kategorie festzulegen und technisch umzusetzen.",
-            "Aufbewahrungsfristen und Löschverfahren: [BITTE AUSFÜLLEN: Fristen für Kontodaten, Falldaten, Dokumente, extrahierten Text, Chat-Inhalte, Leads, Protokolle und Backups]."
+            "Je nach eingesetztem Dienst können personenbezogene Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet oder dorthin übermittelt werden. Für solche Übermittlungen gelten die Anforderungen nach Kapitel V DSGVO, zum Beispiel ein Angemessenheitsbeschluss, eine wirksame Zertifizierung im EU-US Data Privacy Framework im konkreten Anwendungsbereich oder Standardvertragsklauseln mit erforderlichen ergänzenden Maßnahmen.",
+            "Für welche Anbieter eine Verarbeitung außerhalb der EU in Betracht kommt, steht auf der Seite „Unterauftragsverarbeiter und Empfänger“. Eine pauschale Zusage, dass alle Daten ausschließlich in der EU verbleiben, geben wir nicht."
           ]
         },
         {
-          "title": "13. Ihre Rechte",
+          "title": "13. Speicherdauer und Löschung",
+          "paragraphs": [
+            "Wir speichern Ihre Daten, solange sie für die Nutzung von HORIZON nötig sind oder eine gesetzliche Aufbewahrungspflicht besteht. Briefe können Sie in HORIZON selbst löschen.",
+            "Die Löschung Ihres Kontos und aller übrigen Daten können Sie jederzeit per E-Mail an info@horizon-platform.de verlangen. Wir bearbeiten die Anfrage innerhalb eines Monats.",
+            "Automatisch gelöscht werden derzeit gescannte Seiten für Vollmachten nach 7 Tagen, technische Einträge zu nicht abgeschlossenen Uploads nach 30 Tagen sowie IP-Adresse, Gerät und Standort bei der Unterschrift nach 90 Tagen. Für andere Daten gibt es derzeit keine automatische Löschfrist."
+          ]
+        },
+        {
+          "title": "14. Ihre Rechte",
           "paragraphs": [
             "Sie haben nach Maßgabe der gesetzlichen Voraussetzungen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Soweit eine Verarbeitung auf berechtigten Interessen beruht, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, Widerspruch einlegen. Eine erteilte Einwilligung können Sie jederzeit mit Wirkung für die Zukunft widerrufen.",
             "Sie haben außerdem das Recht, sich bei einer Datenschutzaufsichtsbehörde zu beschweren. Zuständige Aufsichtsbehörde: Unabhängiges Datenschutzzentrum Saarland. Anfragen richten Sie an: info@horizon-platform.de."
           ]
         },
         {
-          "title": "14. Änderungen dieser Erklärung",
+          "title": "15. Änderungen dieser Erklärung",
           "paragraphs": [
-            "Diese Datenschutzerklärung wird angepasst, wenn sich die eingesetzten Funktionen, Anbieter, Datenflüsse oder rechtlichen Anforderungen ändern. Vor jeder Veröffentlichung ist zu prüfen, ob alle beschriebenen Anbieter, Einstellungen, Rechtsgrundlagen und Aufbewahrungsfristen noch mit dem tatsächlichen Produktionsbetrieb übereinstimmen."
+            "Diese Datenschutzerklärung wird angepasst, wenn sich die eingesetzten Funktionen, Anbieter, Datenflüsse oder rechtlichen Anforderungen ändern. Es gilt die auf dieser Seite veröffentlichte Fassung."
           ]
         }
       ]
@@ -939,70 +954,70 @@
     },
     "subprocessors": {
       "title": "Unterauftragsverarbeiter und Empfänger",
-      "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister und möglichen Drittlandübermittlungen.",
-      "description": "Das folgende Verzeichnis beschreibt integrierte Dienste und die Bedingungen, unter denen sie Daten verarbeiten können. Die tatsächliche Nutzung hängt von der Produktionskonfiguration, dem gewählten Endpunkt und der konkreten Nutzeraktion ab. Die Auflistung ist keine pauschale Freigabe für jede Datenkategorie.",
+      "metaDescription": "Übersicht der bei HORIZON by VZG eingesetzten technischen Dienstleister.",
+      "description": "Diese Liste zeigt, welche Anbieter HORIZON einsetzt, wofür und wo sie Daten verarbeiten. Stand: 27. Dezember 2026.",
       "table": {
-        "caption": "Integrierte Dienste, Aktivierungsbedingungen und vertragliche Prüfungen",
+        "caption": "Eingesetzte Anbieter",
         "headers": [
-          "Dienst / Vertragspartei",
+          "Anbieter",
           "Land / Verarbeitungsregion",
-          "Zweck und Datenarten",
-          "Transfergrundlage / Status"
+          "Zweck und Daten",
+          "Übermittlung außerhalb der EU"
         ],
         "rows": [
           [
-            "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc. für bestimmte Support-/Betriebsleistungen",
-            "Singapur (Hauptvertragspartei) und USA (bestimmte Supportzugriffe); Produktionsdatenbank, Auth und Storage in eu-central-1, Frankfurt",
-            "Authentifizierung, PostgreSQL-Datenbank, private Dokumentenspeicherung und technische Dienste. Je nach Nutzung: Dokumente, Falldaten, Profile und Authentifizierungsdaten.",
-            "Supabase-DPA; erforderliche Drittlandübermittlungen sind anhand des konkreten Datenflusses mit den passenden Standardvertragsklauseln und ergänzenden Maßnahmen abzusichern. Frankfurt bedeutet nicht, dass sämtliche Support-, Metadaten- oder CDN-Verarbeitung ausschließlich in der EU erfolgt."
+            "Supabase – Supabase Pte. Ltd.; ergänzend Supabase, Inc.",
+            "Vertragspartei in Singapur, Supportleistungen auch aus den USA; Datenbank, Anmeldung und Dateispeicher in Frankfurt, Deutschland",
+            "Anmeldung, Datenbank und private Dateispeicherung: Konto- und Profildaten, Fälle, Briefe und Dokumente.",
+            "Möglich bei Support-, Metadaten- und CDN-Verarbeitung. Der Auftragsverarbeitungsvertrag von Supabase sieht dafür EU-Standardvertragsklauseln vor."
           ],
           [
             "Fly.io – Fly.io, Inc.",
-            "USA als Vertragspartei; Anwendungshosting in der Region Frankfurt (fra), Deutschland",
-            "Hosting der Next.js-Anwendung, technische Anfragen, Laufzeit- und Anwendungsprotokolle. Fly.io kann weitere Unterauftragnehmer einsetzen.",
-            "DPA und Transfermechanismus sind anhand des Vertrags zu bestätigen. Eine Teilnahme von Fly.io am EU-US Data Privacy Framework ist in der verfügbaren Projektdokumentation nicht bestätigt."
+            "Vertragspartei in den USA; Hosting in Frankfurt, Deutschland",
+            "Betrieb der Website und Anwendung: technische Anfragen, Laufzeitinformationen und Protokolle.",
+            "Möglich. Fly.io nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil."
           ],
           [
-            "SMTP Connector – Anbieter wird vom Betreiber festgelegt; im Code ist kein fester Anbieter hinterlegt",
-            "Ergibt sich aus dem konfigurierten SMTP-Host und dem Vertrag mit dem gewählten Anbieter; Verarbeitung außerhalb des EWR ist möglich.",
-            "E-Mail-Benachrichtigungen und andere ausdrücklich ausgelöste Nachrichten. Je nach Versand erhält der Anbieter Absender-/Empfängeradressen, Betreff, Nachrichtentext und Anhänge.",
-            "Nur aktiv, wenn SMTP-Zugangsdaten oder verschlüsselte Einstellungen im HORIZON Connector konfiguriert sind. Vertragspartei, Region, DPA und Transfergarantie müssen anhand der tatsächlichen Produktionskonfiguration festgestellt werden."
+            "OVHcloud AI Endpoints – OVH SAS",
+            "Frankreich; Verarbeitung in der EU",
+            "KI-Funktionen: der von Ihnen ausgewählte Text und der nötige Kontext, nur wenn Sie die Funktion aufrufen.",
+            "Nach Angaben des Anbieters erfolgt die Verarbeitung in der EU."
           ],
           [
-            "Google – Gmail API (persönliches Postfach des Nutzers)",
-            "Google-Infrastruktur; Vertragspartei, Region und Übermittlungen hängen vom Kontotyp und den anwendbaren Google-Bedingungen ab.",
-            "Versand aus dem verbundenen persönlichen Gmail-Konto nach OAuth-Verknüpfung und ausdrücklicher Aktion des Nutzers. Google erhält Empfänger, Absender, Betreff, Inhalt und Anhänge.",
-            "Dies ist ein separater Versandweg neben SMTP. HORIZON legt keine einheitliche Vertragspartei oder Datenregion für persönliche bzw. Workspace-Konten fest; maßgeblich sind das konkrete Google-Konto und dessen Bedingungen."
+            "Mistral AI – Mistral AI SAS",
+            "Frankreich; EU-Endpunkt",
+            "Ersatz für OVHcloud, wenn dieser Dienst nicht antwortet. Nicht für den Lebenslauf und den Assistenten in einem Fall.",
+            "HORIZON verwendet den EU-Endpunkt des Anbieters."
           ],
           [
-            "KI-Chat – Groq, Google Gemini, NVIDIA, OpenRouter, Vercel AI Gateway, Mistral, Cerebras, DeepSeek oder ein konfigurierter OpenAI-kompatibler Endpunkt",
-            "Land, Vertragspartei und Verarbeitungsregion ergeben sich aus dem Anbieter und Endpunkt, der durch Produktionsschlüssel und HORIZON_CHAT_AI_ALLOWED_HOSTS tatsächlich freigegeben ist.",
-            "Bei ausdrücklicher Nutzung einer Chat-/KI-Funktion können die Nutzernachricht, ausgewählter Fallkontext und ausgewählte Dokumentinhalte an den gewählten Anbieter übermittelt werden. Anbieter ohne konfigurierten Schlüssel oder freigegebenen Host werden übersprungen.",
-            "Der Code enthält eine Fallback-Kette; die Reihenfolge kann über HORIZON_AI_PROVIDER_ORDER geändert werden. Die Auflistung beweist nicht, dass alle Anbieter aktiv sind. Für jeden tatsächlich aktiven Anbieter sind DPA, Region, Speicherfristen und Transfergarantie zu bestätigen."
+            "OpenRouter – OpenRouter, Inc.",
+            "USA; leitet Anfragen an Anbieter von KI-Modellen und Websuchen weiter",
+            "KI-Suche auf der Website: Ihre Frage und der bisherige Verlauf dieser Suche, nur wenn Sie die Suche benutzen. Keine gespeicherten Briefe, Dokumente oder Fälle.",
+            "Ja. OpenRouter nennt dafür EU-Standardvertragsklauseln in seinen Datenschutzhinweisen."
           ],
           [
-            "HORIZON AI Connect – administrativ konfigurierte Anbieter (z. B. OpenAI, Anthropic, Groq, OpenRouter oder eigener Endpunkt)",
-            "Ergibt sich aus dem vom Administrator eingetragenen Endpunkt. Externe Cloud-Dienste sowie lokal oder selbst gehostete Instanzen sind möglich.",
-            "An die Funktion oder das Modell übermittelte Daten hängen von der konkreten KI-Funktion und dem ausgewählten Anbieter ab. API-Schlüssel verbundener Anbieter werden in HORIZON verschlüsselt gespeichert.",
-            "Die vorhandene Integration bedeutet nicht automatisch, dass sie aktiviert ist. Vor der Verarbeitung personenbezogener Daten müssen Endpunkt, Betreiber, Region, DPA und Transfergarantien dokumentiert werden."
+            "Brevo – Brevo GmbH",
+            "Deutschland; Muttergesellschaft Brevo SAS, Frankreich",
+            "Versand von E-Mails durch HORIZON: Empfängeradresse, Betreff, Inhalt und gegebenenfalls Anhang.",
+            "Anbieter mit Sitz in der EU. Eigene Unterauftragnehmer nennt Brevo in seinen Datenschutzunterlagen."
           ],
           [
-            "KI-Brieferklärung – OVHcloud AI Endpoints (OVH SAS), Mistral AI (Mistral AI SAS) oder Groq",
-            "OVHcloud – Frankreich/EU; Mistral – EU-Endpunkt; bei Groq sind Region und Vertragspartei anhand des aktiven Kontos und der Anbieterbedingungen zu prüfen.",
-            "Nur bei ausdrücklich angeforderter Brief-Erklärung: Brieftext und erforderlicher Kontext zur Erklärung und Erstellung eines Antwortentwurfs. OVH hat Vorrang; Mistral wird entsprechend der Konfiguration verwendet; Groq nur, wenn OVH und Mistral nicht konfiguriert sind.",
-            "OVH-DPA/AVV ist laut Projektdokumentation angenommen. Vor Verarbeitung echter Briefe über Mistral müssen DPA und Zero Data Retention bestätigt werden. Groq wird nur bei entsprechender Konfiguration verwendet; DPA und Transferbedingungen sind zu bestätigen."
+            "Google – Google Ireland Limited (Gmail)",
+            "Irland; weltweite Google-Infrastruktur",
+            "Versand aus Ihrem eigenen Gmail-Konto, nur wenn Sie es verbinden und den Versand bestätigen: Absender, Empfänger, Betreff, Text und Anhang.",
+            "Möglich. Es gelten die Bedingungen Ihres Google-Kontos."
           ],
           [
             "Sentry – Functional Software, Inc.",
-            "USA als Vertragspartei; EU-Ingest-Region de.sentry.io laut Konfiguration.",
-            "Technische Fehlerüberwachung: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser und System. Filter entfernen sensible Werte; Sitzungsaufzeichnung ist nicht konfiguriert.",
-            "SENTRY_DSN ist in fly.toml gesetzt. Der tatsächliche Versand hängt von der bereitgestellten Version ab. DPA und anwendbare Transfergrundlage sind in der Vertragsdokumentation zu hinterlegen."
+            "Vertragspartei in den USA; Speicherung in der EU-Region",
+            "Erkennung technischer Fehler: Fehlertyp, Code-Stelle, aufgerufene Seite, Browser und System. Sensible Inhalte werden vorher entfernt.",
+            "Möglich. Der Anbieter nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil."
           ],
           [
-            "Impact.com – optionales Partner-/Affiliate-Tracking",
-            "Die genaue Vertragspartei und Verarbeitungsregion sind aus dem Code nicht ersichtlich und anhand des Impact.com-Vertrags zu prüfen.",
-            "Tracking von Partnerweiterleitungen und Impressionen. Das Skript wird erst nach Einwilligung in die Cookie-Kategorie „Partner“ geladen.",
-            "Keine Skriptladung vor Einwilligung. Rolle von Impact.com, DPA, Drittlandtransfer und Rechtsgrundlage sind anhand der tatsächlichen Vertragsunterlagen zu bestätigen."
+            "Impact.com – Impact Tech, Inc.",
+            "USA",
+            "Messung von Partner-Links, nur nach Ihrer Einwilligung in die Cookie-Kategorie „Partner“.",
+            "Ja, nur nach Ihrer Einwilligung."
           ]
         ]
       },
@@ -1010,10 +1025,9 @@
         {
           "title": "Hinweise zur Liste",
           "paragraphs": [
-            "Supabase und Fly.io sind zentrale technische Dienste der Produktionsarchitektur. SMTP kann über einen vom Betreiber festgelegten Host oder verschlüsselte Connector-Einstellungen laufen; zusätzlich kann ein Nutzer sein eigenes Gmail-Konto verbinden. Diese Versandwege sind getrennt zu betrachten.",
-            "Die Chat-Routing-Kette, HORIZON AI Connect und die KI-Brieferklärung sind getrennte Funktionen mit unterschiedlichen Anbietern und Konfigurationsbedingungen. Die Nennung eines Anbieters bedeutet nicht, dass er in Production aktiv ist. Maßgeblich sind die tatsächlich gesetzten Schlüssel, freigegebenen Hosts und administrativen Einstellungen.",
-            "PDF-Textextraktion und OCR mit Tesseract laufen innerhalb der Anwendung und sind in dieser Architektur keine eigenständigen externen KI-Unterauftragsverarbeiter. Wird anschließend eine Cloud-KI-Funktion ausdrücklich aufgerufen, können ausgewählte Inhalte an den dafür konfigurierten Anbieter übermittelt werden.",
-            "Vor produktiver B2B-Verarbeitung müssen die tatsächlich aktiven Anbieter, vollständigen Vertragsparteien, Länder, Datenregionen, Unterauftragnehmer, Datenschutzverträge, Speicherfristen und Transfergarantien anhand der Produktionskonfiguration und der abgeschlossenen Verträge bestätigt werden. Änderungen sind nach dem jeweils geltenden AVV-Verfahren mitzuteilen."
+            "Texterkennung aus Fotos und PDF-Dateien läuft innerhalb der Anwendung. Dafür wird kein externer KI-Anbieter eingesetzt.",
+            "Google, OpenRouter und Impact.com erhalten Daten nur, wenn Sie die jeweilige Funktion nutzen oder zustimmen.",
+            "Ändern sich die eingesetzten Anbieter, passen wir diese Liste an."
           ]
         }
       ]
