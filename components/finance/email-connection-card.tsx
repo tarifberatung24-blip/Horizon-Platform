@@ -118,6 +118,7 @@ export function EmailConnectionCard({
           {unavailableReason ? <p role="status" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{unavailableReason === "connection_lookup_failed" ? copy.connectionUnavailable : copy.notConfiguredNotice}</p> : null}
           {needsReconnect ? <p role="alert" className="mb-3 text-sm text-amber-700 dark:text-amber-300">{copy.reconnectRequired}</p> : null}
           {available ? <GoogleConnectButton href={connectHref} label={connecting ? copy.connecting : copy.connect} busy={connecting} onClick={() => setConnecting(true)} /> : <p role="status" className="text-sm text-muted-foreground">{copy.notConfiguredNotice}</p>}
+          {available ? <p className="mt-3 text-xs leading-5 text-muted-foreground">{copy.googleWarning}</p> : null}
         </div>
       )}
 
