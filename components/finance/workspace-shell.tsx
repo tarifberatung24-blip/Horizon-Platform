@@ -10,7 +10,6 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { NotificationMailbox } from "@/components/layout/notification-mailbox"
 import { WorkspaceSwitcher } from "@/components/saas-shell/WorkspaceSwitcher"
-import { AiSearch } from "@/components/search/ai-search"
 import { LightAppShell } from "@/components/ui/app-shell"
 import {
   Dialog,
@@ -59,7 +58,6 @@ export function WorkspaceShell({ children, showAdminLink = false, firstName = nu
         <LightAppShell
           firstName={firstName}
           mainId="workspace-content"
-          search={(collapsed) => <WorkspaceSearch collapsed={collapsed} />}
           headerActions={
             <>
               <ShellThemeToggle />
@@ -89,17 +87,6 @@ function SkipToContent() {
     <a href="#workspace-content" className="kintex-skip">
       {t.appShell.skipToContent}
     </a>
-  )
-}
-
-/**
- * The sidebar search is the existing AI search, not a decorative input: the
- * trigger opens the same dialog the workspace header used to own.
- */
-function WorkspaceSearch({ collapsed = false }: { collapsed?: boolean }) {
-  if (collapsed) return <AiSearch compact className="size-11 border border-[color:var(--glass-border)] bg-[var(--chip)] [&_svg]:size-[18px]" />
-  return (
-    <AiSearch className="h-11 w-full justify-start gap-2 rounded-full border border-[color:var(--glass-border)] bg-[var(--chip)] px-4 text-sm font-medium text-[color:var(--text-muted)] shadow-none backdrop-blur-[20px] hover:bg-[var(--chip-hover)] hover:text-[color:var(--text)]" />
   )
 }
 

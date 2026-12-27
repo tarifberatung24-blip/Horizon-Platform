@@ -20,7 +20,6 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/affiliate/reconcile", methods: ["POST"], summary: "Daily Awin reconciliation (GitHub Actions cron, see .github/workflows/affiliate-reconcile.yml)." },
   { path: "/api/affiliate/savings", methods: ["POST", "PATCH"], summary: "Savings ledger: what a confirmed switch saves the customer, from evidence." },
   { path: "/api/affiliate/summary", methods: ["GET"], summary: "Operator revenue view: clicks (and how many are attributed to a user)," },
-  { path: "/api/ai/search", methods: ["POST"], summary: "AI search endpoint." },
   { path: "/api/chat", methods: ["POST"], summary: "" },
   { path: "/api/contracts", methods: ["POST"], summary: "" },
   { path: "/api/contracts/[id]", methods: ["PATCH", "DELETE"], summary: "" },

@@ -1,5 +1,4 @@
 import { isAwinConfigured } from "@/lib/affiliate/awin"
-import { isWebSearchConfigured } from "@/lib/ai/web-search"
 import { resolveChatProviders } from "@/lib/horizon/agent-runs/chat-model"
 import { readSmtpConfig } from "@/lib/horizon/send/smtp-config"
 import { resolveTranslationProviders } from "@/lib/welcome-desk/translation"
@@ -44,10 +43,9 @@ export type PlatformStatus = {
   integrations: { awin: boolean }
   /**
    * The AI provider asked first: `chat` also covers new letters, `translation` the Welcome Desk
-   * messages, `search` the web search in the header. A provider id (the privacy notice names them)
-   * or "none", never a key or host.
+   * messages. A provider id (the privacy notice names them) or "none", never a key or host.
    */
-  ai: { chat: string; translation: string; search: string }
+  ai: { chat: string; translation: string }
 }
 
 /**
@@ -122,7 +120,6 @@ export function readPlatformStatus(
     ai: {
       chat: resolveChatProviders(env)[0]?.id ?? "none",
       translation: resolveTranslationProviders(env)[0]?.id ?? "none",
-      search: isWebSearchConfigured(env) ? "openrouter" : "none",
     },
   }
 }

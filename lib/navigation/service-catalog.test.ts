@@ -3,10 +3,9 @@ import { filterServiceCatalog, fullServiceCatalog, serviceCatalog } from "@/lib/
 import { locales } from "@/lib/i18n/routing"
 
 /**
- * The catalog drives three finders at once — the header search, the dashboard
- * quick entries and the AI search's platform result — so a broken entry is a dead
- * link on more than one surface. These tests hold the properties that keep the
- * three in agreement: unique ids, a real path, and both locales present.
+ * The catalog drives several surfaces at once, so a broken entry is a dead link on
+ * more than one of them. These tests hold the properties that keep them in
+ * agreement: unique ids, a real path, and both locales present.
  */
 describe("service catalog", () => {
   it("has a unique id and a rooted path per entry", () => {

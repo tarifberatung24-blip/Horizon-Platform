@@ -3,7 +3,7 @@ import de from "@/messages/de.json"
 import bg from "@/messages/bg.json"
 
 const published = { de: de.legal, bg: bg.legal }
-const PROVIDERS = ["Supabase", "Fly.io", "OVH SAS", "Mistral AI SAS", "Brevo GmbH", "Google Ireland Limited", "Functional Software, Inc.", "OpenRouter, Inc.", "Impact.com"]
+const PROVIDERS = ["Supabase", "Fly.io", "OVH SAS", "Mistral AI SAS", "Brevo GmbH", "Google Ireland Limited", "Functional Software, Inc.", "Impact.com"]
 
 describe.each(["de", "bg"] as const)("published privacy texts (%s)", (locale) => {
   const { datenschutz, subprocessors } = published[locale]
@@ -22,7 +22,7 @@ describe.each(["de", "bg"] as const)("published privacy texts (%s)", (locale) =>
       expect(list).toContain(provider)
     }
     for (const text of [privacy, list]) {
-      expect(text).not.toMatch(/Groq|Cerebras|OpenAI|Anthropic|Gemini|DeepSeek|NVIDIA|Render/)
+      expect(text).not.toMatch(/Groq|Cerebras|OpenAI|OpenRouter|Anthropic|Gemini|DeepSeek|NVIDIA|Render/)
     }
   })
 
