@@ -1673,7 +1673,6 @@
             "Zugangsdaten \"verifizieren\""
           ],
           "examples": [
-            "horizon-online.com statt horizon-platform.de",
             "SMS: \"847 € warten auf Ihre Freigabe\""
           ]
         },
@@ -1699,7 +1698,6 @@
             "Kein blauer Verifizierungs-Haken"
           ],
           "examples": [
-            "LinkedIn: \"Berater bei HORIZON\"",
             "Telegram: \"Steuer-Insider-Tipps 3.000 €\""
           ]
         }
