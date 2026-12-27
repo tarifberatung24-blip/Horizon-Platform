@@ -1664,20 +1664,6 @@
       "exampleLabel": "Aktuelle Beispiele",
       "items": [
         {
-          "title": "Tarif- und Vertragsbetrügereien",
-          "badge": "Häufig",
-          "text": "Betrüger geben sich als Tarifberater aus und schließen im Namen der Opfer unerwünschte Strom-, Gas- oder Telekommunikationsverträge ab. Methoden: gefälschte Vollmachten, Coldcalling, Fake-Vergleichsportale.",
-          "warnings": [
-            "Unerwartete Kündigung deines bisherigen Vertrags",
-            "Vertragsbestätigung von unbekanntem Anbieter",
-            "Vollmacht per WhatsApp bestätigen"
-          ],
-          "examples": [
-            "Anruf von \"HORIZON-Tarifservice\"",
-            "Fake-SMS: \"Ihr Vertrag wurde gekündigt\""
-          ]
-        },
-        {
           "title": "Phishing & Cyberkriminalität",
           "badge": "Sehr häufig",
           "text": "Gefälschte E-Mails oder SMS fordern auf, Login-Daten auf einer imitierten Website einzugeben. Angreifer erhalten Zugang zu ELSTER, Online-Banking oder Konten.",
