@@ -1608,150 +1608,150 @@
     "title": "Betrugsschutz",
     "metaDescription": "So erkennen Sie Betrug mit gefälschten Verträgen, Phishing und falschen Absendern – und was Sie im Ernstfall tun.",
     "breadcrumbHome": "Startseite",
-    "heading": "Sicherheit und Verbraucherschutz",
+    "heading": "Sicherheit & Verbraucherschutz",
     "warning": {
       "label": "Warnung",
       "title": "Betrug und Missbrauch erkennen",
-      "body": "Betrüger nutzen die Namen seriöser Dienstleister, um Vertrauen zu erschleichen. Wir fragen niemals per Telefon, SMS, E-Mail oder Messenger nach Passwörtern, PINs, TANs oder Überweisungen auf unbekannte Konten oder Krypto-Wallets. Bei Zweifeln: Kontakt abbrechen."
+      "body": "Betrüger werden immer raffinierter. Sie nutzen Namen seriöser Dienstleister wie HORIZON, um Vertrauen zu erschleichen und Verbraucher zu schädigen. HORIZON verlangt niemals Vorauszahlungen, Kryptowährungs-Transfers oder sensible Zugangsdaten per Telefon, SMS oder E-Mail."
     },
     "methods": {
       "title": "Methoden von Betrügern",
-      "intro": "Betrüger wirken vertrauenswürdig und freundlich – und bereiten sich sorgfältig vor.",
+      "intro": "Betrüger erscheinen vertrauenswürdig, kompetent und freundlich — sie bereiten sich sorgfältig vor.",
       "items": [
         {
-          "title": "Phishing-E-Mails und Fake-Websites",
-          "text": "Gefälschte Seiten imitieren Dienstleister oder Behörden, um Daten zu stehlen."
+          "title": "Phishing-E-Mails & Fake-Websites",
+          "text": "Gefälschte Seiten, die HORIZON oder Behörden imitieren, um Daten zu stehlen."
         },
         {
-          "title": "Fake-Vergleichsportale",
-          "text": "Sie sammeln Daten, verkaufen sie weiter oder schließen ungewollte Verträge ab."
+          "title": "Fake Tarifvergleichsportale",
+          "text": "Sammeln Daten, verkaufen sie weiter oder schließen ungewünschte Verträge ab."
         },
         {
           "title": "Identitätsbetrug",
-          "text": "Gestohlene Personalien werden für Verträge, Kredite oder Konten in Ihrem Namen genutzt."
+          "text": "Gestohlene Personalien für Verträge, Kredite oder Konten in deinem Namen."
         },
         {
-          "title": "Rufnummernfälschung (Spoofing)",
+          "title": "Spoofing (Rufnummernfälschung)",
           "text": "Es sieht so aus, als würde ein bekanntes Unternehmen anrufen."
         },
         {
           "title": "Künstlicher Zeitdruck",
-          "text": "„Das Angebot gilt nur bis heute Abend“ – Druck erzeugt Unaufmerksamkeit."
+          "text": "\"Das Angebot gilt nur bis heute Abend\" — Druck erzeugt Unaufmerksamkeit."
         },
         {
-          "title": "Deepfake und KI-Betrug",
-          "text": "KI-generierte Stimmen oder Videos täuschen Glaubwürdigkeit vor."
+          "title": "Deepfake & KI-Betrug",
+          "text": "KI-generierte Stimmen bekannter Persönlichkeiten simulieren Glaubwürdigkeit."
         }
       ]
     },
     "redFlags": {
-      "title": "Warnsignale",
-      "intro": "Erkennen Sie eines dieser Zeichen? Brechen Sie den Kontakt sofort ab.",
+      "title": "Warnsignale — Red Flags",
+      "intro": "Erkennst du eines dieser Zeichen? Brich den Kontakt sofort ab.",
       "items": [
-        "Aufforderung zur Zahlung auf unbekannte Bankkonten oder Krypto-Wallets.",
-        "Auffällig hohe Renditeversprechen oder Erstattungen, die zu gut klingen, um wahr zu sein.",
+        "Weiterleitung zu unbekannten Bankkonten oder Kryptowährungs-Wallets — HORIZON veranlasst niemals solche Zahlungen.",
+        "Auffällig hohe Renditeversprechen oder Steuerrückerstattungen, die zu gut klingen, um wahr zu sein.",
         "Rechtschreib- und Grammatikfehler in offiziell wirkenden Schreiben oder E-Mails.",
-        "Angebliche Behördenpost von kostenlosen Webmail-Adressen.",
-        "Unbekannte Absender, die sich als Dienstleister, Finanzamt oder BaFin ausgeben.",
-        "Neue Zahlungsaufforderungen „zur Freigabe“ bereits geleisteter Zahlungen.",
-        "Geheimhaltungsvereinbarungen – ein typisches Vorgehen bei Manipulationsbetrug."
+        "Nachrichten von kostenlosen Webmail-Diensten (Gmail, Yahoo) als angebliche Behördenkommunikation.",
+        "Unbekannte Absender, die sich als HORIZON, Finanzamt oder BaFin ausgeben.",
+        "Neue Zahlungsaufforderungen \"zur Freigabe\" bereits geleisteter Investitionen.",
+        "Geheimhaltungsvereinbarungen — typisches Vorgehen bei Manipulationsbetrug."
       ]
     },
     "types": {
       "title": "Betrugsarten im Detail",
-      "intro": "Öffnen Sie eine Betrugsart, um Warnzeichen und Beispiele zu sehen.",
+      "intro": "Klicke auf eine Betrugsart, um Details und Warnzeichen zu sehen.",
       "warnLabel": "Warnzeichen",
-      "exampleLabel": "Beispiele",
+      "exampleLabel": "Aktuelle Beispiele",
       "items": [
         {
-          "title": "Tarif- und Vertragsbetrug",
+          "title": "Tarif- und Vertragsbetrügereien",
           "badge": "Häufig",
-          "text": "Betrüger geben sich als Tarifberater aus und schließen im Namen der Opfer unerwünschte Strom-, Gas- oder Telekommunikationsverträge ab – mit gefälschten Vollmachten, Kaltanrufen oder Fake-Vergleichsportalen.",
+          "text": "Betrüger geben sich als Tarifberater aus und schließen im Namen der Opfer unerwünschte Strom-, Gas- oder Telekommunikationsverträge ab. Methoden: gefälschte Vollmachten, Coldcalling, Fake-Vergleichsportale.",
           "warnings": [
-            "Unerwartete Kündigung Ihres bisherigen Vertrags",
-            "Vertragsbestätigung eines unbekannten Anbieters",
-            "Aufforderung, eine Vollmacht per Messenger zu bestätigen"
+            "Unerwartete Kündigung deines bisherigen Vertrags",
+            "Vertragsbestätigung von unbekanntem Anbieter",
+            "Vollmacht per WhatsApp bestätigen"
           ],
           "examples": [
-            "Anruf eines angeblichen „Tarifservice“",
-            "Fake-SMS: „Ihr Vertrag wurde gekündigt“"
+            "Anruf von \"HORIZON-Tarifservice\"",
+            "Fake-SMS: \"Ihr Vertrag wurde gekündigt\""
           ]
         },
         {
-          "title": "Phishing und Cyberkriminalität",
+          "title": "Phishing & Cyberkriminalität",
           "badge": "Sehr häufig",
-          "text": "Gefälschte E-Mails oder SMS fordern auf, Zugangsdaten auf einer nachgebauten Website einzugeben. Angreifer erhalten so Zugriff auf ELSTER, Online-Banking oder Ihr Konto.",
+          "text": "Gefälschte E-Mails oder SMS fordern auf, Login-Daten auf einer imitierten Website einzugeben. Angreifer erhalten Zugang zu ELSTER, Online-Banking oder Konten.",
           "warnings": [
-            "„Ihre ELSTER-Sitzung ist abgelaufen“",
+            "\"Ihre ELSTER-Sitzung ist abgelaufen\"",
             "Link führt nicht zu *.elster.de",
-            "Aufforderung, Zugangsdaten zu „verifizieren“"
+            "Zugangsdaten \"verifizieren\""
           ],
           "examples": [
-            "Domain mit leichter Abweichung statt horizon-platform.de",
-            "SMS: „847 € warten auf Ihre Freigabe“"
+            "horizon-online.com statt horizon-platform.de",
+            "SMS: \"847 € warten auf Ihre Freigabe\""
           ]
         },
         {
           "title": "Identitätsmissbrauch",
           "badge": "Wachsend",
-          "text": "Gestohlene Personalien werden genutzt, um Konten zu eröffnen, Kredite aufzunehmen oder Steuererstattungen umzuleiten.",
+          "text": "Gestohlene Personalien werden genutzt, um Konten zu eröffnen, Kredite aufzunehmen oder Steuerrückerstattungen umzuleiten.",
           "warnings": [
-            "Unbekannte Einträge in Ihrer Schufa",
-            "Post von Banken zu fremden Transaktionen"
+            "Unbekannte Konten in deiner Schufa",
+            "Post von Banken für fremde Transaktionen"
           ],
           "examples": [
-            "Kreditantrag auf Ihren Namen",
-            "Steuererstattung auf ein fremdes Konto"
+            "Kreditantrag auf deinen Namen",
+            "Steuerrückerstattung auf fremdes Konto"
           ]
         },
         {
           "title": "Social-Media-Betrug",
           "badge": "Digital",
-          "text": "Gefälschte Profile auf LinkedIn, Instagram, WhatsApp oder Telegram geben sich als Mitarbeiter eines Dienstleisters aus.",
+          "text": "Gefälschte Profile auf LinkedIn, Instagram, WhatsApp oder Telegram geben sich als HORIZON-Mitarbeiter aus.",
           "warnings": [
-            "Unbekannte Profile mit „hohen Gewinnen“",
-            "Kein Verifizierungs-Haken"
+            "Unbekannte Profile mit \"hohen Gewinnen\"",
+            "Kein blauer Verifizierungs-Haken"
           ],
           "examples": [
-            "LinkedIn: „Berater bei …“ ohne nachprüfbaren Arbeitgeber",
-            "Telegram: „Steuer-Insider-Tipps 3.000 €“"
+            "LinkedIn: \"Berater bei HORIZON\"",
+            "Telegram: \"Steuer-Insider-Tipps 3.000 €\""
           ]
         }
       ]
     },
     "protect": {
-      "title": "Schützen Sie sich",
-      "doTitle": "Das sollten Sie tun",
+      "title": "Schütze dich vor Betrug",
+      "doTitle": "Das solltest du tun",
       "dos": [
-        "Absenderadresse vollständig prüfen",
-        "Zwei-Faktor-Authentifizierung für wichtige Konten aktivieren",
+        "E-Mail-Absender vollständig prüfen",
+        "2FA für alle wichtigen Konten aktivieren",
         "Schufa regelmäßig auf fremde Einträge prüfen",
-        "Antivirensoftware aktuell halten",
-        "Im Zweifel abbrechen und melden"
+        "Antivirensoftware installiert halten",
+        "Bei Zweifel: abbrechen und melden"
       ],
-      "dontTitle": "Das sollten Sie nie tun",
+      "dontTitle": "Das solltest du niemals tun",
       "donts": [
         "Passwörter oder PINs weitergeben",
         "Unter Druck überweisen",
-        "Fernzugriff auf Ihren Computer erlauben",
-        "Vorauszahlungen für „zugesagte“ Leistungen leisten",
+        "Fernzugriff auf deinen Computer erlauben",
+        "Vorauszahlungen für \"zugesagte\" Leistungen",
         "Links in unerwarteten SMS anklicken"
       ]
     },
     "emergency": {
-      "title": "Betrogen worden? Sofort handeln.",
+      "title": "Betrogen? Sofort handeln.",
       "steps": [
         {
           "title": "Bank kontaktieren",
-          "text": "Sofort informieren, laufende Transaktionen stoppen, Karten und Zugänge sperren."
+          "text": "Sofort informieren, laufende Transaktionen stoppen. Karten und Zugänge sperren."
         },
         {
-          "title": "Polizei und Verbraucherzentrale",
-          "text": "Anzeige erstatten. Die Verbraucherzentrale bietet eine erste Beratung."
+          "title": "Polizei & Verbraucherschutz",
+          "text": "Anzeige erstatten. Verbraucherzentrale für kostenlose Erstberatung kontaktieren."
         },
         {
-          "title": "BaFin und Finanzamt",
-          "text": "Betrug im Finanzbereich der BaFin unter bafin.de melden. Bei ELSTER-Betrug das Finanzamt informieren."
+          "title": "BaFin melden",
+          "text": "Betrug der BaFin unter bafin.de melden. Bei ELSTER-Betrug: Finanzamt informieren."
         }
       ]
     }
