@@ -29,6 +29,20 @@ export type ChatItem =
       result: RoutedDocumentData | null
       failure: string | null
       uploadCode: string | null
+      /** The recipient the person typed next to a pasted letter; wins over the address in the letter. */
+      recipient?: string | null
+      /** The letter was pasted as text and already stands in the person's own bubble. */
+      pasted?: boolean
+    }
+  /** An e-mail the person asked for in the chat: recipient, German text and one send button. */
+  | {
+      id: string
+      kind: "email"
+      phase: "writing" | "ready" | "failed"
+      to: string | null
+      letter: { german: string; bulgarian: string; subject: string } | null
+      /** The route's error code, so the screen can name the problem. */
+      failure: string | null
     }
   | {
       id: string
@@ -76,12 +90,14 @@ export type ChatItem =
 export type MissingItem = Extract<ChatItem, { kind: "missing" }>
 export type TaskItem = Extract<ChatItem, { kind: "task" }>
 export type DocumentItem = Extract<ChatItem, { kind: "document" }>
+export type EmailItem = Extract<ChatItem, { kind: "email" }>
 
 export type ChatState = { items: ChatItem[] }
 
 export type ChatAction =
   | { type: "add"; item: ChatItem }
   | { type: "patch_document"; id: string; patch: Partial<Omit<DocumentItem, "id" | "kind">> }
+  | { type: "patch_email"; id: string; patch: Partial<Omit<EmailItem, "id" | "kind">> }
   | { type: "patch_letter"; id: string; patch: Partial<Omit<Extract<ChatItem, { kind: "letter" }>, "id" | "kind">> }
   | { type: "patch_missing"; id: string; patch: Partial<Pick<MissingItem, "keys" | "busy" | "done">> }
   | { type: "patch_task"; id: string; patch: Partial<Omit<TaskItem, "id" | "kind">> }
@@ -96,6 +112,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
     case "patch_document":
       return {
         items: state.items.map((item) => (item.kind === "document" && item.id === action.id ? { ...item, ...action.patch } : item)),
+      }
+    case "patch_email":
+      return {
+        items: state.items.map((item) => (item.kind === "email" && item.id === action.id ? { ...item, ...action.patch } : item)),
       }
     case "patch_letter":
       return {

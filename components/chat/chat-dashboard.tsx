@@ -25,14 +25,16 @@ import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-
 import { renderBold } from "@/lib/chat/render-bold"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
 import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
+import { conversationContext, detectLetterTurn } from "@/lib/chat/email-intent"
 import { routeDocument } from "@/lib/chat/document-router"
-import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
+import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type EmailItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
 import dynamic from "next/dynamic"
 import { SCHUFA_CATEGORY_LABEL, type SchufaCategory, type SchufaPlan } from "@/lib/schufa/plan"
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+import { LetterSendForm } from "@/components/letters/letter-send-form"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
@@ -54,6 +56,8 @@ export type ChatEmailCallback = {
 
 export type ChatDashboardProps = {
   firstName?: string | null
+  /** First and last name from the profile; signs the e-mails written here. */
+  signerName?: string | null
   /** Whether the user's Gmail mailbox is connected (connect link + mailto fallback otherwise). */
   gmailConnected?: boolean
   /** The caller's own mailbox connection state; never contains tokens. */
@@ -118,6 +122,7 @@ export function ChatDashboard({
   recentCases,
   recentLetters,
   gmailConnected = false,
+  signerName = null,
   emailConnection = null,
   emailCallback = null,
 }: ChatDashboardProps) {
@@ -154,6 +159,8 @@ export function ChatDashboard({
   const [savedContract, setSavedContract] = useState<EditableContractFields | null>(null)
   const caseIdRef = useRef<string | null>(initialCase?.id ?? null)
   const serviceIdRef = useRef<string | null>(startServiceId)
+  /** An e-mail request still missing its content; the next message completes it. */
+  const emailRequestRef = useRef<string | null>(null)
   const taskTargetRef = useRef<string | null>(null)
   const documentFilesRef = useRef<Map<string, File>>(new Map())
   const counter = useRef(0)
@@ -282,10 +289,10 @@ export function ChatDashboard({
     }
   }
 
-  async function sendFile(file: File) {
+  async function sendFile(file: File, pasted?: { recipient: string | null; shown: boolean }) {
     const id = nextId()
     documentFilesRef.current.set(id, file)
-    add({ id, kind: "document", filename: file.name, documentId: null, phase: "uploading", documentKind: null, result: null, failure: null, uploadCode: null })
+    add({ id, kind: "document", recipient: pasted?.recipient ?? null, pasted: pasted?.shown ?? false, filename: file.name, documentId: null, phase: "uploading", documentKind: null, result: null, failure: null, uploadCode: null })
     try {
       const form = new FormData()
       form.append("file", file)
@@ -296,7 +303,8 @@ export function ChatDashboard({
         dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "upload", uploadCode: typeof uploaded.code === "string" ? uploaded.code : null } })
         return
       }
-      await routeDocumentItem(id, file, document.id)
+      // The wording of a letter is a letter, whatever words it uses; a file is classified first.
+      await routeDocumentItem(id, file, document.id, pasted ? "letter" : undefined)
     } catch {
       dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "unavailable" } })
     }
@@ -434,13 +442,48 @@ export function ChatDashboard({
     }
   }
 
+  /** Writes the e-mail the person asked for and shows it with recipient, text and one send button. */
+  async function writeEmail(request: string, to: string | null, context: string | null) {
+    const id = nextId()
+    add({ id, kind: "email", phase: "writing", to, letter: null, failure: null })
+    try {
+      const letter = await requestLetter({ description: request, recipient: "Other", locale, caseId: caseIdRef.current, context })
+      if ("error" in letter || !letter.german.trim()) {
+        dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: ("error" in letter && letter.code) || "generic" } })
+        return
+      }
+      if (letter.caseId) rememberCase(letter.caseId)
+      dispatch({ type: "patch_email", id, patch: { phase: "ready", letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
+    } catch {
+      dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: "generic" } })
+    }
+  }
+
   async function sendText(text: string) {
     const message = text.trim()
     if (!message || sending) return
     setSending(true)
     setDraft("")
-    if (message.length > MAX_CHAT_MESSAGE) {
-      // A long pasted letter goes the way an uploaded letter goes: as a PDF made from the text.
+    // The answer to "what should the e-mail say?" belongs to the request before it.
+    const asked = emailRequestRef.current
+    emailRequestRef.current = null
+    const context = conversationContext(state.items)
+    const request = asked ? `${asked}\n${message}` : message
+    const turn = detectLetterTurn(request, { hasContext: Boolean(asked || context) })
+    const long = message.length > MAX_CHAT_MESSAGE
+    if (turn?.kind === "email") {
+      add({ id: nextId(), kind: "user", text: message })
+      if (turn.complete) await writeEmail(request, turn.to, context)
+      else {
+        emailRequestRef.current = message
+        say(copy.emailAsk)
+      }
+      setSending(false)
+      return
+    }
+    if (turn || long) {
+      // A pasted letter goes the way an uploaded letter goes: as a PDF made from the text.
+      if (!long) add({ id: nextId(), kind: "user", text: message })
       try {
         const response = await fetch("/api/documents/text-to-pdf", {
           method: "POST",
@@ -449,9 +492,9 @@ export function ChatDashboard({
         })
         if (!response.ok) throw new Error("PDF_FAILED")
         const blob = await response.blob()
-        await sendFile(new File([blob], "brief.pdf", { type: "application/pdf" }))
+        await sendFile(new File([blob], "brief.pdf", { type: "application/pdf" }), turn ? { recipient: turn.to, shown: !long } : undefined)
       } catch {
-        say(copy.errors.tooLong)
+        say(long ? copy.errors.tooLong : copy.errors.generic)
       } finally {
         setSending(false)
       }
@@ -622,6 +665,7 @@ export function ChatDashboard({
             key={item.id}
             item={item}
             gmailConnected={connection.connected}
+            signerName={signerName}
             emailConnection={connection}
             connectHref={connectHref}
             onDecide={decide}
@@ -788,6 +832,7 @@ function FilePickButton({
 function ChatBubble({
   item,
   gmailConnected,
+  signerName,
   emailConnection,
   connectHref,
   onDecide,
@@ -806,6 +851,7 @@ function ChatBubble({
 }: {
   item: ChatItem
   gmailConnected: boolean
+  signerName: string | null
   emailConnection: ChatEmailConnection
   connectHref: string
   onDecide: (runId: string, decision: "approve" | "reject") => void
@@ -867,6 +913,7 @@ function ChatBubble({
       <DocumentCard
         item={item}
         gmailConnected={gmailConnected}
+        signerName={signerName}
         connectHref={connectHref}
         getCaseId={getCaseId}
         onContractSaved={onContractSaved}
@@ -896,10 +943,12 @@ function ChatBubble({
                     : explainer.unavailable}
           </p>
         ) : null}
-        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} suggestedRecipient={item.suggestedRecipient ?? null} /> : null}
+        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} signerName={signerName} suggestedRecipient={item.suggestedRecipient ?? null} /> : null}
       </div>
     )
   }
+
+  if (item.kind === "email") return <EmailCard item={item} gmailConnected={gmailConnected} />
 
   if (item.kind === "missing") return <MissingFields item={item} onAnswer={onAnswer} />
 
@@ -1104,6 +1153,7 @@ function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: Fi
 function DocumentCard({
   item,
   gmailConnected,
+  signerName,
   connectHref,
   getCaseId,
   onContractSaved,
@@ -1111,6 +1161,7 @@ function DocumentCard({
 }: {
   item: DocumentItem
   gmailConnected: boolean
+  signerName: string | null
   connectHref: string
   getCaseId: () => string | null
   onContractSaved: (fields: EditableContractFields) => void
@@ -1137,7 +1188,7 @@ function DocumentCard({
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>
+      {item.pasted ? null : <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>}
       {busy ? (
         <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
           {item.phase === "uploading" ? t.chat.letter.uploading : copy.reading}
@@ -1176,7 +1227,8 @@ function DocumentCard({
               result={item.result.explanation}
               documentId={item.documentId}
               gmailConnected={gmailConnected}
-              suggestedRecipient={item.result.suggestedRecipient}
+              signerName={signerName}
+              suggestedRecipient={item.recipient ?? item.result.suggestedRecipient}
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
@@ -1428,6 +1480,30 @@ function EmailCallbackCard({
   )
 }
 
+/** An e-mail the person asked for: what it says, then recipient, subject and German text, sent with one press. */
+function EmailCard({ item, gmailConnected }: { item: EmailItem; gmailConnected: boolean }) {
+  const { locale, t } = useLanguage()
+  const errors = t.outgoingLetter.errors
+  if (item.phase === "writing" || !item.letter) {
+    return (
+      <p role={item.phase === "failed" ? "alert" : "status"} className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
+        {item.phase === "failed" ? errors[(item.failure ?? "") as keyof typeof errors] ?? errors.generic : t.chat.emailWriting}
+      </p>
+    )
+  }
+  return (
+    <GlassCard hover={false} className="w-full max-w-[95%] self-start rounded-bl-md p-4">
+      <LetterSendForm
+        german={item.letter.german}
+        subject={item.letter.subject || defaultSubject("Other")}
+        recipient={item.to}
+        meaning={locale === "bg" ? item.letter.bulgarian : null}
+        gmailConnected={gmailConnected}
+      />
+    </GlassCard>
+  )
+}
+
 /** The email-generator first task: recipient + description, using the existing generator API. */
 function EmailGeneratorTask({
   item,
@@ -1622,7 +1698,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; suggestedRecipient: string | null }) {
+function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -1673,13 +1749,13 @@ function LetterAnswer({ result, documentId, gmailConnected, suggestedRecipient }
         </div>
       ) : null}
       {e.replyDraftDe ? (
-        <details className="rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2">
+        <details open className="rounded-2xl border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 py-2">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[color:var(--text)]">{copy.reply.heading}</summary>
           <span className="text-xs text-[color:var(--text-muted)]">{copy.reply.hint}</span>
           <div className="pt-2">
             <ReplyDraftSend
-              documentId={documentId}
               explanation={e}
+              signerName={signerName}
               suggestedRecipient={suggestedRecipient}
               gmailConnected={gmailConnected}
             />

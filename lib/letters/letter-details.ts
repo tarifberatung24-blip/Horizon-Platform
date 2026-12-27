@@ -19,6 +19,11 @@ const HEADER =
 const LABEL =
   /(?:absender|name|adresse|anschrift|datum|ort|kundennummer|kunden-nr|telefon|e-?mail|подател|име|адрес|дата|град|клиентски номер|телефон|имейл)\s*\.?\s*:/gi
 
+/** A signature the model wrote as a word instead of a [placeholder]: "Ihr Name" on its own line or right after the closing. */
+const BARE_NAME =
+  /^[\s*_(<]*(?:(?:ihr|dein|mein|your|вашето|твоето)\s+(?:vollständiger\s+|voller\s+|full\s+)?(?:name|име)|vor-? und (?:nachname|zuname)|vorname,? nachname|name des absenders|ihre unterschrift|име и фамилия|вашите имена)[\s*_)>.]*$/i
+const CLOSING_WITH_BARE_NAME = /^(.*(?:grüßen?|grüssen?|gruß|gruss|hochachtungsvoll|поздрави?|уважение)\s*[,.!]?)\s+(?:ihr|dein|вашето|твоето)\s+(?:name|име)\s*$/i
+
 type Kind = "name" | "header" | "gap"
 
 function kindOf(label: string): Kind {
@@ -52,7 +57,13 @@ export function cleanSenderName(value: unknown): string {
 
 export function finishLetter(text: string, senderName: string | null): string {
   const signature = cleanSenderName(senderName) || "[Name]"
-  const lines = text.replace(/\r\n/g, "\n").split("\n")
+  const lines = text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .flatMap((line) => {
+      const inline = CLOSING_WITH_BARE_NAME.exec(line)
+      return inline ? [inline[1], "[Name]"] : [BARE_NAME.test(line) ? "[Name]" : line]
+    })
   const greetingAt = lines.findIndex((line) => SALUTATION.test(line))
   const out: string[] = []
 

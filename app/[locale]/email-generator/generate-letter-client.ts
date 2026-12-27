@@ -23,12 +23,14 @@ export async function requestLetter({
   locale,
   caseId,
   senderName,
+  context,
 }: {
   description: string
   recipient: Recipient
   locale: string
   caseId?: string | null
   senderName?: string
+  context?: string | null
 }): Promise<LetterResult> {
   const response = await fetch("/api/generate-letter", {
     method: "POST",
@@ -39,6 +41,7 @@ export async function requestLetter({
       userLanguage: locale === "bg" ? "bg" : "de",
       ...(caseId ? { caseId } : {}),
       ...(senderName ? { senderName } : {}),
+      ...(context ? { context } : {}),
     }),
   })
 

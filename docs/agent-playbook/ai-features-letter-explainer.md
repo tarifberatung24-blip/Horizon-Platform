@@ -79,20 +79,21 @@ Copy this structure for any new "AI explains a user's document" feature.
 - **Rule:** "Снимай писмо" opens the live scanner (`components/scanner/document-scanner.tsx`) with
   `persist={false}`; pages stay in the browser and are sent as one PDF (`lib/letters/scan-to-pdf.ts`).
 
-## Lesson: reply draft send keeps confirmations (2026-12-15)
-- The reply draft is saved as a case draft (`model: horizon-letter-reply`) with the editable
-  recipient and approved at that exact content hash, then handed to `SendPanel`. The recipient
-  is only suggested from the letter text (`suggestLetterRecipient`), never trusted without the
-  user's confirmations; the send pipeline rejects missing `recipientConfirmed`/`sendConfirmed`.
-- In the send registry the user's Gmail connection stays first, SMTP is the fallback. The
-  recipient field stays editable and changing it creates a new draft version for the new hash.
+## Lesson: one press sends what is on screen (2026-12-27)
+- **Owner's goal:** HORIZON writes the e-mail, shows recipient, subject and text, and sends it from the
+  person's own mailbox after one press, also for a letter typed or pasted into the chat.
+- `components/letters/letter-send-form.tsx` is the one send form (chat e-mail, letter reply in the chat and on
+  the letter page). It posts to `/api/letters/send`; the press confirms the shown recipient and text.
+  Do not bring back a second confirmation screen, and do not open an approval task for "write an e-mail".
+- `lib/chat/email-intent.ts` decides locally: a request to write goes to `/api/generate-letter` (with the
+  letter from the conversation as `context`), the wording of a received letter goes the upload way.
+- The recipient is only suggested (typed address first, then `suggestLetterRecipient`) and stays editable.
 
 ## Lesson: the user must understand and complete the reply (2026-12-23)
 - `subject` and `senderName` are in the reader's language. Never put them in the German e-mail
   unchecked: `replyDraftSubject` takes the "Betreff:" line and refuses Cyrillic.
-- `ReplyDraftSend` owns the reply text for both the letter page and the chat. Any edit drops the
-  prepared draft, so an older text can never be sent. Open `[placeholders]` block sending on the
-  client and in `prepareLetterReplyDraft`.
+- Open `[placeholders]` block sending on the client and in `/api/letters/send`. A bare "Ihr Name" is a
+  placeholder too: `finishLetter` replaces it with the profile name.
 - `replyMeaning` says in the reader's language what the draft says; older stored rows have none.
 
 ## Lesson: a generated e-mail must be ready to send (2026-12-25)

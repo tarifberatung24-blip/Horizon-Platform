@@ -37,7 +37,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/forms/read-document", methods: ["POST"], summary: "Reads a document for the Kindergeld or tax wizard in memory (local OCR," },
   { path: "/api/forum/news", methods: ["POST"], summary: "Intake for an external news editor." },
   { path: "/api/forum/news/publish", methods: ["POST"], summary: "Second step of the news intake: releases ONE draft that was created through" },
-  { path: "/api/generate-letter", methods: ["POST"], summary: "" },
+  { path: "/api/generate-letter", methods: ["POST"], summary: "What the chat already shows (the explained letter, an earlier draft), for \"answer this letter\"." },
   { path: "/api/health", methods: ["GET"], summary: "The deployment's own readiness." },
   { path: "/api/horizon/agent-runs", methods: ["GET", "POST"], summary: "HORIZON Agent Runs Engine — run collection." },
   { path: "/api/horizon/agent-runs/[id]", methods: ["GET"], summary: "HORIZON Agent Runs Engine — one run." },
