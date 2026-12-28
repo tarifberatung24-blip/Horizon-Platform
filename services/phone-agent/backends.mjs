@@ -1,4 +1,5 @@
 // The three services the agent needs. All are plain HTTP, so they can run anywhere (own server or OVH AI Endpoints).
+import { sayGerman } from "./german.mjs";
 import { RATE, pcmToWav, resampler, trimSilence, trimSilenceLive, wavTo8k } from "./audio.mjs";
 
 const auth = (key) => (key ? { authorization: `Bearer ${key}` } : {});
@@ -27,8 +28,8 @@ export function createStt({ url, key, model, extra = {} }) {
  * Text to speech. kind "piper": piper.http_server. kind "ovh": OVH AI Endpoints voices.
  * kind "zonos": zonos3-server, the most natural voice; it sends the sound while it is made.
  */
-export function createTts({ kind, url, key, voice, languageCode, bufferMs, rate = RATE }) {
-  if (kind === "zonos") return zonos({ url, key, voice, bufferMs, rate });
+export function createTts({ kind, url, key, voice, lang, languageCode, bufferMs, rate = RATE }) {
+  if (kind === "zonos") return zonos({ url, key, voice, lang, bufferMs, rate });
   return async (text, signal) => {
     const [target, body] =
       kind === "ovh"
@@ -43,14 +44,21 @@ export function createTts({ kind, url, key, voice, languageCode, bufferMs, rate 
   };
 }
 
+/** Languages the voice server names differently from us. */
+const ZONOS_LANGUAGES = { en: "en_us", fr: "fr_fr", pt: "pt_br", zh: "cmn" };
+
 /** `voice` is the id the server lists under /v2/speakers. `stream()` gives the sound while it is made. */
-function zonos({ url, key, voice, bufferMs = 300, rate }) {
-  async function* sound(text, signal) {
+function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {
+  // Without a language the server reads numbers, dates and amounts in English.
+  if (!lang) throw new Error("the zonos voice needs a language");
+  const language = ZONOS_LANGUAGES[lang] ?? lang;
+  async function* sound(written, signal) {
+    const text = lang === "de" ? sayGerman(written) : written;
     const res = await ok(
       await fetch(`${url}/v2/generate`, {
         method: "POST",
         headers: { "content-type": "application/json", ...auth(key) },
-        body: JSON.stringify({ text, stream: true, speaker_embedding_id: voice, speaker_mode: "embedding" }),
+        body: JSON.stringify({ text, language, stream: true, speaker_embedding_id: voice, speaker_mode: "embedding" }),
         signal,
       }),
       "speech synthesis",

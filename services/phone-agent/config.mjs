@@ -10,7 +10,7 @@ export function loadConfig(env = process.env) {
     // A language with its own server takes nothing from the common one: its voice names mean nothing there.
     const own = `_${lang.toUpperCase()}`;
     const get = (name) => env[`${prefix}_${name}${env[`${prefix}_URL${own}`] ? own : ""}`];
-    return get("URL") && { url: get("URL"), kind: get("KIND") ?? "piper", key: env.TTS_KEY, voice: get("VOICE"), languageCode: get("CODE") ?? "de-DE", ...(get("BUFFER_MS") ? { bufferMs: Number(get("BUFFER_MS")) } : {}) };
+    return get("URL") && { url: get("URL"), kind: get("KIND") ?? "piper", key: env.TTS_KEY, voice: get("VOICE"), lang, languageCode: get("CODE") ?? "de-DE", ...(get("BUFFER_MS") ? { bufferMs: Number(get("BUFFER_MS")) } : {}) };
   };
   return {
     port: Number(env.AGENT_PORT ?? 9092),
