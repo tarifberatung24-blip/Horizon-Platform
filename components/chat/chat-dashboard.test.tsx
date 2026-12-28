@@ -48,8 +48,8 @@ describe("ChatDashboard", () => {
     expect(html).toContain(firstTaskUiCopy.de.taskEyebrow)
     expect(html).toContain("Fotografiere oder lade den Vertrag hoch.")
     expect(html).toContain("Vertragsnummer")
-    expect(html).toContain(firstTaskUiCopy.de.camera)
-    expect(html).toContain(firstTaskUiCopy.de.upload)
+    expect(html).toContain('data-upload="camera"')
+    expect(html).toContain('data-upload="file"')
   })
 
   it("shows the email generator with recipient pills and a description field", () => {
@@ -215,6 +215,40 @@ describe("ChatDashboard", () => {
     expect(html).toContain("Per Post senden")
     expect(html).toContain("anbei die Unterlagen.")
     expect(html).toContain(de.letterExplainer.reply.copy)
+  })
+
+  it("offers the debt letter check for the letter that was just uploaded, without a second upload", () => {
+    const html = (documentKind: "inkasso" | "letter") => render({
+      initialItems: [
+        {
+          id: "document-1",
+          kind: "document",
+          filename: "brief.pdf",
+          documentId: "d1",
+          phase: "ready",
+          failure: null,
+          uploadCode: null,
+          documentKind,
+          result: {
+            type: "letter",
+            suggestedRecipient: null,
+            explanation: {
+              kind: "letter_explanation",
+              version: 1,
+              locale: "de",
+              provider: "test",
+              explanation: {
+                senderType: "other", senderName: "Beispiel", subject: "Forderung", meaning: "Zahlung.", deadline: null,
+                deadlineEvidence: "", urgency: "medium", consequences: "", legalBasis: "", options: [], nextSteps: [],
+                replyDraftDe: null, confidence: 0.9,
+              },
+            },
+          },
+        },
+      ],
+    })
+    expect(html("inkasso")).toContain("/pruefung?doc=d1")
+    expect(html("letter")).not.toContain("/pruefung?doc=")
   })
 
   it("does not announce a claim result when there is no claim", () => {

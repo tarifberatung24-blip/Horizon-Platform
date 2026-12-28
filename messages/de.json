@@ -613,7 +613,6 @@
     "stepResult": "Ergebnis",
     "stepDrafts": "Entwürfe",
     "stepReview": "Prüfung",
-    "uploadLabel": "Schreiben hochladen (PDF, Foto oder Screenshot)",
     "uploadHint": "Wir lesen nur den Text aus. Danach prüfst du die Angaben selbst.",
     "uploading": "Wird hochgeladen…",
     "uploaded": "Das Schreiben ist bereit zur Prüfung.",
@@ -1302,6 +1301,7 @@
       "reading": "Dokument wird gelesen …",
       "kinds": {
         "letter": "Brief",
+        "inkasso": "Inkasso",
         "contract": "Vertrag",
         "schufa": "SCHUFA",
         "invoice": "Rechnung",
@@ -1594,7 +1594,7 @@
       ],
       "guide": "Zum Ratgeber"
     },
-    "inkassoCheck": "Forderung prüfen (Inkasso-Check)",
+    "inkassoCheck": "Forderung prüfen",
     "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen.",
     "legalBasis": "Rechtsgrundlage",
     "options": "Deine Möglichkeiten"

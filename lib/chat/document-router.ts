@@ -81,7 +81,14 @@ export async function routeDocument(input: {
     return outcome
   }
   if (kind === "schufa") return routeSchufa(input.file, caseId)
-  return routeExplain(input.documentId, localeOf(input.locale), kind, caseId)
+  const unread = preview !== null && !preview.text
+  const explained = await routeExplain(input.documentId, localeOf(input.locale), kind, caseId, unread)
+  // A photo that turned out to be a contract: its text is stored now, so show the contract card.
+  if (unread && explained.ok && explained.kind === "contract") {
+    const contract = await routeContract(input.documentId, localeOf(input.locale), explained.caseId)
+    return contract.ok ? contract : { ...explained, kind: "letter" }
+  }
+  return explained
 }
 
 function localeOf(locale: "bg" | "de"): "bg" | "de" {
@@ -113,7 +120,12 @@ async function previewText(documentId: string): Promise<Preview> {
   }
 }
 
-async function routeExplain(documentId: string, locale: "bg" | "de", kind: DocumentKind, caseId: string | null): Promise<DocumentRouteOutcome> {
+/**
+ * `unread`: the quick reading found no text (a photo or a scan), so the kind comes from the text
+ * the explainer read with OCR.
+ */
+async function routeExplain(documentId: string, locale: "bg" | "de", requestedKind: DocumentKind, caseId: string | null, unread = false): Promise<DocumentRouteOutcome> {
+  let kind = requestedKind
   try {
     const response = await fetch("/api/documents/explain", {
       method: "POST",
@@ -124,6 +136,7 @@ async function routeExplain(documentId: string, locale: "bg" | "de", kind: Docum
     if (outcome.kind !== "ready") {
       return { ok: false, kind, caseId, code: outcome.failure, failure: outcome.failure }
     }
+    if (unread && outcome.documentKind) kind = outcome.documentKind
     let finalCaseId = caseId
     try {
       const filed = await fetch("/api/horizon/chat/letter", {

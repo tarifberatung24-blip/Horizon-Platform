@@ -88,6 +88,10 @@ const HOLDER_LABEL = /(?:Vertragsinhaber|Vertragspartner|Kunde|Kundin|Kontoinhab
 const PROVIDER_LABEL = /(?:Anbieter|Versorger|Lieferant|Grundversorger|Vertragspartner|Доставчик)\s*[:\-–]\s*/i
 const COMPANY_LINE = /^([A-ZÄÖÜ][\wÄÖÜäöüß&.\- ]{2,70}\s(?:GmbH|AG|KG|SE|mbH|eG|Co\.\s*KG|Ltd\.?|Inc\.?))$/
 
+/** A label with its colon starts a new value; text read from a PDF or a photo has no line breaks. */
+const NEXT_LABEL =
+  /\s+(?=(?:Anbieter|Versorger|Lieferant|Grundversorger|Vertragspartner|Vertragsinhaber|Vertragsnummer|Kundennummer|Kunde|Kundin|Kontoinhaber|Vertragsbeginn|Vertragsstart|Startdatum|Laufzeitbeginn|Vertragsende|Laufzeitende|Enddatum|Laufzeit|Kündigungsfrist|Kündigungstermin|Kündigungsdatum)\s*:)/g
+
 function holderFromLine(line: string): string | null {
   const match = HOLDER_LABEL.exec(line)
   if (!match) return null
@@ -98,7 +102,7 @@ function holderFromLine(line: string): string | null {
 }
 
 export function extractContractData(text: string): ContractExtractedData {
-  const normalized = typeof text === "string" ? text.replace(/\r\n/g, "\n") : ""
+  const normalized = typeof text === "string" ? text.replace(/\r\n/g, "\n").replace(NEXT_LABEL, "\n") : ""
   const lines = normalized.split(/\n+/).map(cleanLine).filter(Boolean)
   const ocrFields = extractFields([{ pageNo: 1, text: normalized, confidence: 1 }])
   const field = (key: string) => ocrFields.find((entry) => entry.key === key)?.value ?? null
