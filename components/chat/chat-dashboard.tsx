@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
+import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -14,7 +14,6 @@ import styles from "./chat-dashboard.module.css"
 import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
 import { UploadEntry } from "@/components/upload/upload-entry"
-import { cameraSupport } from "@/lib/scanner/camera"
 import type { ScanPage } from "@/lib/scanner/session"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
@@ -90,9 +89,6 @@ const CostReductionCard = dynamic(
   { ssr: false },
 )
 
-const ACCEPT = "application/pdf,image/jpeg,image/png"
-// Image-only, so Android Chrome opens the rear camera instead of a file chooser.
-const CAMERA_ACCEPT = "image/jpeg,image/png"
 const POLL_MS = 6000
 const EMAIL_RECIPIENTS: readonly Recipient[] = ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]
 
@@ -748,66 +744,6 @@ export function ChatDashboard({
   )
 }
 
-/**
- * A real button that opens the file picker. The input is hidden and only ever opened through
- * the button, so a plain click (or a tap, a screen reader, a test driver) always reaches the
- * control and the keyboard focuses a button with a name instead of an invisible input.
- */
-function FilePickButton({
-  accept,
-  capture = false,
-  disabled,
-  label,
-  className,
-  beforeOpen,
-  onFile,
-  children,
-}: {
-  accept: string
-  capture?: boolean
-  disabled: boolean
-  label: string
-  className: string
-  /** Return false to handle the click elsewhere (e.g. the live scanner). */
-  beforeOpen?: () => boolean
-  onFile: (file: File) => void
-  children: React.ReactNode
-}) {
-  const input = useRef<HTMLInputElement | null>(null)
-  return (
-    <>
-      <button
-        type="button"
-        className={className}
-        disabled={disabled}
-        aria-label={label}
-        title={label}
-        onClick={() => {
-          if (beforeOpen && !beforeOpen()) return
-          input.current?.click()
-        }}
-      >
-        {children}
-      </button>
-      <input
-        ref={input}
-        className="sr-only"
-        type="file"
-        accept={accept}
-        {...(capture ? { capture: "environment" as const } : {})}
-        tabIndex={-1}
-        aria-hidden="true"
-        disabled={disabled}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ""
-          if (file) onFile(file)
-        }}
-      />
-    </>
-  )
-}
-
 function ChatBubble({
   item,
   gmailConnected,
@@ -1015,14 +951,13 @@ function TaskCard({
   if (item.serviceId === "email") {
     return <EmailConnectTask item={item} connection={emailConnection} connectHref={connectHref} />
   }
-  if (item.serviceId === "documents") {
+  if (item.serviceId === "documents" || item.serviceId === "inkasso") {
     return <DocumentsTaskCard item={item} onFile={onDocumentFile} onScan={onDocumentScan} />
   }
   if (item.serviceId === "kosten-senken") {
     return <CostReductionCard profile={costProfile} savedContract={savedContract} onCaseId={onCaseId} />
   }
   const isContract = item.uploadKind === "contract"
-  const busy = item.phase === "uploading" || item.phase === "reading"
 
   return (
     <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
@@ -1041,34 +976,14 @@ function TaskCard({
       {isContract ? (
         <>
           {item.phase === "prompt" || item.phase === "failed" ? (
-            <div className="flex flex-wrap gap-2">
-              <FilePickButton
-                accept={CAMERA_ACCEPT}
-                capture
-                disabled={busy}
-                label={ui.camera}
-                beforeOpen={() => {
-                  if (cameraSupport() !== null) return true
-                  onScan(item.id)
-                  return false
-                }}
-                onFile={(file) => onFile(item.id, file)}
-                className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-              >
-                <Camera className="size-4" aria-hidden="true" />
-                {ui.camera}
-              </FilePickButton>
-              <FilePickButton
-                accept={ACCEPT}
-                disabled={busy}
-                label={ui.upload}
-                onFile={(file) => onFile(item.id, file)}
-                className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-              >
-                <FileText className="size-4" aria-hidden="true" />
-                {ui.upload}
-              </FilePickButton>
-            </div>
+            <UploadEntry
+              onScan={() => onScan(item.id)}
+              onFile={(file) => onFile(item.id, file)}
+              className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+            >
+              <FileText className="size-4" aria-hidden="true" />
+              {t.uploadEntry.label}
+            </UploadEntry>
           ) : null}
           {item.phase === "uploading" || item.phase === "reading" ? (
             <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-3 py-2 text-sm text-[color:var(--text-muted)]")}>
@@ -1100,7 +1015,7 @@ function TaskCard({
   )
 }
 
-/** The documents first task: the shared upload button, routed through the shared document router. */
+/** The documents and debt letter first tasks: the shared upload button, routed through the shared document router. */
 function DocumentsTaskCard({ item, onFile, onScan }: { item: TaskItem; onFile: (file: File) => void; onScan: () => void }) {
   const { locale, t } = useLanguage()
   const ui = firstTaskUiCopy[locale]
@@ -1211,6 +1126,7 @@ function DocumentCard({
               signerName={signerName}
               suggestedRecipient={item.recipient ?? item.result.suggestedRecipient}
               caseId={getCaseId()}
+              debtLetter={item.documentKind === "inkasso"}
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
@@ -1682,7 +1598,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean }) {
+function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false, debtLetter = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean; debtLetter?: boolean }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -1723,6 +1639,9 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
             {e.options.map((option) => <li key={option}>{option}</li>)}
           </ul>
         </div>
+      ) : null}
+      {debtLetter || e.senderType === "debt_collector" || e.senderType === "court" ? (
+        <PillButton variant="accent" icon={ArrowRight} href={`${localizedPath("/pruefung", locale)}?doc=${documentId}`}>{copy.inkassoCheck}</PillButton>
       ) : null}
       {steps.length > 0 ? (
         <div>

@@ -7,6 +7,7 @@
  * picks the three steps the chat shows (the full list stays on the letter page).
  */
 
+import { DOCUMENT_KINDS, type DocumentKind } from "./document-kind"
 import { readStoredLetterExplanation, type StoredLetterExplanation } from "@/lib/letters/explanation"
 
 export const CHAT_STEP_LIMIT = 3
@@ -14,7 +15,7 @@ export const CHAT_STEP_LIMIT = 3
 export type LetterFailure = "no_text" | "too_many_pages" | "rate_limited" | "unavailable"
 
 export type ExplainOutcome =
-  | { kind: "ready"; result: StoredLetterExplanation; suggestedRecipient: string | null }
+  | { kind: "ready"; result: StoredLetterExplanation; suggestedRecipient: string | null; documentKind: DocumentKind | null }
   | { kind: "failed"; failure: LetterFailure }
 
 /**
@@ -25,7 +26,7 @@ export function classifyExplainResponse(status: number, body: unknown): ExplainO
   const payload = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
   if (status === 200 && payload.status === "ready") {
     const result = readStoredLetterExplanation(payload.result)
-    if (result) return { kind: "ready", result, suggestedRecipient: typeof payload.suggestedRecipient === "string" ? payload.suggestedRecipient : null }
+    if (result) return { kind: "ready", result, suggestedRecipient: typeof payload.suggestedRecipient === "string" ? payload.suggestedRecipient : null, documentKind: DOCUMENT_KINDS.find((entry) => entry === payload.documentKind) ?? null }
     return { kind: "failed", failure: "unavailable" }
   }
   if (status === 429) return { kind: "failed", failure: "rate_limited" }

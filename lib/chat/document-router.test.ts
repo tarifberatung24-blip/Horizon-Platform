@@ -63,6 +63,13 @@ describe("classifyDocumentText", () => {
     expect(classifyDocumentText("Bescheid über Kindergeld\nAktenzeichen 123\nAufforderung innerhalb der Frist")).toBe("letter")
   })
 
+  it("recognises a debt letter although it names a contract number, an invoice and the SCHUFA", () => {
+    expect(classifyDocumentText("Beispiel Inkasso GmbH\nVertragsnummer 5512, Rechnung vom 02.03.2026\nHauptforderung 120,00 €\nMeldung an die SCHUFA möglich")).toBe("inkasso")
+    expect(classifyDocumentText("Amtsgericht Musterstadt\nMahnbescheid\nAktenzeichen 26-1")).toBe("inkasso")
+    expect(classifyDocumentText("SCHUFA Datenkopie\nGemeldet von: Beispiel Inkasso GmbH")).toBe("schufa")
+    expect(classifyDocumentText("Vertragsnummer 1\nKündigungsfrist 1 Monat\nBei Verzug tragen Sie die Inkassokosten")).toBe("contract")
+  })
+
   it("returns other for text without a known marker and for empty text", () => {
     expect(classifyDocumentText("Ein kurzer Text ohne Merkmale")).toBe("other")
     expect(classifyDocumentText("")).toBe("other")
@@ -251,5 +258,21 @@ describe("routeDocument", () => {
     expect(outcome).toMatchObject({ ok: true, kind: "contract", data: { type: "contract" } })
     expect(attach).not.toHaveBeenCalled()
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual(["/api/horizon/onboarding/contract"])
+  })
+
+  it("takes the kind of a photo from the text the explainer read", async () => {
+    const run = async (documentKind: string) => {
+      const fetchMock = mockFetch((url) => {
+        if (url.includes("/extract")) return json({ status: "ocr_required", text: "" })
+        if (url.includes("/explain")) return json({ status: "ready", result: letterResult, documentKind })
+        if (url.includes("/onboarding/contract")) return json({ status: "ready", fields: { contractNumber: "VT-1" } })
+        return json({ caseId: CASE_ID })
+      })
+      return { outcome: await routeDocument({ file: file(), documentId: DOC_ID, locale: "bg" }), urls: fetchMock.mock.calls.map(([url]) => String(url)) }
+    }
+    const debt = await run("inkasso")
+    expect(debt.outcome).toMatchObject({ ok: true, kind: "inkasso", data: { type: "letter" } })
+    expect(debt.urls.some((url) => url.includes("/onboarding/contract"))).toBe(false)
+    expect((await run("contract")).outcome).toMatchObject({ ok: true, kind: "contract", data: { type: "contract" } })
   })
 })

@@ -8,6 +8,7 @@ import { draftReplyWithAi, explainLetterWithAi, letterExplainerProviderLabel } f
 import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
 import { loadLetterReadingConfidence, loadStoredLetterExplanation } from "@/lib/letters/stored"
 import { suggestLetterRecipient } from "@/lib/letters/reply-draft"
+import { classifyDocumentText } from "@/lib/chat/document-kind"
 import {
   LETTER_EXPLANATION_KIND,
   LETTER_EXPLANATION_VERSION,
@@ -78,10 +79,10 @@ export async function POST(request: Request) {
             const { error: draftInsertError } = await supabase
               .from("document_analysis_results")
               .insert({ document_id: document.id, user_id: user.id, result: completed, source: "ai" })
-            return json({ status: "ready", stored: !draftInsertError, result: completed, suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: completed.explanation.senderName, ownEmail: user.email }) }, 200)
+            return json({ status: "ready", stored: !draftInsertError, result: completed, documentKind: classifyDocumentText(keptText), suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: completed.explanation.senderName, ownEmail: user.email }) }, 200)
           }
         }
-        return json({ status: "ready", stored: true, result: stored.data, suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: stored.data.explanation.senderName, ownEmail: user.email }) }, 200)
+        return json({ status: "ready", stored: true, result: stored.data, documentKind: classifyDocumentText(keptText), suggestedRecipient: suggestLetterRecipient({ sourceText: keptText, senderName: stored.data.explanation.senderName, ownEmail: user.email }) }, 200)
       }
     }
 
@@ -181,7 +182,7 @@ export async function POST(request: Request) {
       action: "document.explained",
       metadata: { entityType: "document", entityId: document.id, summary: "Letter explained", source: "ai", locale },
     })
-    return json({ status: "ready", stored: !insertError, result, suggestedRecipient: suggestLetterRecipient({ sourceText: text, senderName: explanation.senderName, ownEmail: user.email }) }, 200)
+    return json({ status: "ready", stored: !insertError, result, documentKind: classifyDocumentText(text), suggestedRecipient: suggestLetterRecipient({ sourceText: text, senderName: explanation.senderName, ownEmail: user.email }) }, 200)
   } catch {
     return json({ status: "unavailable", code: "LETTER_EXPLAIN_FAILED" }, 503)
   }
