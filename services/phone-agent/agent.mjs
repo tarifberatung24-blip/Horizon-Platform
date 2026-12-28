@@ -23,7 +23,7 @@ export function checkJob(input, allowedNumbers) {
   language(job.callLanguage);
   language(job.reportLanguage);
   if (!/^\+?\d{2,15}$/.test(job.number)) throw new Error("job.number is not a phone number");
-  if (!allowedNumbers.includes(job.number)) throw new Error(`calling ${job.number} is not allowed (ALLOWED_NUMBERS)`);
+  if (!allowedNumbers.includes(job.number)) throw Object.assign(new Error(`calling ${job.number} is not allowed (ALLOWED_NUMBERS)`), { code: "NUMBER_NOT_ALLOWED" });
   job.client = forCall(job.client, job.callLanguage);
   return job;
 }
@@ -58,12 +58,11 @@ async function dial(config, job, id) {
   await rename(draft, path.join(config.spoolDir, `${id}.call`));
 }
 
-export async function runCall(input, config, log = () => {}) {
+export async function runCall(input, config, log = () => {}, id = randomUUID()) {
   const job = checkJob(input, config.allowedNumbers);
   const llm = createLlm(config.llm);
   const stt = createStt(config.stt);
   const tts = createTts(config.tts(job.callLanguage));
-  const id = randomUUID();
   const startedAt = new Date();
 
   log("event", "preparing the call");

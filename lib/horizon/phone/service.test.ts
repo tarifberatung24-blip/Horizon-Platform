@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { CaseEngineRepository } from "@/lib/horizon/case"
+import type { CallState } from "./agent-client"
+import { berlinTime, phoneReportSchema, phoneReportText } from "./report"
+import { checkCall, previewCall, startCall, type StartCallInput } from "./service"
+
+type Row = Record<string, unknown>
+const CALL = "11111111-1111-4111-8111-111111111111"
+
+/** The spine in memory, with its real rule: the same idempotency key returns the first row. */
+function spine() {
+  const store = { cases: [{ id: "c1", title: "Muster Inkasso", institution: "Muster Inkasso GmbH", deadline: null }] as Row[], audit: [] as Row[], messages: [] as Row[], tasks: [] as Row[] }
+  const once = (rows: Row[], key: string | undefined | null, row: Row) => {
+    const old = key ? rows.find((item) => item.idempotencyKey === key) : undefined
+    if (old) return { data: old, error: null }
+    const saved: Row = { id: `r${rows.length}`, idempotencyKey: key ?? null, ...row }
+    rows.push(saved)
+    return { data: saved, error: null }
+  }
+  const repository = {
+    getMine: async (id: string) => ({ data: store.cases.find((item) => item.id === id) ?? null, error: null }),
+    listMine: async () => ({ data: store.cases, error: null }),
+    listFacts: async () => ({ data: [], error: null }),
+    loadLetterMaterial: async () => ({ data: [{ explanation: { senderName: "Muster Inkasso GmbH", subject: "Mahnung", deadline: null, meaning: "" }, text: "Telefon: 030 1234567" }], error: null }),
+    listDocumentPages: async () => ({ data: [], error: null }),
+    listMessages: async () => ({ data: store.messages, error: null }),
+    listAudit: async () => ({ data: store.audit, error: null }),
+    appendAudit: vi.fn(async (_id: string, action: string, metadata: Row, options: { idempotencyKey: string }) => once(store.audit, options.idempotencyKey, { action, metadata })),
+    addMessage: vi.fn(async (_id: string, message: Row) => once(store.messages, message.idempotencyKey as string, message)),
+    createTask: async (_id: string, task: Row) => once(store.tasks, null, task),
+    createCase: async (input: Row) => {
+      const row = { id: "c-new", ...input }
+      store.cases.push(row)
+      return { data: row, error: null }
+    },
+    findCaseByServiceRequestId: async () => ({ data: null, error: null }),
+  }
+  return { store, repository: repository as unknown as CaseEngineRepository, raw: repository }
+}
+
+const input: StartCallInput = { callId: CALL, caseId: "c1", number: "030 1234567", callee: "Muster Inkasso GmbH", task: "Поискай разсрочване", callLanguage: "de", locale: "bg", client: "Ivan Primerov" }
+const report = phoneReportSchema.parse({ outcome: "solved", recording: true, summary: "Готово.", clarified: ["60 евро"], open: ["Прати молба"], appointment: { date: "2027-01-14", time: "10:30", place: "Zimmer 214" } })
+
+let base: ReturnType<typeof spine>
+beforeEach(() => {
+  base = spine()
+})
+const agent = (state: CallState = { state: "calling" }) => ({ send: vi.fn(async () => "started" as const), read: vi.fn(async () => state) })
+
+describe("a call from a case", () => {
+  it("shows what the case knows before the yes", async () => {
+    const preview = await previewCall(base.repository, { task: "Обади се на Inkasso" })
+    expect(preview).toMatchObject({ caseId: "c1", callee: "Muster Inkasso GmbH", numbers: ["+49301234567"] })
+    expect(preview.context).toContain("Mahnung")
+  })
+
+  it("records the yes before anything rings and hands over the case", async () => {
+    const phone = agent()
+    phone.send.mockImplementation(async () => {
+      expect(base.store.audit).toHaveLength(1)
+      return "started"
+    })
+    expect(await startCall(base.repository, phone, input)).toEqual({ status: "started", caseId: "c1" })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ id: CALL, number: "+49301234567", client: "Ivan Primerov", reportLanguage: "bg", context: expect.stringContaining("Mahnung") }))
+    expect(JSON.stringify(base.store.audit)).not.toContain("301234567")
+  })
+
+  it("does not ring without the record, for a foreign case or a bad number", async () => {
+    const phone = agent()
+    expect(await startCall(base.repository, phone, { ...input, number: "0900 123456" })).toEqual({ status: "invalid_number" })
+    expect(await startCall(base.repository, phone, { ...input, caseId: "someone-else" })).toEqual({ status: "case_not_found" })
+    base.raw.appendAudit.mockResolvedValueOnce({ data: null, error: { message: "down" } } as never)
+    expect(await startCall(base.repository, phone, input)).toEqual({ status: "not_saved" })
+    expect(phone.send).not.toHaveBeenCalled()
+  })
+
+  it("opens a case when there is none and closes a refused call", async () => {
+    const phone = { ...agent(), send: vi.fn(async () => "number_not_allowed" as const) }
+    expect(await startCall(base.repository, phone, { ...input, caseId: null })).toEqual({ status: "number_not_allowed" })
+    expect(base.store.cases.at(-1)).toMatchObject({ id: "c-new", institution: "Muster Inkasso GmbH", serviceRequestId: CALL })
+    expect(base.store.audit.map((event) => event.action)).toEqual(["phone_call_requested", "phone_call_finished"])
+  })
+
+  it("files report and appointment once, however many pages are looking", async () => {
+    const phone = agent({ state: "done", report })
+    await startCall(base.repository, phone, input)
+    const both = await Promise.all([checkCall(base.repository, phone, "c1", CALL), checkCall(base.repository, phone, "c1", CALL)])
+    const again = await checkCall(base.repository, phone, "c1", CALL)
+    for (const seen of [...both, again]) expect(seen).toMatchObject({ state: "done", callId: CALL, recording: true })
+    expect(base.store.messages.filter((message) => message.role === "assistant")).toHaveLength(1)
+    expect(base.store.tasks).toEqual([expect.objectContaining({ type: "reminder", dueAt: "2027-01-14T09:30:00.000Z" })])
+  })
+
+  it("keeps the call open while the agent is away or the report cannot be saved", async () => {
+    await startCall(base.repository, agent(), input)
+    expect(await checkCall(base.repository, agent({ state: "unreachable" }), "c1", CALL)).toEqual({ state: "unreachable" })
+    base.raw.addMessage.mockResolvedValueOnce({ data: null, error: { message: "down" } } as never)
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toEqual({ state: "unreachable" })
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", reminderSaved: true })
+  })
+
+  it("closes a call that broke off, without a report", async () => {
+    await startCall(base.repository, agent(), input)
+    expect(await checkCall(base.repository, agent({ state: "failed" }), "c1", CALL)).toEqual({ state: "failed" })
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toEqual({ state: "failed" })
+  })
+})
+
+it("writes the report in the person's language and knows summer time", () => {
+  const text = phoneReportText(report, "Jobcenter", "bg")
+  for (const part of ["**Разговор с Jobcenter**", "14.01.2027, 10:30, Zimmer 214", "• 60 евро", "• Прати молба"]) expect(text).toContain(part)
+  expect(berlinTime("2027-07-14", "10:30")).toBe("2027-07-14T08:30:00.000Z")
+  expect(berlinTime("2027-01-14", "10:30")).toBe("2027-01-14T09:30:00.000Z")
+})

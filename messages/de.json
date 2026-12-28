@@ -1191,6 +1191,45 @@
       "noMembers": "Noch niemand."
     }
   },
+  "phoneCall": {
+    "title": "Telefonberater",
+    "task": "Was soll geklärt werden",
+    "case": "Vorgang",
+    "newCase": "Neuer Vorgang",
+    "callee": "Wer angerufen wird",
+    "number": "Telefonnummer",
+    "language": "Gesprächssprache",
+    "languages": {
+      "de": "Deutsch",
+      "bg": "Bulgarisch",
+      "ru": "Russisch",
+      "pl": "Polnisch",
+      "ro": "Rumänisch",
+      "en": "Englisch"
+    },
+    "known": "Was er aus dem Vorgang weiß",
+    "yes": "Ja, ruf an",
+    "recording": "Aufnahme des Gesprächs",
+    "canLeave": "Du kannst die Seite schließen. Der Bericht kommt in den Vorgang.",
+    "states": {
+      "waiting": "Der Anruf bei {callee} steht an.",
+      "calling": "Ich spreche mit {callee}.",
+      "unreachable": "Der Berater ist gerade nicht erreichbar. Ich versuche es weiter.",
+      "failed": "Das Gespräch mit {callee} ist abgebrochen, es gibt keinen Bericht.",
+      "unknown": "Der Anruf bei {callee} hat nicht begonnen."
+    },
+    "problems": {
+      "invalid": "Prüfe die Felder.",
+      "invalid_number": "Prüfe die Nummer. Möglich ist nur eine normale deutsche Nummer.",
+      "case_not_found": "Der Vorgang wurde nicht gefunden.",
+      "not_saved": "Der Anruf konnte nicht gespeichert werden. Versuche es noch einmal.",
+      "number_not_allowed": "Diese Nummer ist noch nicht für Anrufe freigegeben.",
+      "rejected": "Mit diesen Angaben oder in dieser Sprache ist kein Anruf möglich.",
+      "unavailable": "Der Telefonberater ist noch nicht gestartet.",
+      "name_missing": "Trage deinen Namen im Profil ein. Die Stelle muss wissen, für wen ich anrufe.",
+      "rate_limited": "Für heute ist die Zahl der Anrufe erreicht. Versuche es morgen wieder."
+    }
+  },
   "chat": {
     "title": "Assistent",
     "welcome": "Fotografiere einen Brief oder schreibe deine Frage. Ich erkläre dir, was er bedeutet und was du jetzt tun kannst.",

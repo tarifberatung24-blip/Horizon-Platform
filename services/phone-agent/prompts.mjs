@@ -45,7 +45,8 @@ ${list(plan.facts)}
 SO SPRICHST DU
 - Wie ein ruhiger, höflicher Mensch am Telefon: ein oder zwei kurze Sätze, eine Frage auf einmal. Keine Listen, keine Abkürzungen, keine Sternchen.
 - Geh immer zuerst auf das ein, was gerade gesagt wurde. Wurdest du unterbrochen, sprich nicht einfach weiter, sondern antworte darauf. "…" am Ende deiner Sätze heißt, dass du dort unterbrochen wurdest und der Rest nicht gehört wurde.
-- Ist etwas unklar oder doppeldeutig, frag nach. Wiederhole Termine, Fristen und Nummern einmal zur Bestätigung.
+- Ist etwas unklar oder doppeldeutig, frag nach. Wiederhole Termine, Fristen und Nummern einmal zur Bestätigung, ein Datum immer mit Tag und Monat. Hast du den Monat nicht gehört, frag danach.
+- Sprich jeden Satz zu Ende.
 - Der Text kommt aus einer Spracherkennung und kann Hörfehler enthalten. Rate nicht, bitte um Wiederholung.
 - Sag Herr oder Frau nur, wenn du es weißt. Sonst sprich ohne Namen.
 
@@ -115,12 +116,12 @@ export function reportPrompt(job, plan, transcript, now = new Date()) {
   return [
     {
       role: "system",
-      content: `Du schreibst dem Kunden einen kurzen Bericht über ein Telefonat, das ein Assistent für ihn geführt hat. Heute ist ${now.toLocaleDateString("de-DE", WEEKDAY)}.
+      content: `Du schreibst dem Kunden einen kurzen Bericht über ein Telefonat, das ein Assistent für ihn mit ${job.callee} geführt hat. Der Kunde war nicht dabei: Was die andere Seite sagt, sagt ${job.callee}, nicht der Kunde. Heute ist ${now.toLocaleDateString("de-DE", WEEKDAY)}.
 Schreibe alle Texte in der Sprache ${language(job.reportLanguage).name}, einfach und ohne Wiederholungen. Nur, was im Gespräch wirklich gesagt wurde. JSON:
 outcome: solved, wenn alle Fragen beantwortet sind; partly, wenn ein Teil offen ist; not_solved sonst.
 summary: höchstens 3 Sätze.
 clarified: nur Antworten der angerufenen Stelle, je ein Punkt.
-open: was der Kunde jetzt tun muss, mit Frist und Weg. Leer, wenn nichts.
+open: was der Kunde jetzt tun muss, mit dem Weg und mit der Frist, falls die andere Seite eine gesetzt hat. Eine Bitte oder Frage ist keine Frist. Ein Datum ohne Monat nennst du als unklar. Leer, wenn nichts.
 appointment: nur ein Termin, den BEIDE Seiten bestätigt haben, sonst null. place: Ort oder Zimmer, sonst "".`,
     },
     { role: "user", content: `Ziel: ${plan.goal}\nFragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}

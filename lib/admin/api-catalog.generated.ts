@@ -62,6 +62,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/business-consultant/specialists", methods: ["GET"], summary: "HORIZON Business Consultant — the specialist roster." },
   { path: "/api/horizon/business-profile", methods: ["GET", "PUT"], summary: "Compatibility alias for the Business Profile MVP route." },
   { path: "/api/horizon/cases/[id]/assistant", methods: ["POST"], summary: "P7 — case-scoped assistant." },
+  { path: "/api/horizon/cases/[id]/calls/[callId]/recording", methods: ["GET"], summary: "GET — the recording of one of the caller's own calls." },
   { path: "/api/horizon/cases/[id]/document-kind", methods: ["POST"], summary: "" },
   { path: "/api/horizon/cases/[id]/documents", methods: ["POST"], summary: "" },
   { path: "/api/horizon/cases/[id]/documents/finalize", methods: ["POST"], summary: "Direct transport, step 2: verify the stored object, then record it." },

@@ -1,0 +1,59 @@
+"use server"
+
+import { z } from "zod"
+import { createCaseEngine } from "@/lib/horizon/case"
+import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
+import { createClient } from "@/lib/supabase/server"
+import { isPhoneAvailable, readPhoneCall, sendPhoneJob } from "./agent-client"
+import { CALL_LANGUAGES } from "./job"
+import { checkCall, previewCall, startCall, type CallProgress, type PhonePreview, type StartCallResult } from "./service"
+
+const DAY = 24 * 60 * 60_000
+const agent = { send: sendPhoneJob, read: readPhoneCall }
+
+async function open() {
+  if (!isPhoneAvailable()) return null
+  const engine = await createCaseEngine()
+  return engine.repository && engine.userId ? { repository: engine.repository, userId: engine.userId } : null
+}
+
+const previewInput = z.object({ task: z.string().max(600), caseId: z.string().uuid().nullable() })
+
+/** Null when the phone consultant is not running here, or nobody is signed in. */
+export async function preparePhoneCall(input: z.input<typeof previewInput>): Promise<PhonePreview | null> {
+  const parsed = previewInput.safeParse(input)
+  const engine = parsed.success ? await open() : null
+  return engine && parsed.success ? previewCall(engine.repository, parsed.data) : null
+}
+
+const startInput = z.object({
+  callId: z.string().uuid(),
+  caseId: z.string().uuid().nullable(),
+  number: z.string().trim().min(3).max(40),
+  callee: z.string().trim().min(2).max(120),
+  task: z.string().trim().min(5).max(600),
+  callLanguage: z.enum(CALL_LANGUAGES),
+  locale: z.enum(["bg", "de"]),
+})
+
+/** The person's one "yes". From here the consultant works on its own. */
+export async function startPhoneCall(input: z.input<typeof startInput>): Promise<StartCallResult | { status: "invalid" | "unavailable" | "name_missing" | "rate_limited" }> {
+  const parsed = startInput.safeParse(input)
+  if (!parsed.success) return { status: "invalid" }
+  const engine = await open()
+  if (!engine) return { status: "unavailable" }
+  // The office is told for whom the call is; a call without a name would be refused anyway.
+  const supabase = await createClient()
+  const profile = await supabase.from("profiles").select("first_name,last_name").eq("id", engine.userId).maybeSingle()
+  const client = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ").trim()
+  if (!client) return { status: "name_missing" }
+  const rate = await checkRateLimitDurable(`phone:start:user:${engine.userId}`, { limit: 5, windowMs: DAY })
+  if (!rate.allowed) return { status: "rate_limited" }
+  return startCall(engine.repository, agent, { ...parsed.data, client })
+}
+
+export async function checkPhoneCall(caseId: string, callId: string): Promise<CallProgress | null> {
+  if (!z.string().uuid().safeParse(caseId).success || !z.string().uuid().safeParse(callId).success) return null
+  const engine = await open()
+  return engine ? checkCall(engine.repository, agent, caseId, callId) : null
+}

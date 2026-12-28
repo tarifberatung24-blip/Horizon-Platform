@@ -54,4 +54,13 @@ describe("buildChatHistory", () => {
   it("reads an e-mail stored before the subject was kept", () => {
     expect(parseStoredEmail("Hallo,\n\nTest.")).toEqual({ subject: "", german: "Hallo,\n\nTest.", bulgarian: "" })
   })
+
+  it("brings a phone call back as its report, and a call still under way as a card that keeps looking", () => {
+    const report = { id: "m1", role: "assistant" as const, content: "**Разговор с Jobcenter**", createdAt: "2026-12-28T10:00:00Z", idempotencyKey: "phone-report:call-1:recorded" }
+    const items = buildChatHistory({ caseId: CASE, messages: [report], runs: [], pendingCalls: [{ callId: "call-2", callee: "AOK" }] })
+    expect(items).toEqual([
+      { id: "phone-call-1", kind: "phone", card: { step: "done", caseId: CASE, report: { callId: "call-1", text: report.content, recording: true } } },
+      { id: "phone-call-2", kind: "phone", card: { step: "calling", caseId: CASE, call: { callId: "call-2", callee: "AOK" } } },
+    ])
+  })
 })

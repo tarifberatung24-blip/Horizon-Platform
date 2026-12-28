@@ -27,6 +27,7 @@ import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
 import { buildChatHistory, type HistoryLetter } from "@/lib/chat/history"
+import { openPhoneCalls } from "@/lib/horizon/phone/job"
 import { LETTER_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
@@ -148,8 +149,9 @@ export default async function DashboardPage({
     let initialItems: ReturnType<typeof buildChatHistory> = []
     if (continued?.data && chatEngine.repository) {
       const runEngine = await createAgentRunService()
-      const [messages, runs] = await Promise.all([
+      const [messages, audit, runs] = await Promise.all([
         chatEngine.repository.listMessages(continued.data.id),
+        chatEngine.repository.listAudit(continued.data.id),
         runEngine.service && runEngine.schemaReady
           ? runEngine.service.runs.listRuns({ caseId: continued.data.id, limit: 20 })
           : Promise.resolve({ data: [], error: null }),
@@ -173,6 +175,7 @@ export default async function DashboardPage({
         caseId: continued.data.id,
         signerName,
         letters,
+        pendingCalls: openPhoneCalls(audit.data ?? []),
         messages: messages.data ?? [],
         runs: runs.data ?? [],
       })

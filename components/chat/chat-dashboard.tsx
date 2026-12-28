@@ -23,6 +23,9 @@ import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
 import { renderBold } from "@/lib/chat/render-bold"
+import { PhoneCallCard } from "@/components/phone/phone-call-card"
+import { preparePhoneCall } from "@/lib/horizon/phone/actions"
+import { detectPhoneTask } from "@/lib/horizon/phone/job"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
 import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { conversationContext, detectLetterTurn } from "@/lib/chat/email-intent"
@@ -501,6 +504,15 @@ export function ChatDashboard({
       return
     }
     add({ id: nextId(), kind: "user", text: message })
+    // "Обади се на…": the phone consultant takes it. Where it is not running, the message is answered as before.
+    if (detectPhoneTask(message)) {
+      const preview = await preparePhoneCall({ task: message, caseId: caseIdRef.current }).catch(() => null)
+      if (preview) {
+        add({ id: nextId(), kind: "phone", card: { step: "ask", task: message, preview } })
+        setSending(false)
+        return
+      }
+    }
     // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
     const intent = detectAssistantIntent(message)
     if (intent) {
@@ -886,6 +898,8 @@ function ChatBubble({
       </p>
     )
   }
+
+  if (item.kind === "phone") return <PhoneCallCard start={item.card} onCaseId={onCaseId} className="max-w-[95%] self-start rounded-bl-md" />
 
   if (item.kind === "assistant_start") return <AssistantStartCard form={item.form} locale={locale} />
 

@@ -6,7 +6,7 @@ import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } f
 import { Conversation, sentenceEnd } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
-import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs } from "../turns.mjs";
+import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye } from "../turns.mjs";
 
 const tone = (ms, level = 4000) => {
   const pcm = Buffer.alloc((RATE * ms) / 1000 * 2);
@@ -18,13 +18,13 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 const job = { number: "100", client: "Maria Testova", callee: "Amt", task: "x", callLanguage: "de", reportLanguage: "bg" };
 const plan = { goal: "g", questions: [], constraints: [], facts: [] };
 
-function conversation({ heard = [], reply = "Gut, danke für die Auskunft.", consent = "unclear", tts } = {}) {
+function conversation({ heard = [], reply = "Gut, danke für die Auskunft.", consent = "unclear", tts, stream } = {}) {
   const talk = new Conversation({
     job,
     plan,
     stt: async () => heard.shift() ?? "",
     tts: tts ?? (async () => tone(1000)),
-    llm: { stream: async function* () { yield reply; }, json: async () => ({ recording: consent }) },
+    llm: { stream: stream ?? async function* () { yield reply; }, json: async () => ({ recording: consent }) },
   });
   /** Plays sound to the agent frame by frame and returns how many frames the agent spoke. */
   const play = async (pcm) => {
@@ -142,6 +142,28 @@ test("hangs up after its goodbye even without the end mark", async () => {
   await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(6000)]));
   assert.equal(await Promise.race([talk.done, "still on the line"]), "completed");
   assert.ok(!talk.transcript.some((t) => /sind Sie noch da/.test(t.text)));
+});
+
+test("hangs up once the other side has said goodbye, unless something is still open", async () => {
+  const sound = () => Buffer.concat([tone(600), quiet(5000), tone(700), quiet(6000)]);
+  const bye = conversation({ heard: ["Amt.", "Dann war es das. Auf Wiederhören."], reply: "Danke für das Gespräch." });
+  await bye.play(sound());
+  assert.equal(await Promise.race([bye.talk.done, "still on the line"]), "completed");
+  const open = conversation({ heard: ["Amt.", "Auf Wiederhören."], reply: "Einen Moment bitte, bis wann ist die Frist?" });
+  await open.play(sound());
+  assert.equal(await Promise.race([open.talk.done, "still on the line"]), "still on the line");
+  for (const heard of ["Danach dauert es zehn Tage, auf jeder höheren.", "Nein, das ist alles. Verfeder hören."]) assert.ok(saysGoodbye(heard));
+  assert.ok(!saysGoodbye("Können Sie das wieder hören, wenn ich lauter spreche?"));
+});
+
+test("a sentence that breaks off is asked for again, never spoken in half", async () => {
+  const answers = [["Verstanden, danke. ", "Der Antrag muss bis", " zum"], ["Der Antrag muss bis zum 10. Januar da sein."]];
+  const asked = [];
+  const { talk, play } = conversation({ heard: ["Amt.", "Bis zum 10. Januar."], stream: async function* (messages) { asked.push(messages); yield* answers.shift(); } });
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(5000)]));
+  assert.match(talk.transcript.at(-1).text, /Verstanden, danke\. Der Antrag muss bis zum 10\. Januar da sein\.$/);
+  assert.equal(asked.length, 2);
+  assert.match(asked[1].at(-2).content, /bis zum$/);
 });
 
 test("a Cyrillic name is spoken in Latin letters on a German call", () => {

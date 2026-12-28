@@ -1,7 +1,7 @@
-# Phone agent (standalone)
+# Phone agent
 
 Gets a task in any platform language, phones an office, clears it up in the chosen call language and writes a report
-in the user's language. Not connected to Horizon yet, and it has no phone line yet.
+in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server.mjs`). It has no phone line yet.
 
 ## How a call works
 
@@ -10,6 +10,19 @@ in the user's language. Not connected to Horizon yet, and it has no phone line y
 3. `conversation.mjs` runs the talk: speech recognition, language model, voice.
 4. After the call: `report.json` (outcome, what was cleared up, what is open, appointment, transcript) and, only after a
    clear "yes" at the start, `recording.wav`. Without a "yes" no sound is kept; a later "no" deletes it.
+
+## For Horizon (`server.mjs`)
+
+| Request | Answer |
+|---|---|
+| `POST /calls` with an `id` and the job | 202; the same `id` again never rings twice |
+| `GET /calls/<id>` | `waiting`, `calling`, `failed`, or `done` with the report (never the transcript) |
+| `GET /calls/<id>/recording` | the recording, if the office agreed to it |
+
+`PHONE_AGENT_TOKEN` (24 characters or more) protects it; `PHONE_AGENT_HOST` and `PHONE_AGENT_PORT` (8090) place it.
+Horizon finds it through `PHONE_AGENT_URL` and `PHONE_AGENT_TOKEN`; in production `HORIZON_PHONE_CALLS_ENABLED` must be on too.
+The Horizon side is `lib/horizon/phone`: any of the user's cases, one "yes", then the report goes into the case and an
+appointment becomes a reminder.
 
 ## Turn taking (`turns.mjs`)
 
@@ -20,6 +33,8 @@ in the user's language. Not connected to Horizon yet, and it has no phone line y
 | Half a sentence, digits | waits longer before it answers |
 | The other side goes on after a pause | withdraws its answer and listens to the whole thought |
 | "Einen Moment bitte" | waits silently for up to 2 minutes |
+| The other side says goodbye | answers and hangs up, unless it still has a question |
+| The model stops in the middle of a sentence | asks it for the whole sentence instead of saying half |
 | Nobody speaks | asks "sind Sie noch da?" after 9 s, says goodbye after the third silence |
 
 ## Safety

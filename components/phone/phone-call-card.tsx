@@ -1,0 +1,180 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Phone } from "lucide-react"
+import { GlassCard, PillButton } from "@/components/ui/desk"
+import { renderBold } from "@/lib/chat/render-bold"
+import { checkPhoneCall, preparePhoneCall, startPhoneCall } from "@/lib/horizon/phone/actions"
+import { CALL_LANGUAGES, type CallLanguage, type PendingCall, type PhoneReportView } from "@/lib/horizon/phone/job"
+import type { PhonePreview } from "@/lib/horizon/phone/service"
+import { useLanguage } from "@/lib/i18n/language-context"
+import { cn } from "@/lib/utils"
+
+/** A new task with what the case knows, a call that is under way, or a finished one. */
+export type PhoneCard =
+  | { step: "ask"; task: string; preview: PhonePreview }
+  | { step: "calling"; caseId: string; call: PendingCall }
+  | { step: "done"; caseId: string; report: PhoneReportView }
+
+const POLL_MS = 5000
+const field =
+  "w-full rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
+
+/** The phone consultant's card, the same in the chat and on the case page. */
+export function PhoneCallCard({ start, onCaseId, className }: { start: PhoneCard; onCaseId?: (caseId: string) => void; className?: string }) {
+  const [card, setCard] = useState<PhoneCard>(start)
+  return (
+    <GlassCard hover={false} className={cn("w-full space-y-3 p-4", className)}>
+      {card.step === "ask" ? (
+        <Ask
+          task={card.task}
+          preview={card.preview}
+          onStarted={(caseId, call) => {
+            onCaseId?.(caseId)
+            setCard({ step: "calling", caseId, call })
+          }}
+        />
+      ) : null}
+      {card.step === "calling" ? <Calling caseId={card.caseId} call={card.call} onDone={(report) => setCard({ step: "done", caseId: card.caseId, report })} /> : null}
+      {card.step === "done" ? <Report caseId={card.caseId} report={card.report} /> : null}
+    </GlassCard>
+  )
+}
+
+function Ask({ task: firstTask, preview: first, onStarted }: { task: string; preview: PhonePreview; onStarted: (caseId: string, call: PendingCall) => void }) {
+  const { locale, t } = useLanguage()
+  const copy = t.phoneCall
+  const [preview, setPreview] = useState(first)
+  const [task, setTask] = useState(firstTask)
+  const [callee, setCallee] = useState(first.callee)
+  const [number, setNumber] = useState(first.numbers[0] ?? "")
+  const [language, setLanguage] = useState<CallLanguage>("de")
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  // One id per card: pressing twice, or again after a lost answer, never rings twice.
+  const callId = useRef<string | null>(null)
+
+  async function changeCase(caseId: string) {
+    setBusy(true)
+    const next = caseId ? await preparePhoneCall({ task, caseId }).catch(() => null) : { ...preview, caseId: null, callee: "", numbers: [], context: "" }
+    if (next) {
+      setPreview(next)
+      setCallee(next.callee)
+      setNumber(next.numbers[0] ?? "")
+    }
+    setBusy(false)
+  }
+
+  async function submit() {
+    setBusy(true)
+    setProblem(null)
+    callId.current ??= crypto.randomUUID()
+    try {
+      const result = await startPhoneCall({ callId: callId.current, caseId: preview.caseId, number, callee, task, callLanguage: language, locale })
+      if (result.status === "started") return onStarted(result.caseId, { callId: callId.current, callee })
+      // The refused call is closed in the case; a corrected one is a new call.
+      callId.current = null
+      setProblem(copy.problems[result.status])
+    } catch {
+      setProblem(copy.problems.not_saved)
+    }
+    setBusy(false)
+  }
+
+  const ready = callee.trim().length > 1 && number.trim().length > 2 && task.trim().length > 4
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (ready && !busy) void submit()
+      }}
+    >
+      <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.title}</h3>
+      <Field label={copy.task}>
+        <textarea value={task} onChange={(event) => setTask(event.target.value)} maxLength={600} rows={3} className={cn(field, "py-2")} />
+      </Field>
+      {preview.cases.length > 0 ? (
+        <Field label={copy.case}>
+          <select value={preview.caseId ?? ""} disabled={busy} onChange={(event) => void changeCase(event.target.value)} className={cn(field, "min-h-11")}>
+            <option value="">{copy.newCase}</option>
+            {preview.cases.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+        </Field>
+      ) : null}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={copy.callee}>
+          <input value={callee} onChange={(event) => setCallee(event.target.value)} maxLength={120} className={cn(field, "min-h-11")} />
+        </Field>
+        <Field label={copy.number}>
+          <input value={number} onChange={(event) => setNumber(event.target.value)} type="tel" inputMode="tel" maxLength={40} className={cn(field, "min-h-11 tabular-nums")} />
+        </Field>
+      </div>
+      <Field label={copy.language}>
+        <select value={language} onChange={(event) => setLanguage(event.target.value as CallLanguage)} className={cn(field, "min-h-11")}>
+          {CALL_LANGUAGES.map((code) => <option key={code} value={code}>{copy.languages[code]}</option>)}
+        </select>
+      </Field>
+      {preview.context ? (
+        <details className="text-xs text-[color:var(--text-muted)]">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{copy.known}</summary>
+          <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words">{preview.context}</p>
+        </details>
+      ) : null}
+      {problem ? <p role="alert" className="text-sm text-[color:var(--text)]">{problem}</p> : null}
+      <PillButton type="submit" variant="accent" icon={Phone} disabled={!ready || busy}>{copy.yes}</PillButton>
+    </form>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1">
+      <span className="text-xs text-[color:var(--text-muted)]">{label}</span>
+      {children}
+    </label>
+  )
+}
+
+function Calling({ caseId, call, onDone }: { caseId: string; call: PendingCall; onDone: (report: PhoneReportView) => void }) {
+  const copy = useLanguage().t.phoneCall
+  const [state, setState] = useState<"waiting" | "calling" | "unreachable" | "failed" | "unknown">("waiting")
+  const done = useRef(onDone)
+  useEffect(() => {
+    done.current = onDone
+  })
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let active = true
+    const look = async () => {
+      const now = await checkPhoneCall(caseId, call.callId).catch(() => null)
+      if (!active) return
+      if (now?.state === "done") return done.current(now)
+      setState(now?.state ?? "unreachable")
+      if (now?.state !== "failed" && now?.state !== "unknown") timer = setTimeout(look, POLL_MS)
+    }
+    void look()
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [caseId, call.callId])
+  return (
+    <div role="status" className="space-y-1">
+      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.states[state].replace("{callee}", call.callee)}</p>
+      {state === "waiting" || state === "calling" ? <p className="text-xs text-[color:var(--text-muted)]">{copy.canLeave}</p> : null}
+    </div>
+  )
+}
+
+function Report({ caseId, report }: { caseId: string; report: PhoneReportView }) {
+  const copy = useLanguage().t.phoneCall
+  return (
+    <>
+      <p className="text-sm whitespace-pre-wrap text-[color:var(--text)]">{renderBold(report.text)}</p>
+      {report.recording ? (
+        <audio controls preload="none" aria-label={copy.recording} className="w-full" src={`/api/horizon/cases/${caseId}/calls/${report.callId}/recording`} />
+      ) : null}
+    </>
+  )
+}

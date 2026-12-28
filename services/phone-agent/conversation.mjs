@@ -2,7 +2,7 @@
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
 import { forCall, language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
-import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs } from "./turns.mjs";
+import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
 
 const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
 const GREETING_WAIT_MS = 4000;
@@ -188,7 +188,7 @@ export class Conversation {
     }
     this.holding = false;
     this.ending = false;
-    this.answer(endedAt);
+    this.answer(endedAt, saysGoodbye(text));
   }
 
   // ---- what to say -----------------------------------------------------
@@ -218,7 +218,7 @@ export class Conversation {
     this.queue = [];
   }
 
-  async answer(endedAt) {
+  async answer(endedAt, farewell = false) {
     const turn = ++this.turn;
     const controller = new AbortController();
     this.answering = controller;
@@ -226,6 +226,7 @@ export class Conversation {
     const messages = [this.system, ...toMessages(this.transcript)];
     let answers = endedAt;
     let spoke = false;
+    let said = "";
     let buffer = "";
 
     const handle = async (raw) => {
@@ -249,17 +250,30 @@ export class Conversation {
     };
 
     try {
-      for await (const piece of this.llm.stream(messages, signal)) {
-        buffer += piece;
-        for (;;) {
-          const cut = sentenceEnd(buffer);
-          if (cut < 0) break;
-          const sentence = buffer.slice(0, cut);
-          buffer = buffer.slice(cut);
-          await handle(sentence);
+      const read = async (prompt) => {
+        for await (const piece of this.llm.stream(prompt, signal)) {
+          buffer += piece;
+          for (;;) {
+            const cut = sentenceEnd(buffer);
+            if (cut < 0) break;
+            const sentence = buffer.slice(0, cut);
+            buffer = buffer.slice(cut);
+            said += sentence;
+            await handle(sentence);
+          }
         }
+      };
+      await read(messages);
+      if (isBrokenOff(buffer) && turn === this.turn) {
+        // Models sometimes stop in the middle of a sentence. Half a deadline is worse than a short pause.
+        this.log("event", `answer broke off at "${buffer.trim()}": asked again`);
+        const half = said + buffer;
+        buffer = "";
+        await read([...messages, { role: "assistant", content: half }, { role: "user", content: "(Dein letzter Satz brach ab. Sag nur diesen einen Satz noch einmal, diesmal vollständig.)" }]);
       }
       if (buffer.trim()) await handle(buffer);
+      // They said goodbye and we have nothing more to ask: hang up after our answer.
+      if (farewell && turn === this.turn && !`${said}${buffer}`.includes("?")) this.ending = true;
       if (turn === this.turn && !spoke && !this.ending) throw new Error("empty answer");
     } catch (error) {
       if (turn !== this.turn || signal.aborted) return;
@@ -308,6 +322,9 @@ export class Conversation {
     this.finish(this.ending ? "completed" : "hung_up");
   }
 }
+
+/** Whether an answer stops in the middle of a sentence. */
+export const isBrokenOff = (text) => /[\p{L}\d,–-]\s*$/u.test(text.trim());
 
 /** Index after the first complete sentence, or -1. Leaves "14. Januar", "10.30" and "Nr. 5" in one piece. */
 export function sentenceEnd(text) {
