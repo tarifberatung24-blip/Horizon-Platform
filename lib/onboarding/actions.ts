@@ -1,5 +1,7 @@
 "use server"
 
+import { headers } from "next/headers"
+import { isProfileIpGuardActive, scheduleProfileIpRecord } from "@/lib/abuse/profile-ip-guard"
 import { isLocale, type Locale } from "@/lib/i18n/dictionaries"
 import { isOnboardingServiceId } from "@/lib/navigation/service-catalog"
 import { createClient } from "@/lib/supabase/server"
@@ -11,20 +13,25 @@ export type OnboardingActionResult =
   | { ok: true }
   | { ok: false; error: "UNAUTHORIZED" | "INVALID_LOCALE" | "INVALID_SERVICES" | "NEED_REQUIRED" | "NEED_TOO_LONG" | "SAVE_FAILED" }
 
-async function currentUserId(): Promise<string | null> {
+async function currentUser() {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  return user?.id ?? null
+  return user
+}
+
+async function currentUserId(): Promise<string | null> {
+  return (await currentUser())?.id ?? null
 }
 
 /** Persists the chosen active UI language and advances to the services step. */
 export async function selectOnboardingLanguage(rawLocale: unknown): Promise<OnboardingActionResult> {
   if (typeof rawLocale !== "string" || !isLocale(rawLocale)) return { ok: false, error: "INVALID_LOCALE" }
   const locale: Locale = rawLocale
-  const userId = await currentUserId()
-  if (!userId) return { ok: false, error: "UNAUTHORIZED" }
+  const user = await currentUser()
+  if (!user) return { ok: false, error: "UNAUTHORIZED" }
+  const userId = user.id
 
   const supabase = await createClient()
   const saved = await supabase
@@ -36,6 +43,8 @@ export async function selectOnboardingLanguage(rawLocale: unknown): Promise<Onbo
       onboarding_step: nextOnboardingStep("language"),
     })
   if (saved.error) return { ok: false, error: "SAVE_FAILED" }
+  // First server step of every new account, SMS sign-up included. Off until the owner activates it.
+  if (isProfileIpGuardActive()) scheduleProfileIpRecord(user, await headers())
   return { ok: true }
 }
 

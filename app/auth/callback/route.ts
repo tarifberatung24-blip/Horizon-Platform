@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { requiresMfa, sanitizeNextPath } from '@/lib/supabase/auth-routing'
+import { scheduleProfileIpRecord } from '@/lib/abuse/profile-ip-guard'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(request: NextRequest) {
@@ -14,8 +15,10 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createClient()
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code)
     if (!error) {
+      // Does nothing unless the owner has switched the guard on.
+      scheduleProfileIpRecord(exchanged.user, request.headers)
       const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
       if (requiresMfa(assurance?.currentLevel, assurance?.nextLevel)) {
         const url = new URL('/auth/mfa-verify', origin)
