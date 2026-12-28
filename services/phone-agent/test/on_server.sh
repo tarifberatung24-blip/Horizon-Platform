@@ -14,6 +14,12 @@ echo "== Services"
 for s in phone-hearing phone-voice phone-voice-bg; do echo "$s $(systemctl is-active $s)"; done
 nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader
 
+for _ in $(seq 60); do curl -sf "$TTS_URL/v2/speakers" -o "$work/speakers.json" && break; sleep 2; done
+for v in "$TTS_VOICE" "$OFFICE_TTS_VOICE"; do
+  grep -q "$v" "$work/speakers.json" || { echo "phone-voice has no voice $v"; exit 1; }
+done
+journalctl -u phone-voice -b --no-pager -o cat | grep -a "backend =" | tail -1
+
 echo "== Voice speed"
 node --input-type=module - <<'JS'
 import { createTts } from "./backends.mjs";
@@ -28,6 +34,7 @@ for (let i = 0; i < 4; i++) {
   console.log(`first sound after ${Math.round(first - t0)} ms, ${(bytes / 16000).toFixed(1)} s of speech in ${took.toFixed(1)} s`);
 }
 JS
+[ $? = 0 ] || { echo "The voice does not work, no calls made."; exit 1; }
 
 fake=
 stop() {

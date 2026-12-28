@@ -45,8 +45,14 @@ cp -r "$here"/. "$app/agent/"
 "$app/venv/bin/pip" install -q -r "$here/requirements.txt" "huggingface_hub[cli]"
 (cd "$app/voices" && "$app/venv/bin/python" -m piper.download_voices bg_BG-dimitar-medium)
 
-# The German voice: ZONOS3-Mini on the graphics card.
-if [ ! -x "$app/zonos/servers/ggml/build-cuda/zonos3-server" ]; then
+# The Asterisk package starts itself on all addresses with its sample settings. It stays off until the phone line is set up.
+systemctl disable -q --now asterisk
+
+# The German voice: ZONOS3-Mini on the graphics card. Its build is made for one card generation (70 = V100).
+arch=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1 | tr -d '. ')
+[[ $arch =~ ^[0-9]+$ ]] || { echo "Unknown NVIDIA card generation: $arch" >&2; exit 1; }
+build="build-cuda-$arch"
+if [ ! -x "$app/zonos/servers/ggml/$build/zonos3-server" ]; then
   if ! command -v nvcc >/dev/null; then
     # The compiler must not replace the driver that already works.
     if apt-get install -s --no-install-recommends nvidia-cuda-toolkit | grep -E '^(Inst|Remv) (nvidia-(driver|headless|dkms|kernel|utils|compute|firmware)|libnvidia-(compute|cfg|gpucomp))'; then
@@ -60,12 +66,12 @@ if [ ! -x "$app/zonos/servers/ggml/build-cuda/zonos3-server" ]; then
   git -C "$app/zonos" checkout -q "$zonos_commit"
   git -C "$app/zonos" submodule update -q --init servers/ggml/ggml third_party/zyphra-textnorm
   cd "$app/zonos/servers/ggml"
-  cmake -B build-cuda -DGGML_CUDA=ON -DCMAKE_BUILD_TYPE=Release
-  cmake --build build-cuda -j "$(nproc)" --target zonos3-server
+  cmake -B "$build" -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$arch" -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$build" -j "$(nproc)" --target zonos3-server
 fi
 cd "$app/zonos/servers/ggml"
 "$app/venv/bin/hf" download Zyphra/ZONOS3-Mini gguf/backbone-ptq.gguf gguf/zac-keep2.gguf gguf/spk-encoder.gguf --local-dir .
-"$app/venv/bin/hf" download Zyphra/ZONOS3-Mini --include 'gguf/voices/*' --local-dir .
+"$app/venv/bin/hf" download Zyphra/ZONOS3-Mini --include 'gguf/voices/German/*' --local-dir .
 
 unit() { # name, folder, command
   cat > "/etc/systemd/system/$1.service" <<U
@@ -86,7 +92,7 @@ WantedBy=multi-user.target
 U
 }
 unit phone-hearing "$app/agent" "$app/venv/bin/python stt_server.py 8100"
-unit phone-voice "$app/zonos/servers/ggml" "$app/zonos/servers/ggml/build-cuda/zonos3-server gguf/backbone-ptq.gguf --tts-default-voices-dir gguf/voices --host 127.0.0.1 --port 1919"
+unit phone-voice "$app/zonos/servers/ggml" "$app/zonos/servers/ggml/$build/zonos3-server gguf/backbone-ptq.gguf --gpu --tts-default-voices-dir gguf/voices/German --host 127.0.0.1 --port 1919"
 unit phone-voice-bg "$app/voices" "$app/venv/bin/python -m piper.http_server --host 127.0.0.1 -m bg_BG-dimitar-medium.onnx --port 8103"
 unit phone-agent "$app/agent" "$(command -v node) server.mjs"
 
@@ -108,5 +114,6 @@ ALLOWED_NUMBERS=
 U
 fi
 systemctl daemon-reload
-systemctl enable -q --now phone-hearing phone-voice phone-voice-bg
+systemctl enable -q phone-hearing phone-voice phone-voice-bg
+systemctl restart phone-hearing phone-voice phone-voice-bg
 echo "Installed. Last step: sudo bash $here/install.sh secrets"
