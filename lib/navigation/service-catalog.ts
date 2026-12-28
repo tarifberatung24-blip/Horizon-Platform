@@ -90,11 +90,11 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
   {
     id: "documents",
     href: "/documents",
-    title: { bg: "Документи", de: "Dokumente" },
-    detail: { bg: "Управлявай писма и документи", de: "Briefe und Unterlagen verwalten" },
-    terms: { bg: "писмо качи документ pdf", de: "brief hochladen dokument pdf" },
+    title: { bg: "Качи писмо или документ", de: "Brief oder Dokument hochladen" },
+    detail: { bg: "Виж какво означава и какво да направиш", de: "Sieh, was es bedeutet und was zu tun ist" },
+    terms: { bg: "писмо качи документи pdf снимай сканирай", de: "brief hochladen dokumente pdf fotografieren scannen" },
     onboarding: true,
-    benefit: { bg: "Качвай и управлявай писма и документи", de: "Briefe und Unterlagen hochladen und verwalten" }
+    benefit: { bg: "Виж какво означава и какво да направиш", de: "Sieh, was es bedeutet und was zu tun ist" }
   },
   {
     id: "contracts",

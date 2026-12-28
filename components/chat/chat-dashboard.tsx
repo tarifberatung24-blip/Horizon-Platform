@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, ScanLine, SendHorizontal, Settings2, X } from "lucide-react"
+import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -13,7 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import styles from "./chat-dashboard.module.css"
 import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
-import { cameraSupport } from "@/lib/scanner/camera"
+import { UploadEntry } from "@/components/upload/upload-entry"
 import type { ScanPage } from "@/lib/scanner/session"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
@@ -92,9 +92,6 @@ const CostReductionCard = dynamic(
   { ssr: false },
 )
 
-const ACCEPT = "application/pdf,image/jpeg,image/png"
-// Image-only, so Android Chrome opens the rear camera instead of a file chooser.
-const CAMERA_ACCEPT = "image/jpeg,image/png"
 const POLL_MS = 6000
 const EMAIL_RECIPIENTS: readonly Recipient[] = ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]
 
@@ -606,7 +603,7 @@ export function ChatDashboard({
   if (scanning) {
     return (
       <DocumentScanner
-        copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
+        copy={{ ...scannerCopy[locale], cameraTitle: t.uploadEntry.label }}
         persist={false}
         onComplete={(pages) => void sendScan(pages)}
         onClose={() => {
@@ -655,19 +652,17 @@ export function ChatDashboard({
       ) : null}
 
       {state.items.length === 0 ? (
-        <Link
-          href={localizedPath("/email-generator", locale)}
-          className={cn(glassSurface, styles.panel, "flex min-h-24 items-center gap-4 rounded-[var(--radius)] p-4 text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        <UploadEntry
+          disabled={busy}
+          onFile={(file) => void sendFile(file)}
+          onScan={() => setScanning(true)}
+          className={cn(glassSurface, styles.panel, "flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-[var(--radius)] p-4 text-left text-[color:var(--text)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
         >
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-white" aria-hidden="true">
             <ScanLine className="size-7" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{copy.scannerHero.label}</span>
-            <span className="block text-base font-medium leading-snug text-balance">{copy.scannerHero.headline}</span>
-          </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-        </Link>
+          <span className="min-w-0 flex-1 text-base font-semibold leading-snug text-balance">{t.uploadEntry.label}</span>
+        </UploadEntry>
       ) : null}
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
@@ -690,6 +685,7 @@ export function ChatDashboard({
             onContractSaved={setSavedContract}
             onDocumentReroute={(id, kind) => void rerouteDocument(id, kind)}
             onDocumentFile={(file) => void sendFile(file)}
+            onDocumentScan={() => setScanning(true)}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
             onTaskScan={(taskId) => {
               taskTargetRef.current = taskId
@@ -715,16 +711,9 @@ export function ChatDashboard({
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
-            <FilePickButton
-              accept={ACCEPT}
-              disabled={busy}
-              label={copy.chips.letter}
-              onFile={(file) => void sendFile(file)}
-              className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-            >
-              <FileText className="size-4" aria-hidden="true" />
-              {copy.chips.letter}
-            </FilePickButton>
+            <PillButton variant="glass" icon={Send} href={localizedPath("/email-generator", locale)}>
+              {copy.chips.send}
+            </PillButton>
             {(["deadline", "contract"] as const).map((key) => (
               <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
                 {copy.chips[key]}
@@ -733,28 +722,14 @@ export function ChatDashboard({
           </div>
         ) : null}
         <div className="flex items-end gap-2">
-          <FilePickButton
-            accept={CAMERA_ACCEPT}
-            capture
+          <UploadEntry
             disabled={busy}
-            label={copy.camera}
-            // The live scanner (edge detection, straightening) where the browser has a
-            // camera API; otherwise the phone's own camera through the input.
-            beforeOpen={() => {
-              if (cameraSupport() !== null) return true
-              setScanning(true)
-              return false
-            }}
             onFile={(file) => void sendFile(file)}
+            onScan={() => setScanning(true)}
             className={pillClassName("accent", iconButton)}
           >
-            <Camera className="size-5" aria-hidden="true" />
-            <span className="sr-only">{copy.camera}</span>
-          </FilePickButton>
-          <FilePickButton accept={ACCEPT} disabled={busy} label={copy.attach} onFile={(file) => void sendFile(file)} className={pillClassName("glass", iconButton)}>
             <Paperclip className="size-5" aria-hidden="true" />
-            <span className="sr-only">{copy.attach}</span>
-          </FilePickButton>
+          </UploadEntry>
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -781,66 +756,6 @@ export function ChatDashboard({
   )
 }
 
-/**
- * A real button that opens the file picker. The input is hidden and only ever opened through
- * the button, so a plain click (or a tap, a screen reader, a test driver) always reaches the
- * control and the keyboard focuses a button with a name instead of an invisible input.
- */
-function FilePickButton({
-  accept,
-  capture = false,
-  disabled,
-  label,
-  className,
-  beforeOpen,
-  onFile,
-  children,
-}: {
-  accept: string
-  capture?: boolean
-  disabled: boolean
-  label: string
-  className: string
-  /** Return false to handle the click elsewhere (e.g. the live scanner). */
-  beforeOpen?: () => boolean
-  onFile: (file: File) => void
-  children: React.ReactNode
-}) {
-  const input = useRef<HTMLInputElement | null>(null)
-  return (
-    <>
-      <button
-        type="button"
-        className={className}
-        disabled={disabled}
-        aria-label={label}
-        title={label}
-        onClick={() => {
-          if (beforeOpen && !beforeOpen()) return
-          input.current?.click()
-        }}
-      >
-        {children}
-      </button>
-      <input
-        ref={input}
-        className="sr-only"
-        type="file"
-        accept={accept}
-        {...(capture ? { capture: "environment" as const } : {})}
-        tabIndex={-1}
-        aria-hidden="true"
-        disabled={disabled}
-        onChange={(event) => {
-          const file = event.target.files?.[0]
-          event.target.value = ""
-          if (file) onFile(file)
-        }}
-      />
-    </>
-  )
-}
-
 function ChatBubble({
   item,
   gmailConnected,
@@ -857,6 +772,7 @@ function ChatBubble({
   onContractSaved,
   onDocumentReroute,
   onDocumentFile,
+  onDocumentScan,
   onContractFile,
   onTaskScan,
   onTaskAcknowledge,
@@ -876,6 +792,7 @@ function ChatBubble({
   onContractSaved: (fields: EditableContractFields) => void
   onDocumentReroute: (id: string, kind: DocumentKind) => void
   onDocumentFile: (file: File) => void
+  onDocumentScan: () => void
   onContractFile: (taskId: string, file: File) => void
   onTaskScan: (taskId: string) => void
   onTaskAcknowledge: (taskId: string) => void
@@ -915,6 +832,7 @@ function ChatBubble({
         savedContract={savedContract}
         onContractSaved={onContractSaved}
         onDocumentFile={onDocumentFile}
+        onDocumentScan={onDocumentScan}
         onFile={onContractFile}
         onScan={onTaskScan}
         onAcknowledge={onTaskAcknowledge}
@@ -1019,6 +937,7 @@ function TaskCard({
   savedContract,
   onContractSaved,
   onDocumentFile,
+  onDocumentScan,
   onFile,
   onScan,
   onAcknowledge,
@@ -1032,6 +951,7 @@ function TaskCard({
   savedContract: EditableContractFields | null
   onContractSaved: (fields: EditableContractFields) => void
   onDocumentFile: (file: File) => void
+  onDocumentScan: () => void
   onFile: (taskId: string, file: File) => void
   onScan: (taskId: string) => void
   onAcknowledge: (taskId: string) => void
@@ -1045,14 +965,13 @@ function TaskCard({
   if (item.serviceId === "email") {
     return <EmailConnectTask item={item} connection={emailConnection} connectHref={connectHref} />
   }
-  if (item.serviceId === "documents") {
-    return <DocumentsTaskCard item={item} onFile={onDocumentFile} />
+  if (item.serviceId === "documents" || item.serviceId === "inkasso") {
+    return <DocumentsTaskCard item={item} onFile={onDocumentFile} onScan={onDocumentScan} />
   }
   if (item.serviceId === "kosten-senken") {
     return <CostReductionCard profile={costProfile} savedContract={savedContract} onCaseId={onCaseId} />
   }
   const isContract = item.uploadKind === "contract"
-  const busy = item.phase === "uploading" || item.phase === "reading"
 
   return (
     <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
@@ -1071,34 +990,14 @@ function TaskCard({
       {isContract ? (
         <>
           {item.phase === "prompt" || item.phase === "failed" ? (
-            <div className="flex flex-wrap gap-2">
-              <FilePickButton
-                accept={CAMERA_ACCEPT}
-                capture
-                disabled={busy}
-                label={ui.camera}
-                beforeOpen={() => {
-                  if (cameraSupport() !== null) return true
-                  onScan(item.id)
-                  return false
-                }}
-                onFile={(file) => onFile(item.id, file)}
-                className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-              >
-                <Camera className="size-4" aria-hidden="true" />
-                {ui.camera}
-              </FilePickButton>
-              <FilePickButton
-                accept={ACCEPT}
-                disabled={busy}
-                label={ui.upload}
-                onFile={(file) => onFile(item.id, file)}
-                className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-              >
-                <FileText className="size-4" aria-hidden="true" />
-                {ui.upload}
-              </FilePickButton>
-            </div>
+            <UploadEntry
+              onScan={() => onScan(item.id)}
+              onFile={(file) => onFile(item.id, file)}
+              className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+            >
+              <FileText className="size-4" aria-hidden="true" />
+              {t.uploadEntry.label}
+            </UploadEntry>
           ) : null}
           {item.phase === "uploading" || item.phase === "reading" ? (
             <p role="status" className={cn(glassSurface, "rounded-[var(--radius)] px-3 py-2 text-sm text-[color:var(--text-muted)]")}>
@@ -1130,11 +1029,10 @@ function TaskCard({
   )
 }
 
-/** The documents first task: one upload/scan button routed through the shared document router. */
-function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: File) => void }) {
+/** The documents and debt letter first tasks: the shared upload button, routed through the shared document router. */
+function DocumentsTaskCard({ item, onFile, onScan }: { item: TaskItem; onFile: (file: File) => void; onScan: () => void }) {
   const { locale, t } = useLanguage()
   const ui = firstTaskUiCopy[locale]
-  const copy = t.chat.documentRouter
   return (
     <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
@@ -1149,16 +1047,14 @@ function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: Fi
           ))}
         </ul>
       </div>
-      <FilePickButton
-        accept={ACCEPT}
-        disabled={false}
-        label={copy.upload}
+      <UploadEntry
         onFile={onFile}
-        className={pillClassName("accent", "min-h-11 cursor-pointer text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        onScan={onScan}
+        className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
       >
         <FileText className="size-4" aria-hidden="true" />
-        {copy.upload}
-      </FilePickButton>
+        {t.uploadEntry.label}
+      </UploadEntry>
     </GlassCard>
   )
 }
@@ -1244,6 +1140,7 @@ function DocumentCard({
               signerName={signerName}
               suggestedRecipient={item.recipient ?? item.result.suggestedRecipient}
               caseId={getCaseId()}
+              debtLetter={item.documentKind === "inkasso"}
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
@@ -1715,7 +1612,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean }) {
+function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false, debtLetter = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean; debtLetter?: boolean }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -1756,6 +1653,9 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
             {e.options.map((option) => <li key={option}>{option}</li>)}
           </ul>
         </div>
+      ) : null}
+      {debtLetter || e.senderType === "debt_collector" || e.senderType === "court" ? (
+        <PillButton variant="accent" icon={ArrowRight} href={`${localizedPath("/pruefung", locale)}?doc=${documentId}`}>{copy.inkassoCheck}</PillButton>
       ) : null}
       {steps.length > 0 ? (
         <div>

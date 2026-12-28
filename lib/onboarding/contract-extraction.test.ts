@@ -66,4 +66,9 @@ describe("extractContractData", () => {
     expect(parseContractDate("2024-03-01")).toBe("2024-03-01")
     expect(parseContractDate("kein Datum")).toBeNull()
   })
+
+  it("keeps the values apart when the text has no line breaks", () => {
+    const data = extractContractData("Mobilfunkvertrag Anbieter: Muster Telefon AG Vertragsnummer: VT-80021 Vertragsbeginn: 01.02.2026 Kündigungsfrist: 1 Monat")
+    expect(data).toMatchObject({ provider: "Muster Telefon AG", contractNumber: "VT-80021", startDate: "2026-02-01", noticePeriod: "1 Monat" })
+  })
 })

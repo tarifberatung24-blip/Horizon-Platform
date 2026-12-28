@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { isUuid, loadCase } from "@/lib/inkasso/case-access"
+import { extractLetterText } from "@/lib/letters/letter-text"
+
+export const runtime = "nodejs"
+export const maxDuration = 60
 
 /**
  * Turns the raw text of a letter into the case's fact groups.
@@ -10,8 +14,8 @@ import { isUuid, loadCase } from "@/lib/inkasso/case-access"
  * in the wizard's review step. A wrong amount silently accepted would be worse
  * than an empty field, because the rule pack would then assess the wrong claim.
  *
- * A scanned letter needs OCR first; that happens in the documents pipeline
- * (/api/documents/extract) and its text is passed here as `text`.
+ * The text comes from the person (`text`) or from one of their documents (`documentId`). A document
+ * that was not read yet, a photo or a scan included, is read here with the letter reader (local OCR).
  */
 
 const CONFIDENT = 0.75
@@ -91,7 +95,13 @@ function findString(text: string, patterns: RegExp[]): Field<string> {
   return { value: "", confidence: 0 }
 }
 
-export function extractFacts(text: string): ExtractedFacts {
+/** Labels that start a new value in a debt letter. */
+const LABEL_START =
+  /\s+(?=(?:ehemaliger|Gläubiger|Altgläubiger|Inkassounternehmen|Forderungsinhaber|Lieferant|Aktenzeichen|Az\.|Geschäftszeichen|Vertragskonto|Vertragsnummer|Kundennummer|Rechnung|Hauptforderung|Hauptsache|Verfahrenskosten|Gerichtskosten|Nebenforderung|Inkassokosten|Inkassogebühr|Zinsen|Verzugszinsen|Gesamtbetrag|Gesamtforderung|Zählernummer|Abrechnungszeitraum|Sehr geehrte|Bitte)(?=[\s:.]))/g
+
+export function extractFacts(source: string): ExtractedFacts {
+  // Text read from a PDF or a photo has no line breaks, so a value would run on into the next label.
+  const text = source.replace(LABEL_START, "\n")
   return {
     parties: {
       creditor: findString(text, [
@@ -176,10 +186,21 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!text && typeof body.documentId === "string") {
     const { data: doc } = await supabase
       .from("documents")
-      .select("extracted_text")
+      .select("extracted_text,storage_path,mime_type")
       .eq("id", body.documentId)
       .maybeSingle()
     text = typeof doc?.extracted_text === "string" ? doc.extracted_text : ""
+    if (!text.trim() && doc?.storage_path && doc.mime_type) {
+      const { data: file } = await supabase.storage.from("documents").download(doc.storage_path)
+      if (file) {
+        try {
+          const read = await extractLetterText(new Uint8Array(await file.arrayBuffer()), doc.mime_type)
+          if (read.status === "extracted") text = read.text
+        } catch {
+          console.error(JSON.stringify({ source: "inkasso-extract", code: "LETTER_TEXT_EXTRACTION_FAILED" }))
+        }
+      }
+    }
   }
 
   if (!text.trim()) {

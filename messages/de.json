@@ -40,8 +40,7 @@
       "navContact": "Kontakt",
       "headline2": "Eine klare Zukunft für dein Leben in Deutschland",
       "subline": "Briefe, Arbeit und Hilfen, in deiner Sprache erklärt. Kostenlos starten.",
-      "loginCta": "Anmelden",
-      "howCta": "Leistungen entdecken"
+      "loginCta": "Anmelden"
     },
     "ctaPrimary": "Möglichkeiten prüfen",
     "ctaSecondary": "Meine Kosten optimieren",
@@ -179,7 +178,7 @@
       "reviewCta": "Unterlagen prüfen",
       "uploadTitle": "Post bekommen?",
       "uploadBody": "Fotografiere den Brief. Wir sagen dir, was er bedeutet und was du tun sollst.",
-      "uploadCta": "Brief fotografieren",
+      "uploadCta": "Brief oder Dokument hochladen",
       "caseTitle": "Dein nächster Fall",
       "caseBody": "Beschreibe kurz dein Anliegen, dann führen wir dich Schritt für Schritt.",
       "caseCta": "Fall starten"
@@ -614,7 +613,6 @@
     "stepResult": "Ergebnis",
     "stepDrafts": "Entwürfe",
     "stepReview": "Prüfung",
-    "uploadLabel": "Schreiben hochladen (PDF, Foto oder Screenshot)",
     "uploadHint": "Wir lesen nur den Text aus. Danach prüfst du die Angaben selbst.",
     "uploading": "Wird hochgeladen…",
     "uploaded": "Das Schreiben ist bereit zur Prüfung.",
@@ -1229,22 +1227,21 @@
       "name_missing": "Trage deinen Namen im Profil ein. Die Stelle muss wissen, für wen ich anrufe.",
       "rate_limited": "Für heute ist die Zahl der Anrufe erreicht. Versuche es morgen wieder."
     }
+    },
+  "uploadEntry": {
+    "label": "Brief oder Dokument hochladen",
+    "camera": "Fotografieren",
+    "file": "Datei wählen"
   },
   "chat": {
     "title": "Assistent",
     "welcome": "Fotografiere einen Brief oder schreibe deine Frage. Ich erkläre dir, was er bedeutet und was du jetzt tun kannst.",
-    "scannerHero": {
-      "label": "HORIZON Scanner",
-      "headline": "Scannen. Auf Bulgarisch schreiben. Auf Deutsch senden."
-    },
     "logLabel": "Unterhaltung",
     "inputLabel": "Deine Nachricht",
     "placeholder": "Frage schreiben …",
     "send": "Senden",
-    "camera": "Brief fotografieren",
-    "attach": "Datei hochladen",
     "chips": {
-      "letter": "Brief erklären",
+      "send": "Brief senden",
       "deadline": "Welche Fristen laufen?",
       "contract": "Vertrag kündigen?"
     },
@@ -1295,7 +1292,7 @@
     "notFiled": "Die Nachricht konnte nicht im Fall gespeichert werden. Der Auftrag enthält sie trotzdem.",
     "errors": {
       "generic": "Das hat nicht geklappt. Bitte versuche es gleich noch einmal.",
-      "tooLong": "Der Text ist zu lang oder konnte nicht verarbeitet werden. Lade das Schreiben als Foto oder PDF hoch (📎 oder 📷).",
+      "tooLong": "Der Text ist zu lang oder konnte nicht verarbeitet werden. Lade das Schreiben als Foto oder PDF hoch (📎).",
       "RATE_LIMITED": "Zu viele Nachrichten auf einmal. Bitte später noch einmal.",
       "ENGINE_MIGRATION_NOT_APPLIED": "Der Assistent ist in dieser Umgebung noch nicht bereit.",
       "CASE_NOT_FOUND": "Dieses Gespräch wurde nicht gefunden. Starte ein neues.",
@@ -1316,7 +1313,7 @@
     },
     "emailAsk": "Was soll in der E-Mail stehen?",
     "emailWriting": "Die E-Mail wird geschrieben …",
-    "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 oder 📷 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",
+    "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",
     "thinking": "Ich denke nach …",
     "emailGenerator": {
       "recipientLabel": "Empfänger",
@@ -1341,9 +1338,9 @@
     },
     "documentRouter": {
       "reading": "Dokument wird gelesen …",
-      "upload": "Dokument hochladen oder aufnehmen",
       "kinds": {
         "letter": "Brief",
+        "inkasso": "Inkasso",
         "contract": "Vertrag",
         "schufa": "SCHUFA",
         "invoice": "Rechnung",
@@ -1636,7 +1633,7 @@
       ],
       "guide": "Zum Ratgeber"
     },
-    "inkassoCheck": "Forderung prüfen (Inkasso-Check)",
+    "inkassoCheck": "Forderung prüfen",
     "disclaimer": "Orientierung, keine Rechtsberatung. Wichtige Angaben im Original prüfen.",
     "legalBasis": "Rechtsgrundlage",
     "options": "Deine Möglichkeiten"

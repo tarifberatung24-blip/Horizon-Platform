@@ -1,8 +1,14 @@
-export const DOCUMENT_KINDS = ["letter", "contract", "schufa", "invoice", "other"] as const
+export const DOCUMENT_KINDS = ["letter", "inkasso", "contract", "schufa", "invoice", "other"] as const
 
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
 const RULES: ReadonlyArray<{ kind: Exclude<DocumentKind, "other">; pattern: RegExp }> = [
+  {
+    // First, because a debt letter also names a contract number, an invoice and the SCHUFA. A SCHUFA
+    // copy or a contract that only mentions debt collection is left to the rules below.
+    kind: "inkasso",
+    pattern: /^(?![\s\S]*(?:datenkopie|basisscore|vertragsbeginn|kündigungsfrist|kuendigungsfrist))[\s\S]*(?:inkasso|hauptforderung|mahnbescheid|vollstreckungsbescheid)/i,
+  },
   {
     kind: "contract",
     pattern: /(?:vertragsnummer|kündigungsfrist|kuendigungsfrist|laufzeit|vertragsbeginn|vertragsende|vertragspartner|vertragsinhaber)/i,

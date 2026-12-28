@@ -79,3 +79,14 @@
   `PillButton` from `components/ui/desk.tsx`; no `.paper`, hex colours or separate card style.
 - Every service offered in onboarding comes from `lib/navigation/service-catalog.ts` and has a chat
   start in `lib/onboarding/first-task.ts`, so onboarding and chat cannot drift apart.
+
+## Lesson: one upload button, not one per document type (2026-12-28)
+- **Symptom:** the chat offered five ways to hand over a letter (scanner card, "explain letter" chip,
+  camera, paperclip, documents card), each with its own name, plus other names on the home page.
+- **Root cause:** every feature added its own file input and its own wording.
+- **Rule:** use `UploadEntry` (`components/upload/upload-entry.tsx`) with the wording in `uploadEntry`
+  (`messages/*.json`). The kind of document is recognised after the upload (`lib/chat/document-router.ts`).
+- **Example:** `components/chat/chat-dashboard.tsx`; `components/upload/upload-entry.test.ts` guards the shared name.
+- **Stage 2:** debt letters and contracts use the same button. A photo has no text until the letter explainer
+  has read it, so test every document type as a photo too, not only as a PDF; `/api/documents/explain` returns
+  the recognised kind (`documentKind`) for that case.
