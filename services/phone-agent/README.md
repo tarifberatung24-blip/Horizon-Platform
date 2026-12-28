@@ -66,6 +66,14 @@ python -m piper.http_server --host 127.0.0.1 -m de_DE-thorsten-medium.onnx --por
 node agent.mjs job.json
 ```
 
+## On a server
+
+`bash install.sh` as root on Ubuntu 24.04 with an NVIDIA card and its driver installs everything above, `zonos` included, as
+services that listen on 127.0.0.1 only. Then fill in the settings it names in `/etc/phone-agent.env` and start `phone-agent`.
+The script has not been run on a server yet.
+
+German text goes through `german.mjs` before `zonos` speaks it: numbers, dates and amounts are written out as words.
+
 ## Tests
 
 ```bash
