@@ -213,8 +213,6 @@ export function holderDiffersFromProfile(input: {
 export const firstTaskUiCopy: Record<Locale, {
   taskEyebrow: string
   neededLabel: string
-  camera: string
-  upload: string
   analysing: string
   uploadFailed: string
   extractedTitle: string
@@ -234,8 +232,6 @@ export const firstTaskUiCopy: Record<Locale, {
   bg: {
     taskEyebrow: "Твоята първа функция",
     neededLabel: "Нужни данни",
-    camera: "Снимай",
-    upload: "Качи файл",
     analysing: "Разчитам договора…",
     uploadFailed: "Документът не можа да се разчете. Опитай отново.",
     extractedTitle: "Намерени данни",
@@ -255,8 +251,6 @@ export const firstTaskUiCopy: Record<Locale, {
   de: {
     taskEyebrow: "Deine erste Funktion",
     neededLabel: "Nötige Angaben",
-    camera: "Aufnehmen",
-    upload: "Datei hochladen",
     analysing: "Vertrag wird gelesen…",
     uploadFailed: "Das Dokument konnte nicht gelesen werden. Bitte erneut versuchen.",
     extractedTitle: "Gefundene Angaben",

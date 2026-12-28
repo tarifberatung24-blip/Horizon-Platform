@@ -7,6 +7,14 @@ const state = vi.hoisted(() => ({
   eq: vi.fn(),
   select: vi.fn(),
   maybeSingle: vi.fn(),
+  guardActive: false,
+  schedule: vi.fn(),
+}))
+
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "fly-client-ip": "203.0.113.7" }) }))
+vi.mock("@/lib/abuse/profile-ip-guard", () => ({
+  isProfileIpGuardActive: () => state.guardActive,
+  scheduleProfileIpRecord: state.schedule,
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -51,9 +59,20 @@ beforeEach(() => {
   state.eq.mockClear()
   state.select.mockClear()
   state.maybeSingle.mockClear()
+  state.guardActive = false
+  state.schedule.mockClear()
 })
 
 describe("selectOnboardingLanguage", () => {
+  it("records the registration address only while the guard is active", async () => {
+    await selectOnboardingLanguage("bg")
+    expect(state.schedule).not.toHaveBeenCalled()
+    state.guardActive = true
+    await selectOnboardingLanguage("bg")
+    expect(state.schedule).toHaveBeenCalledOnce()
+    expect(state.schedule.mock.calls[0][0]).toEqual({ id: "user-1" })
+  })
+
   it("accepts only bg/de and stores locale plus the next step", async () => {
     expect(await selectOnboardingLanguage("en")).toEqual({ ok: false, error: "INVALID_LOCALE" })
     expect(state.upsert).not.toHaveBeenCalled()

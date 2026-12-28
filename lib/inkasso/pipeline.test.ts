@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { extractFacts, needsReview } from "@/app/api/inkasso/cases/[id]/extract/route"
 import { renderDraft, submissionGuidance } from "./drafts"
 import { evaluate } from "./rule-pack"
 import { sanitizeGroups } from "./facts"
+
+vi.mock("server-only", () => ({}))
 
 /**
  * A Mahnbescheid in the shape the reference case arrives in: German letterhead,
@@ -110,6 +112,13 @@ describe("inkasso pipeline", () => {
       expect(guidance.join(" ")).toContain("online-mahnantrag.de")
       expect(guidance.join(" ")).toContain("2026-03-19")
     }
+  })
+
+  it("keeps each value apart when the text of a PDF or a photo has no line breaks", () => {
+    const facts = extractFacts(LETTER.replace(/\s+/g, " "))
+    expect(facts.parties.creditor.value).toBe("Bad Homburger Inkasso GmbH")
+    expect(facts.parties.case_no.value).toBe("26-5844927-0-0")
+    expect(facts.claim.total.value).toBe(2427.05)
   })
 
   it("rejects a negative amount rather than assessing it", () => {

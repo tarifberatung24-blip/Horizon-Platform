@@ -87,3 +87,6 @@
 - **Rule:** use `UploadEntry` (`components/upload/upload-entry.tsx`) with the wording in `uploadEntry`
   (`messages/*.json`). The kind of document is recognised after the upload (`lib/chat/document-router.ts`).
 - **Example:** `components/chat/chat-dashboard.tsx`; `components/upload/upload-entry.test.ts` guards the shared name.
+- **Stage 2:** debt letters and contracts use the same button. A photo has no text until the letter explainer
+  has read it, so test every document type as a photo too, not only as a PDF; `/api/documents/explain` returns
+  the recognised kind (`documentKind`) for that case.

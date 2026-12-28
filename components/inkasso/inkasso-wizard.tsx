@@ -1,10 +1,18 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { ArrowLeft, Check, FileUp, Loader2, Plus } from "lucide-react"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import { UploadEntry } from "@/components/upload/upload-entry"
+import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
+import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
+import type { ScanPage } from "@/lib/scanner/session"
+
+// Only loaded when the camera is opened.
+const DocumentScanner = dynamic(() => import("@/components/scanner/document-scanner").then((module) => module.DocumentScanner), { ssr: false })
 
 /**
  * Inkasso-Check wizard.
@@ -115,6 +123,7 @@ export function InkassoWizard() {
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [guidance, setGuidance] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const openedFromLetter = useRef(false)
@@ -127,6 +136,19 @@ export function InkassoWizard() {
     void processDocument(id).catch(() => setError(c.uploadFailed)).finally(() => setBusy(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  /** The fields of the form below; the extraction also reports values the form does not show. */
+  const fieldLabels: Record<string, string> = {
+    "parties.creditor": c.creditor,
+    "parties.court": c.court,
+    "parties.case_no": c.caseNo,
+    "dates.service_date": c.serviceDate,
+    "claim.hauptforderung": c.hauptforderung,
+    "claim.verfahrenskosten": c.verfahrenskosten,
+    "claim.inkassokosten": c.inkassokosten,
+    "claim.zinsen": c.zinsen,
+    "claim.total": c.total,
+  }
 
   const steps = [c.stepUpload, c.stepConfirm, c.stepResult, c.stepDrafts, c.stepReview]
 
@@ -150,19 +172,9 @@ export function InkassoWizard() {
   // evaluate it and prepare the drafts without more steps. Shared by a fresh
   // upload and by a letter the person already uploaded (opened from its explanation).
   async function processDocument(id: string) {
-    const extract = await fetch("/api/documents/extract", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ documentId: id }),
-    })
-    const extractPayload = await extract.json().catch(() => null) as { status?: string; code?: string } | null
-    if (!extract.ok || extractPayload?.status !== "extracted") {
-      setError(extractPayload?.status === "ocr_required" || extractPayload?.code === "OCR_NOT_CONFIGURED" ? c.ocrRequired : c.uploadFailed)
-      return
-    }
     setDocumentId(id)
-    setUploadMessage(c.uploaded)
     const review = await runExtract(id)
+    if (review) setUploadMessage(c.uploaded)
     if (review && review.needsReview.length === 0) await autoFinish(review.id, review.facts)
   }
 
@@ -186,6 +198,16 @@ export function InkassoWizard() {
     }
   }
 
+  async function uploadScan(pages: ScanPage[]) {
+    setScanning(false)
+    if (pages.length === 0) return
+    try {
+      await uploadDocument(await scanPagesToPdf(pages, `scan-${new Date().toISOString().slice(0, 10)}.pdf`))
+    } catch {
+      setError(c.uploadFailed)
+    }
+  }
+
   async function runExtract(uploadedDocumentId?: string) {
     const sourceDocumentId = uploadedDocumentId ?? documentId
     if (!text.trim() && !sourceDocumentId) {
@@ -201,7 +223,14 @@ export function InkassoWizard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, documentId: sourceDocumentId }),
       })
-      if (!res.ok) throw new Error((await res.json()).code)
+      if (!res.ok) {
+        const code = String((await res.json().catch(() => null))?.code ?? "")
+        if (code === "NO_TEXT_TO_EXTRACT" && sourceDocumentId) {
+          setError(c.ocrRequired)
+          return null
+        }
+        throw new Error(code)
+      }
       const data = await res.json()
       const pick = (group: string, key: string, fallback: string | number | null) =>
         data.extracted?.[group]?.[key]?.value ?? fallback
@@ -331,6 +360,17 @@ export function InkassoWizard() {
 
   const evaluation = record?.evaluation ?? null
 
+  if (scanning) {
+    return (
+      <DocumentScanner
+        copy={{ ...scannerCopy[locale], cameraTitle: t.uploadEntry.label }}
+        persist={false}
+        onComplete={(pages) => void uploadScan(pages)}
+        onClose={() => setScanning(false)}
+      />
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-6 sm:px-6 sm:pt-8">
       <Link
@@ -372,18 +412,15 @@ export function InkassoWizard() {
       {step === 0 && (
         <section className="mt-8 flex flex-col gap-4">
           <div className="rounded-lg border border-border bg-card p-4">
-            <label htmlFor="inkasso-file" className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
-              <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary"><FileUp className="size-4" aria-hidden="true" /></span>
-              {busy ? c.uploading : c.uploadLabel}
-            </label>
-            <input
-              id="inkasso-file"
-              type="file"
-              accept="application/pdf,image/jpeg,image/png"
+            <UploadEntry
               disabled={busy}
-              onChange={(event) => void uploadDocument(event.currentTarget.files?.[0])}
-              className="sr-only"
-            />
+              onFile={(file) => void uploadDocument(file)}
+              onScan={() => setScanning(true)}
+              className="flex min-h-11 w-full cursor-pointer items-center gap-3 text-left text-sm font-semibold disabled:opacity-60"
+            >
+              <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary"><FileUp className="size-4" aria-hidden="true" /></span>
+              {busy ? c.uploading : t.uploadEntry.label}
+            </UploadEntry>
             <p className="mt-2 text-xs text-muted-foreground">{c.uploadHint}</p>
             {uploadMessage ? <p role="status" className="mt-2 text-xs font-medium text-primary">{uploadMessage}</p> : null}
           </div>
@@ -418,8 +455,8 @@ export function InkassoWizard() {
             <div className="paper paper-note px-4 py-3 text-sm">
               <p className="font-semibold">{c.needsReview}</p>
               <ul className="mt-1 list-inside list-disc text-muted-foreground">
-                {needsReview.map((f) => (
-                  <li key={f}>{f}</li>
+                {needsReview.filter((f) => f in fieldLabels).map((f) => (
+                  <li key={f}>{fieldLabels[f]}</li>
                 ))}
               </ul>
             </div>
