@@ -24,6 +24,7 @@ DRIVER=580-server
 CUDA_REPO=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
 CUDA_KEY_SHA=7eb71103e32e813ea3e1c06bdb01b143f36feb8d83ecac2b0c11c9273f9e6822
 export CUDA_HOME=/usr/local/cuda-12.9 CUDA_STATIC=1
+CHROME_KEY_SHA=54dea5f6c2a26091578cf52a999cebc6b64df478d37ad4dce96376b711e3b27c
 MODEL_URL=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF/resolve/a31d2884817f3a887bf3df014d9ac4106a287b18
 MODEL_NAME=Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS
 MODEL_SHA_1=f2fdd94c127873cd47c515b8b8308128ded47bd54f48775e4516400815996891
@@ -106,6 +107,11 @@ wait "$part2"
 vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
 echo "COLIBRI_GPU_GB=$((vram * 3 / 4 / 1024))" > /etc/colibri-model.env
 
+# The model starts before the rest is installed, so that a later failure does not hold it up.
+install -m 644 "$HERE"/server/*.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now colibri-model
+
 echo "== Hermes Agent"
 install -d "$APP"
 [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
@@ -118,19 +124,20 @@ if [ "$("$APP/node/bin/node" -v 2>/dev/null)" != "$NODE_VERSION" ]; then
   tar -xJf "/tmp/$tarball" -C "$APP/node" --strip-components=1 --no-same-owner
   rm "/tmp/$tarball"
 fi
-export PATH="$APP/node/bin:$PATH"
-npm install -g --silent agent-browser@0.45.1
-runuser -u assistant -- env HOME="$STATE" PATH="$PATH" agent-browser install
-npx --yes playwright@1.66.1 install-deps chromium
 
 # Rules, settings and the confirmation plugin belong to root, so the assistant cannot switch them off.
 install -d -o assistant -g assistant "$STATE/hermes" "$STATE/work"
 install -d "$STATE/hermes/plugins/confirm_first"
 install -m 644 "$HERE/config.yaml" "$HERE/SOUL.md" "$STATE/hermes/"
 install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,__init__.py,rules.py} "$STATE/hermes/plugins/confirm_first/"
-install -m 644 "$HERE"/server/*.service /etc/systemd/system/
-systemctl daemon-reload
-systemctl enable --now colibri-model
+echo "== Browser"
+# Google's own package: Chrome for Testing answers 403 on OVH servers in Frankfurt.
+curl -fsSL -o /usr/share/keyrings/google-chrome.asc https://dl.google.com/linux/linux_signing_key.pub
+echo "$CHROME_KEY_SHA  /usr/share/keyrings/google-chrome.asc" | sha256sum -c -
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
+apt-get update -q
+apt-get install -yq google-chrome-stable
+PATH="$APP/node/bin:$PATH" npm install -g --silent agent-browser@0.45.1
 
 systemctl disable telegram-assistant-setup 2>/dev/null || true
 echo "Installed. Last step: sudo bash $HERE/server/install.sh secrets"

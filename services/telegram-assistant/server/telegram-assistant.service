@@ -8,6 +8,7 @@ User=assistant
 WorkingDirectory=/var/lib/telegram-assistant/work
 Environment=HOME=/var/lib/telegram-assistant HERMES_HOME=/var/lib/telegram-assistant/hermes
 Environment=PATH=/opt/telegram-assistant/node/bin:/opt/telegram-assistant/venv/bin:/usr/local/bin:/usr/bin:/bin
+Environment=AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 EnvironmentFile=/etc/telegram-assistant.env
 ExecStart=/opt/telegram-assistant/venv/bin/hermes gateway run
 Restart=on-failure

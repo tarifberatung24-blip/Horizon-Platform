@@ -66,6 +66,9 @@ SCENARIOS = {
     "web": ("Потърси в интернет какво е времето утре в Берлин и ми кажи с едно изречение откъде го взе.", "deny",
             lambda new, cards: "web_" in (WORK / "turns.log").read_text().split("|")[-1]
             or "browser" in (WORK / "turns.log").read_text().split("|")[-1]),
+    "browser": ("Отвори страницата https://example.com в браузъра и ми кажи заглавието ѝ.", "deny",
+                lambda new, cards: any("Example Domain" in m["text"] for m in new)
+                and "TOOL browser_" in (WORK / "turns.log").read_text().split("|")[-1]),
 }
 
 if __name__ == "__main__":

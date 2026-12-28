@@ -6,7 +6,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 APP=/opt/telegram-assistant
 RUN=/var/lib/telegram-assistant/check
-[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web
+[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser
 
 echo "== Card"
 nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader
@@ -54,6 +54,7 @@ YAML
 printf 'TELEGRAM_BOT_TOKEN=777:TESTTOKEN\nTELEGRAM_ALLOWED_USERS=4242\nTELEGRAM_HOME_CHANNEL=4242\n' > "$RUN/home/.env"
 chown -R assistant:assistant "$RUN"
 runuser -u assistant -- env HOME=/var/lib/telegram-assistant HERMES_HOME="$RUN/home" TURN_LOG="$RUN/work/turns.log" \
+  AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable \
   PATH="$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
   cd "$HERMES_HOME/../work"
   timeout 3000 python3 ../tests/run_e2e.py "$PWD" "$@" & test=$!
