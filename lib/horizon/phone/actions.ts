@@ -1,12 +1,14 @@
 "use server"
 
+import { after } from "next/server"
 import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { createClient } from "@/lib/supabase/server"
-import { isPhoneAvailable, readPhoneCall, sendPhoneJob } from "./agent-client"
+import { cancelPhoneJob, isPhoneAvailable, readPhoneCall, sendPhoneJob } from "./agent-client"
 import { CALL_LANGUAGES } from "./job"
-import { checkCall, previewCall, startCall, type CallProgress, type PhonePreview, type StartCallResult } from "./service"
+import { keepRecordings } from "./recordings"
+import { checkCall, isOpenCall, previewCall, startCall, type CallProgress, type PhonePreview, type StartCallResult } from "./service"
 
 const DAY = 24 * 60 * 60_000
 const agent = { send: sendPhoneJob, read: readPhoneCall }
@@ -55,5 +57,19 @@ export async function startPhoneCall(input: z.input<typeof startInput>): Promise
 export async function checkPhoneCall(caseId: string, callId: string): Promise<CallProgress | null> {
   if (!z.string().uuid().safeParse(caseId).success || !z.string().uuid().safeParse(callId).success) return null
   const engine = await open()
-  return engine ? checkCall(engine.repository, agent, caseId, callId) : null
+  if (!engine) return null
+  const progress = await checkCall(engine.repository, agent, caseId, callId)
+  if (progress.state === "done" && progress.filedNow && progress.recording) {
+    // The report is shown at once; the sound moves into the account behind it.
+    const supabase = await createClient()
+    after(() => keepRecordings(supabase, engine.userId, callId))
+  }
+  return progress
+}
+
+/** "Stop": the consultant says goodbye and hangs up. The result arrives like any other. */
+export async function stopPhoneCall(caseId: string, callId: string): Promise<boolean> {
+  if (!z.string().uuid().safeParse(caseId).success || !z.string().uuid().safeParse(callId).success) return false
+  const engine = await open()
+  return Boolean(engine && (await isOpenCall(engine.repository, caseId, callId)) && (await cancelPhoneJob(callId)))
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { appointmentDate, checkJob } from "../agent.mjs";
-import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } from "../audio.mjs";
+import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
@@ -62,6 +62,44 @@ test("sound: WAV round trip, resampling and phone keys", () => {
   assert.equal(wavTo8k(pcmToWav(Buffer.alloc(16000 * 2), 16000)).length, RATE * 2);
   assert.ok(rms(dtmf("1").subarray(0, FRAME_BYTES)) > 1000);
   assert.equal(dtmf("x").length, 0);
+});
+
+test("sound that arrives in pieces comes out the same as in one piece", async () => {
+  const input = Float32Array.from({ length: 44100 }, (_, i) => 5000 * Math.sin(i / 30));
+  const all = resampler(44100);
+  const whole = Buffer.concat([all(input), all()]);
+  const bits = resampler(44100);
+  const parts = [];
+  for (let i = 0; i < input.length; i += 777) parts.push(bits(input.subarray(i, i + 777)));
+  parts.push(bits());
+  assert.equal(whole.length, RATE * 2);
+  assert.deepEqual(Buffer.concat(parts), whole);
+  const pieces = async function* () { yield* [quiet(300), tone(100), quiet(200), tone(100), quiet(500)]; };
+  let length = 0;
+  for await (const piece of trimSilenceLive(pieces())) length += piece.length;
+  assert.equal(length, quiet(40 + 100 + 200 + 100 + 40).length);
+});
+
+test("a streaming voice starts before the sentence is finished, and a late piece is silence, not the end", async () => {
+  let more;
+  const tts = Object.assign(async () => tone(1000), {
+    bufferMs: 100,
+    stream: async function* () {
+      yield tone(200);
+      await new Promise((r) => (more = r));
+      yield tone(200);
+    },
+  });
+  const { talk, play } = conversation({ tts });
+  talk.say("Guten Tag zusammen.");
+  await tick();
+  assert.equal(await play(quiet(300)), 15); // 10 frames of speech, then silence while waiting
+  assert.equal(talk.transcript.length, 0);
+  more();
+  await tick();
+  await play(quiet(500));
+  assert.deepEqual(talk.transcript.map((t) => t.text), ["Guten Tag zusammen."]);
+  assert.equal(talk.talking, false);
 });
 
 test("a click is not speech, a word is", () => {
@@ -194,6 +232,15 @@ test("the user can end a running call: it says goodbye and hangs up", async () =
   await play(quiet(7000));
   assert.equal(await Promise.race([talk.done, "still on the line"]), "cancelled");
   assert.match(talk.transcript.at(-1).text, /Auf Wiederhören\.$/);
+});
+
+test("a cancelled call ends even while the other side goes on talking", async () => {
+  const { talk, play } = conversation({ heard: ["Amt.", "Ich schaue nach.", "Der Mietvertrag fehlt."] });
+  await play(Buffer.concat([tone(600), quiet(1500)]));
+  talk.cancel();
+  await play(Buffer.concat([tone(800), quiet(1200), tone(800), quiet(1200), tone(3000)]));
+  assert.equal(await Promise.race([talk.done, "still on the line"]), "cancelled");
+  assert.equal(talk.transcript.at(-1).who, "agent");
 });
 
 test("the talk is translated line by line, and a missing line is asked for again", async () => {

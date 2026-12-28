@@ -9,8 +9,10 @@ import type { PendingCall, PhoneReportView } from "@/lib/horizon/phone/job"
 import { useLanguage } from "@/lib/i18n/language-context"
 
 /** The phone consultant on a case: calls under way, finished reports, and a new call. */
-export function CasePhonePanel({ caseId, pending, reports }: { caseId: string; pending: readonly PendingCall[]; reports: readonly PhoneReportView[] }) {
+export function CasePhonePanel({ caseId, ...loaded }: { caseId: string; pending: readonly PendingCall[]; reports: readonly PhoneReportView[] }) {
   const copy = useLanguage().t.phoneCall
+  // A server action can refresh the page while a card already follows its call: the lists stay as they were opened.
+  const [{ pending, reports }] = useState(loaded)
   const [card, setCard] = useState<PhoneCard | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)

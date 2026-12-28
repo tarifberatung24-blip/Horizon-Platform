@@ -8,7 +8,7 @@ export function loadConfig(env = process.env) {
   };
   const voiceFor = (lang, prefix) => {
     const get = (name) => env[`${prefix}_${name}_${lang.toUpperCase()}`] ?? env[`${prefix}_${name}`];
-    return get("URL") && { url: get("URL"), kind: get("KIND") ?? "piper", key: env.TTS_KEY, voice: get("VOICE"), languageCode: get("CODE") ?? "de-DE" };
+    return get("URL") && { url: get("URL"), kind: get("KIND") ?? "piper", key: env.TTS_KEY, voice: get("VOICE"), languageCode: get("CODE") ?? "de-DE", ...(get("BUFFER_MS") ? { bufferMs: Number(get("BUFFER_MS")) } : {}) };
   };
   return {
     port: Number(env.AGENT_PORT ?? 9092),

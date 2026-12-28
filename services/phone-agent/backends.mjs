@@ -1,5 +1,5 @@
 // The three services the agent needs. All are plain HTTP, so they can run anywhere (own server or OVH AI Endpoints).
-import { RATE, pcmToWav, trimSilence, wavTo8k } from "./audio.mjs";
+import { RATE, pcmToWav, resampler, trimSilence, trimSilenceLive, wavTo8k } from "./audio.mjs";
 
 const auth = (key) => (key ? { authorization: `Bearer ${key}` } : {});
 
@@ -23,8 +23,12 @@ export function createStt({ url, key, model, extra = {} }) {
   };
 }
 
-/** Text to speech. kind "piper": piper.http_server. kind "ovh": OVH AI Endpoints voices. */
-export function createTts({ kind, url, key, voice, languageCode, rate = RATE }) {
+/**
+ * Text to speech. kind "piper": piper.http_server. kind "ovh": OVH AI Endpoints voices.
+ * kind "zonos": zonos3-server, the most natural voice; it sends the sound while it is made.
+ */
+export function createTts({ kind, url, key, voice, languageCode, bufferMs, rate = RATE }) {
+  if (kind === "zonos") return zonos({ url, key, voice, bufferMs, rate });
   return async (text, signal) => {
     const [target, body] =
       kind === "ovh"
@@ -37,6 +41,37 @@ export function createTts({ kind, url, key, voice, languageCode, rate = RATE }) 
     const pcm = wavTo8k(Buffer.from(await res.arrayBuffer()), rate);
     return rate === RATE ? trimSilence(pcm) : pcm;
   };
+}
+
+/** `voice` is the id the server lists under /v2/speakers. `stream()` gives the sound while it is made. */
+function zonos({ url, key, voice, bufferMs = 300, rate }) {
+  async function* sound(text, signal) {
+    const res = await ok(
+      await fetch(`${url}/v2/generate`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...auth(key) },
+        body: JSON.stringify({ text, stream: true, speaker_embedding_id: voice, speaker_mode: "embedding" }),
+        signal,
+      }),
+      "speech synthesis",
+    );
+    const convert = resampler(44_100, rate);
+    let rest = Buffer.alloc(0);
+    for await (const chunk of res.body) {
+      rest = Buffer.concat([rest, chunk]);
+      const samples = new Float32Array(rest.length >> 2);
+      for (let i = 0; i < samples.length; i++) samples[i] = rest.readFloatLE(i * 4) * 32767;
+      rest = rest.subarray(samples.length * 4);
+      yield convert(samples);
+    }
+    yield convert();
+  }
+  const whole = async (text, signal) => {
+    const parts = [];
+    for await (const piece of rate === RATE ? trimSilenceLive(sound(text, signal)) : sound(text, signal)) parts.push(piece);
+    return Buffer.concat(parts);
+  };
+  return Object.assign(whole, { stream: (text, signal) => trimSilenceLive(sound(text, signal)), bufferMs });
 }
 
 /** Chat model over the OpenAI-compatible call: stream() for talking, json() for the plan, consent and report. */

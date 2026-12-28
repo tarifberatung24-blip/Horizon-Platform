@@ -155,7 +155,7 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
   },
   {
     id: "phone",
-    href: "/guide",
+    href: "/dashboard?view=calls",
     title: { bg: "Телефонен консултант", de: "Telefonberater" },
     detail: { bg: "Обажда се вместо теб и ти дава отчет", de: "Ruft für dich an und gibt dir einen Bericht" },
     terms: { bg: "обади се телефон обаждане разговор учреждение час термин", de: "anrufen telefon anruf gespräch behörde termin" },

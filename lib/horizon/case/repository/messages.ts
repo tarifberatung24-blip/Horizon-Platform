@@ -94,6 +94,19 @@ export class CaseMessagesRepository extends CaseFactsRepository {
     return ok(message.data)
   }
 
+  /** The user's own messages whose key starts with `prefix`, across all their cases, newest first. */
+  async listMyMessagesByKey(prefix: string, limit: number): Promise<RepoResult<CaseMessage[]>> {
+    const { data, error } = await this.client
+      .from("case_messages")
+      .select("*")
+      .eq("owner_id", this.userId)
+      .like("idempotency_key", `${prefix}%`)
+      .order("created_at", { ascending: false })
+      .limit(limit)
+    if (error) return fail(error.message)
+    return ok((data ?? []).map(mapMessage))
+  }
+
   async listMessages(caseId: string): Promise<RepoResult<CaseMessage[]>> {
     const { data, error } = await this.client
       .from("case_messages")

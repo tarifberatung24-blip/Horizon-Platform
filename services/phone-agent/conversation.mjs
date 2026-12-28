@@ -8,6 +8,9 @@ const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answe
 const GREETING_WAIT_MS = 4000;
 const SILENCE_MS = 9000;
 const HOLD_SILENCE_MS = 120_000;
+const FRAMES_PER_LETTER = 3.5; // how long a sentence will be, while the voice is still making it
+const SILENCE = Buffer.alloc(FRAME_BYTES);
+const CLOSING_MS = 15_000; // the longest a last sentence may take once the call has to end
 const MAX_UTTERANCE_MS = 45_000;
 const RECORDING_WORDS = /aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
 
@@ -19,7 +22,7 @@ export class Conversation {
     this.transcript = [];
     this.metrics = { answerDelaysMs: [], interruptStopsMs: [], interruptions: 0, backchannels: 0 };
     this.detector = new SpeechDetector();
-    this.queue = []; // sentences waiting to be spoken: {text, frames, pos}
+    this.queue = []; // sentences waiting to be spoken: {text, frames, pos}; `open` while the voice is still making it
     this.paused = false;
     this.ending = false;
     this.quietMs = 0; // nobody has spoken for this long
@@ -42,12 +45,13 @@ export class Conversation {
   nextFrame() {
     const item = this.talking ? this.queue[0] : null;
     if (!item) return null;
+    if (item.open && item.pos >= item.frames.length) return SILENCE; // the voice is a moment behind
     if (item.pos === 0 && item.answers) {
       this.metrics.answerDelaysMs.push(Math.round(performance.now() - item.answers));
       item.answers = 0;
     }
     const frame = item.frames[item.pos++];
-    if (item.pos >= item.frames.length) {
+    if (item.pos >= item.frames.length && !item.open) {
       this.queue.shift();
       this.remember("agent", item.text);
       this.quietMs = 0;
@@ -57,10 +61,20 @@ export class Conversation {
   }
 
   async speak(text, { turn = this.turn, signal, answers = 0 } = {}) {
-    const pcm = await this.tts(text, signal);
-    if (turn !== this.turn || !pcm.length) return;
-    // A short breath between sentences sounds natural and leaves room to interrupt.
-    this.queue.push({ text, frames: toFrames(Buffer.concat([pcm, Buffer.alloc(FRAME_BYTES * 8)])), pos: 0, answers });
+    const item = { text, frames: [], pos: 0, answers, open: true };
+    const start = () => this.queue.includes(item) || this.queue.push(item);
+    try {
+      for await (const pcm of this.tts.stream ? this.tts.stream(text, signal) : [await this.tts(text, signal)]) {
+        if (turn !== this.turn) return;
+        if (pcm.length) item.frames.push(...toFrames(pcm));
+        if (item.frames.length * FRAME_MS > (this.tts.bufferMs ?? Infinity)) start();
+      }
+      if (turn === this.turn && item.frames.length) start();
+    } finally {
+      // A short breath between sentences sounds natural and leaves room to interrupt.
+      item.frames.push(...Array(8).fill(SILENCE));
+      item.open = false;
+    }
   }
 
   /** `cutFrom`: the whole sentence, when only the start of it was heard. */
@@ -79,6 +93,12 @@ export class Conversation {
   hear(frame) {
     this.elapsedMs += FRAME_MS;
     if (this.consent === "yes") this.tracks.in.push(frame);
+    if (this.closing) {
+      // The call has to end: whatever they say now, it is not taken up again.
+      if (this.elapsedMs - this.closing > CLOSING_MS) this.finish(this.cancelled ? "cancelled" : "completed");
+      else if (!this.talking && !this.answering) this.tickEnding();
+      return;
+    }
     const event = this.detector.push(frame, { agentTalking: this.talking });
 
     if (event === "start") {
@@ -120,7 +140,7 @@ export class Conversation {
       if (this.quietMs >= GREETING_WAIT_MS) this.open();
       return;
     }
-    if (this.elapsedMs > this.maxCallMs) return this.closeWith(this.lang.timeUp);
+    if (this.elapsedMs > this.maxCallMs) return this.closeForGood();
     if (this.quietMs < (this.holding ? HOLD_SILENCE_MS : SILENCE_MS)) return;
     this.quietMs = 0;
     this.holding = false;
@@ -169,7 +189,7 @@ export class Conversation {
     }
     if (this.interrupted) {
       const cut = this.queue[0];
-      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / cut.frames.length), cut.text);
+      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / Math.max(cut.frames.length, cut.open ? cut.text.length * FRAMES_PER_LETTER : 1)), cut.text);
       this.stopAnswer();
     }
     this.interrupted = false;
@@ -221,6 +241,12 @@ export class Conversation {
   async closeWith(text) {
     this.ending = true;
     await this.say(text);
+  }
+
+  closeForGood() {
+    this.closing = this.elapsedMs || 1;
+    this.quietMs = 0;
+    return this.closeWith(this.lang.timeUp);
   }
 
   stopAnswer() {
@@ -325,8 +351,7 @@ export class Conversation {
   /** The recording, or null. Only holds sound from after the "yes". */
   recording() {
     if (this.consent !== "yes" || !this.tracks.in.length) return null;
-    const silence = Buffer.alloc(FRAME_BYTES);
-    const out = Array.from({ length: this.tracks.in.length }, (_, i) => this.tracks.out[i] ?? silence);
+    const out = Array.from({ length: this.tracks.in.length }, (_, i) => this.tracks.out[i] ?? SILENCE);
     return mix(Buffer.concat(this.tracks.in), Buffer.concat(out));
   }
 
@@ -336,7 +361,7 @@ export class Conversation {
     this.stopAnswer();
     this.paused = false;
     this.cancelled = true;
-    return this.closeWith(this.lang.timeUp);
+    return this.closeForGood();
   }
 
   stop() {

@@ -17,7 +17,8 @@ export const PHONE_FINISHED = "phone_call_finished"
 export const PHONE_REPORT_KEY = "phone-report:"
 
 export type PendingCall = { callId: string; callee: string }
-export type PhoneReportView = { callId: string; text: string; recording: boolean }
+/** `retold`: the whole talk can also be heard in the person's own language. */
+export type PhoneReportView = { callId: string; text: string; recording: boolean; retold: boolean }
 
 /** Calls the person said yes to that have no result yet. */
 export function openPhoneCalls(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[]): (PendingCall & { locale: "bg" | "de" })[] {
@@ -27,14 +28,15 @@ export function openPhoneCalls(audit: readonly Pick<CaseAuditEvent, "action" | "
     .map(({ metadata }) => ({ callId: String(metadata.callId), callee: String(metadata.callee ?? ""), locale: metadata.locale === "de" ? "de" : "bg" }))
 }
 
-export const phoneReportKey = (callId: string, recording: boolean) => `${PHONE_REPORT_KEY}${callId}${recording ? ":recorded" : ""}`
+export const phoneReportKey = (callId: string, sound: { recording: boolean; retold: boolean }) =>
+  `${PHONE_REPORT_KEY}${callId}${sound.recording ? ":recorded" : ""}${sound.retold ? ":retold" : ""}`
 
 /** The report a case message carries, or null for any other message. */
 export function phoneReportView(message: Pick<CaseMessage, "content"> & { idempotencyKey?: string | null }): PhoneReportView | null {
   const key = message.idempotencyKey ?? ""
   if (!key.startsWith(PHONE_REPORT_KEY)) return null
-  const [callId, recorded] = key.slice(PHONE_REPORT_KEY.length).split(":")
-  return { callId, text: message.content, recording: recorded === "recorded" }
+  const [callId, ...sound] = key.slice(PHONE_REPORT_KEY.length).split(":")
+  return { callId, text: message.content, recording: sound.includes("recorded"), retold: sound.includes("retold") }
 }
 
 const START = "(?:^|[^\\p{L}])"
@@ -94,14 +96,21 @@ const WORD = /[\p{L}\d]{4,}/gu
 const COMMON = new Set(["обади", "обадиш", "позвъни", "звънни", "моля", "попитай", "искам", "bitte", "anrufen", "telefon", "frage", "wegen", "писмо", "brief", "срок", "termin", "часа", "часът"])
 const words = (text: string) => [...text.toLowerCase().matchAll(WORD)].map((match) => match[0]).filter((word) => !COMMON.has(word))
 
-/** The case a task speaks about, by shared words in its title and office. Null when none or two fit equally. */
+/**
+ * The case a task speaks about, by shared words in its title and office. A word counts less the more
+ * cases have it. Of several cases with one office the newest wins (`cases` is newest first).
+ * Null when none fits, or two offices fit equally.
+ */
 export function matchCase(task: string, cases: readonly Pick<Case, "id" | "title" | "institution">[]): string | null {
   const wanted = new Set(words(task))
-  const scored = cases
-    .map((item) => ({ id: item.id, score: new Set(words(`${item.title} ${item.institution ?? ""}`).filter((word) => wanted.has(word))).size }))
-    .sort((a, b) => b.score - a.score)
-  if (!scored[0]?.score || scored[1]?.score === scored[0].score) return null
-  return scored[0].id
+  const shared = cases.map((item) => ({ item, words: [...new Set(words(`${item.title} ${item.institution ?? ""}`))].filter((word) => wanted.has(word)) }))
+  const seen = new Map<string, number>()
+  for (const word of shared.flatMap((entry) => entry.words)) seen.set(word, (seen.get(word) ?? 0) + 1)
+  const scored = shared.map((entry) => ({ item: entry.item, score: Math.round(entry.words.reduce((sum, word) => sum + 1 / seen.get(word)!, 0) * 1000) }))
+  const best = Math.max(0, ...scored.map((entry) => entry.score))
+  const [first, ...equal] = scored.filter((entry) => entry.score === best)
+  if (!best || equal.some(({ item }) => !item.institution || item.institution !== first.item.institution)) return null
+  return first.item.id
 }
 
 export type CaseMaterial = {

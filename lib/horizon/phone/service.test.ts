@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
 import type { CallState } from "./agent-client"
 import { berlinTime, phoneReportSchema, phoneReportText } from "./report"
-import { checkCall, previewCall, startCall, type StartCallInput } from "./service"
+import { checkCall, isOpenCall, listCalls, previewCall, startCall, type StartCallInput } from "./service"
 
 type Row = Record<string, unknown>
 const CALL = "11111111-1111-4111-8111-111111111111"
@@ -25,14 +25,16 @@ function spine() {
     listDocumentPages: async () => ({ data: [], error: null }),
     listMessages: async () => ({ data: store.messages, error: null }),
     listAudit: async () => ({ data: store.audit, error: null }),
-    appendAudit: vi.fn(async (_id: string, action: string, metadata: Row, options: { idempotencyKey: string }) => once(store.audit, options.idempotencyKey, { action, metadata })),
-    addMessage: vi.fn(async (_id: string, message: Row) => once(store.messages, message.idempotencyKey as string, message)),
+    appendAudit: vi.fn(async (caseId: string, action: string, metadata: Row, options: { idempotencyKey: string }) => once(store.audit, options.idempotencyKey, { caseId, action, metadata })),
+    addMessage: vi.fn(async (caseId: string, message: Row) => once(store.messages, message.idempotencyKey as string, { caseId, createdAt: "2026-12-28T10:00:00Z", ...message })),
     createTask: async (_id: string, task: Row) => once(store.tasks, null, task),
     createCase: async (input: Row) => {
       const row = { id: "c-new", ...input }
       store.cases.push(row)
       return { data: row, error: null }
     },
+    listMyAudit: async () => ({ data: [...store.audit].reverse(), error: null }),
+    listMyMessagesByKey: async (prefix: string) => ({ data: store.messages.filter((item) => String(item.idempotencyKey).startsWith(prefix)).reverse(), error: null }),
     findCaseByServiceRequestId: async () => ({ data: null, error: null }),
   }
   return { store, repository: repository as unknown as CaseEngineRepository, raw: repository }
@@ -97,6 +99,16 @@ describe("a call from a case", () => {
     base.raw.addMessage.mockResolvedValueOnce({ data: null, error: { message: "down" } } as never)
     expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toEqual({ state: "unreachable" })
     expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", reminderSaved: true })
+  })
+
+  it("lists the person's calls across cases: open ones first as open, then as reports", async () => {
+    await startCall(base.repository, agent(), input)
+    expect(await listCalls(base.repository)).toEqual({ pending: [{ callId: CALL, callee: "Muster Inkasso GmbH", caseId: "c1" }], reports: [] })
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(true)
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ filedNow: true })
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ filedNow: false })
+    expect(await listCalls(base.repository)).toMatchObject({ pending: [], reports: [{ callId: CALL, caseId: "c1", callee: "Muster Inkasso GmbH", recording: true, retold: false }] })
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(false)
   })
 
   it("closes a call that broke off, without a report", async () => {

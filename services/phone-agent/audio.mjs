@@ -54,31 +54,56 @@ export function parseWav(buf) {
   throw new Error("WAV has no data chunk");
 }
 
-/** Any-rate WAV to 8 kHz mono (or another rate), with a windowed-sinc low-pass so speech does not alias. */
+/** Any-rate WAV to 8 kHz mono (or another rate). */
 export function wavTo8k(buf, target = RATE) {
   const { rate, channels, pcm } = parseWav(buf);
   const n = Math.floor(pcm.length / 2 / channels);
   const input = new Float32Array(n);
   for (let i = 0; i < n; i++) input[i] = pcm.readInt16LE(i * 2 * channels);
   if (rate === target) return floatToPcm(input);
+  const convert = resampler(rate, target);
+  return Buffer.concat([convert(input), convert()]);
+}
+
+/**
+ * Changes the rate with a windowed-sinc low-pass, so speech does not alias. Call it with each
+ * piece of sound (16-bit range) as it arrives, and without arguments for what is left at the end.
+ */
+export function resampler(rate, target = RATE) {
   const ratio = rate / target;
   const cutoff = Math.min(1, 1 / ratio) * 0.94;
   const half = Math.ceil(16 * Math.max(1, ratio));
-  const out = new Float32Array(Math.floor(n / ratio));
-  for (let i = 0; i < out.length; i++) {
-    const center = i * ratio;
-    let acc = 0;
-    let norm = 0;
-    for (let k = Math.max(0, Math.ceil(center - half)); k <= Math.min(n - 1, center + half); k++) {
-      const x = k - center;
-      const sinc = x === 0 ? 1 : Math.sin(Math.PI * x * cutoff) / (Math.PI * x * cutoff);
-      const w = sinc * (0.5 + 0.5 * Math.cos((Math.PI * x) / half));
-      acc += input[k] * w;
-      norm += w;
+  let input = new Float32Array(0);
+  let start = 0; // position of input[0] in the whole sound
+  let next = 0; // next sample to put out
+  return (piece) => {
+    if (piece) {
+      const drop = Math.max(0, Math.min(input.length, Math.floor(next * ratio) - half - start));
+      const joined = new Float32Array(input.length - drop + piece.length);
+      joined.set(input.subarray(drop));
+      joined.set(piece, input.length - drop);
+      input = joined;
+      start += drop;
     }
-    out[i] = norm ? acc / norm : 0;
-  }
-  return floatToPcm(out);
+    const end = start + input.length;
+    const until = Math.floor(piece ? (end - 1 - half) / ratio : end / ratio);
+    const out = new Float32Array(Math.max(0, until - next));
+    for (let i = 0; i < out.length; i++) {
+      const center = (next + i) * ratio;
+      let acc = 0;
+      let norm = 0;
+      for (let k = Math.max(start, Math.ceil(center - half)); k <= Math.min(end - 1, center + half); k++) {
+        const x = k - center;
+        const sinc = x === 0 ? 1 : Math.sin(Math.PI * x * cutoff) / (Math.PI * x * cutoff);
+        const w = sinc * (0.5 + 0.5 * Math.cos((Math.PI * x) / half));
+        acc += input[k - start] * w;
+        norm += w;
+      }
+      out[i] = norm ? acc / norm : 0;
+    }
+    next += out.length;
+    return floatToPcm(out);
+  };
 }
 
 function floatToPcm(samples) {
@@ -107,6 +132,30 @@ export function trimSilence(pcm, keepMs = 40, threshold = 200) {
   if (first < 0) return Buffer.alloc(0);
   const keep = Math.ceil(keepMs / FRAME_MS);
   return Buffer.concat(frames.slice(Math.max(0, first - keep), loud.lastIndexOf(true) + 1 + keep));
+}
+
+/** The same for sound that is still arriving: gives whole frames, and a pause only once speech follows it. */
+export async function* trimSilenceLive(pieces, keepMs = 40, threshold = 200) {
+  const keep = Math.ceil(keepMs / FRAME_MS);
+  let rest = Buffer.alloc(0);
+  let quiet = [];
+  let started = false;
+  for await (const piece of pieces) {
+    rest = Buffer.concat([rest, piece]);
+    const ready = [];
+    for (; rest.length >= FRAME_BYTES; rest = rest.subarray(FRAME_BYTES)) {
+      const frame = rest.subarray(0, FRAME_BYTES);
+      if (rms(frame) <= threshold) {
+        quiet.push(frame);
+        continue;
+      }
+      ready.push(...(started ? quiet : quiet.slice(-keep)), frame);
+      quiet = [];
+      started = true;
+    }
+    if (ready.length) yield Buffer.concat(ready);
+  }
+  if (started && quiet.length) yield Buffer.concat(quiet.slice(0, keep));
 }
 
 const DTMF = {

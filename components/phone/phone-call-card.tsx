@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Phone } from "lucide-react"
+import { ChevronDown, Phone, PhoneOff } from "lucide-react"
 import { GlassCard, PillButton } from "@/components/ui/desk"
 import { renderBold } from "@/lib/chat/render-bold"
-import { checkPhoneCall, preparePhoneCall, startPhoneCall } from "@/lib/horizon/phone/actions"
+import { checkPhoneCall, preparePhoneCall, startPhoneCall, stopPhoneCall } from "@/lib/horizon/phone/actions"
 import { CALL_LANGUAGES, type CallLanguage, type PendingCall, type PhoneReportView } from "@/lib/horizon/phone/job"
 import type { PhonePreview } from "@/lib/horizon/phone/service"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -21,12 +21,13 @@ const field =
   "w-full rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
 
 /** The phone consultant's card, the same in the chat and on the case page. */
-export function PhoneCallCard({ start, onCaseId, className }: { start: PhoneCard; onCaseId?: (caseId: string) => void; className?: string }) {
+export function PhoneCallCard({ start, titled = true, onCaseId, className }: { start: PhoneCard; /** Off where the page already carries the title. */ titled?: boolean; onCaseId?: (caseId: string) => void; className?: string }) {
   const [card, setCard] = useState<PhoneCard>(start)
   return (
     <GlassCard hover={false} className={cn("w-full space-y-3 p-4", className)}>
       {card.step === "ask" ? (
         <Ask
+          titled={titled}
           task={card.task}
           preview={card.preview}
           onStarted={(caseId, call) => {
@@ -36,12 +37,12 @@ export function PhoneCallCard({ start, onCaseId, className }: { start: PhoneCard
         />
       ) : null}
       {card.step === "calling" ? <Calling caseId={card.caseId} call={card.call} onDone={(report) => setCard({ step: "done", caseId: card.caseId, report })} /> : null}
-      {card.step === "done" ? <Report caseId={card.caseId} report={card.report} /> : null}
+      {card.step === "done" ? <PhoneReport caseId={card.caseId} report={card.report} /> : null}
     </GlassCard>
   )
 }
 
-function Ask({ task: firstTask, preview: first, onStarted }: { task: string; preview: PhonePreview; onStarted: (caseId: string, call: PendingCall) => void }) {
+function Ask({ titled, task: firstTask, preview: first, onStarted }: { titled: boolean; task: string; preview: PhonePreview; onStarted: (caseId: string, call: PendingCall) => void }) {
   const { locale, t } = useLanguage()
   const copy = t.phoneCall
   const [preview, setPreview] = useState(first)
@@ -90,18 +91,10 @@ function Ask({ task: firstTask, preview: first, onStarted }: { task: string; pre
         if (ready && !busy) void submit()
       }}
     >
-      <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.title}</h3>
+      {titled ? <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.title}</h3> : null}
       <Field label={copy.task}>
         <textarea value={task} onChange={(event) => setTask(event.target.value)} maxLength={600} rows={3} className={cn(field, "py-2")} />
       </Field>
-      {preview.cases.length > 0 ? (
-        <Field label={copy.case}>
-          <select value={preview.caseId ?? ""} disabled={busy} onChange={(event) => void changeCase(event.target.value)} className={cn(field, "min-h-11")}>
-            <option value="">{copy.newCase}</option>
-            {preview.cases.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-          </select>
-        </Field>
-      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={copy.callee}>
           <input value={callee} onChange={(event) => setCallee(event.target.value)} maxLength={120} className={cn(field, "min-h-11")} />
@@ -110,19 +103,32 @@ function Ask({ task: firstTask, preview: first, onStarted }: { task: string; pre
           <input value={number} onChange={(event) => setNumber(event.target.value)} type="tel" inputMode="tel" maxLength={40} className={cn(field, "min-h-11 tabular-nums")} />
         </Field>
       </div>
-      <Field label={copy.language}>
-        <select value={language} onChange={(event) => setLanguage(event.target.value as CallLanguage)} className={cn(field, "min-h-11")}>
-          {CALL_LANGUAGES.map((code) => <option key={code} value={code}>{copy.languages[code]}</option>)}
-        </select>
-      </Field>
-      {preview.context ? (
-        <details className="text-xs text-[color:var(--text-muted)]">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{copy.known}</summary>
-          <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words">{preview.context}</p>
-        </details>
-      ) : null}
+      <details className="group text-xs text-[color:var(--text-muted)]">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-semibold">{copy.more}<ChevronDown className="size-4 transition-none group-open:rotate-180" aria-hidden="true" /></summary>
+        <div className="space-y-3 pb-1">
+          {preview.cases.length > 0 ? (
+            <Field label={copy.case}>
+              <select value={preview.caseId ?? ""} disabled={busy} onChange={(event) => void changeCase(event.target.value)} className={cn(field, "min-h-11")}>
+                <option value="">{copy.newCase}</option>
+                {preview.cases.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </Field>
+          ) : null}
+          <Field label={copy.language}>
+            <select value={language} onChange={(event) => setLanguage(event.target.value as CallLanguage)} className={cn(field, "min-h-11")}>
+              {CALL_LANGUAGES.map((code) => <option key={code} value={code}>{copy.languages[code]}</option>)}
+            </select>
+          </Field>
+          {preview.context ? (
+            <div className="space-y-1">
+              <p>{copy.known}</p>
+              <p className="max-h-60 overflow-y-auto whitespace-pre-wrap break-words">{preview.context}</p>
+            </div>
+          ) : null}
+        </div>
+      </details>
       {problem ? <p role="alert" className="text-sm text-[color:var(--text)]">{problem}</p> : null}
-      <PillButton type="submit" variant="accent" icon={Phone} disabled={!ready || busy}>{copy.yes}</PillButton>
+      <PillButton type="submit" variant="accent" icon={Phone} disabled={!ready || busy} className="w-full sm:w-auto">{copy.yes}</PillButton>
     </form>
   )
 }
@@ -139,6 +145,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Calling({ caseId, call, onDone }: { caseId: string; call: PendingCall; onDone: (report: PhoneReportView) => void }) {
   const copy = useLanguage().t.phoneCall
   const [state, setState] = useState<"waiting" | "calling" | "unreachable" | "failed" | "unknown">("waiting")
+  const [stop, setStop] = useState<"idle" | "sent" | "failed">("idle")
   const done = useRef(onDone)
   useEffect(() => {
     done.current = onDone
@@ -159,22 +166,46 @@ function Calling({ caseId, call, onDone }: { caseId: string; call: PendingCall; 
       clearTimeout(timer)
     }
   }, [caseId, call.callId])
+
+  async function hangUp() {
+    setStop("sent")
+    if (!(await stopPhoneCall(caseId, call.callId).catch(() => false))) setStop("failed")
+  }
+
+  const running = state === "waiting" || state === "calling"
   return (
-    <div role="status" className="space-y-1">
-      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.states[state].replace("{callee}", call.callee)}</p>
-      {state === "waiting" || state === "calling" ? <p className="text-xs text-[color:var(--text-muted)]">{copy.canLeave}</p> : null}
+    <div className="space-y-3">
+      <div role="status" className="space-y-1">
+        <p className="text-sm font-semibold text-[color:var(--text)]">{copy.states[state].replace("{callee}", call.callee)}</p>
+        {running ? <p className="text-xs text-[color:var(--text-muted)]">{stop === "failed" ? copy.stopFailed : copy.canLeave}</p> : null}
+      </div>
+      {running ? (
+        <PillButton variant="glass" icon={PhoneOff} disabled={stop === "sent"} onClick={() => void hangUp()} className="w-full sm:w-auto">
+          {stop === "sent" ? copy.stopping : copy.stop}
+        </PillButton>
+      ) : null}
     </div>
   )
 }
 
-function Report({ caseId, report }: { caseId: string; report: PhoneReportView }) {
+/** What came of a call, and the conversation to listen to: first in the person's language, then as it was. */
+export function PhoneReport({ caseId, report }: { caseId: string; report: PhoneReportView }) {
   const copy = useLanguage().t.phoneCall
+  const src = `/api/horizon/cases/${caseId}/calls/${report.callId}/recording`
   return (
     <>
       <p className="text-sm whitespace-pre-wrap text-[color:var(--text)]">{renderBold(report.text)}</p>
-      {report.recording ? (
-        <audio controls preload="none" aria-label={copy.recording} className="w-full" src={`/api/horizon/cases/${caseId}/calls/${report.callId}/recording`} />
-      ) : null}
+      {report.retold ? <Sound label={copy.retold} src={`${src}?sound=retold`} /> : null}
+      {report.recording ? <Sound label={copy.recording} src={src} /> : null}
     </>
+  )
+}
+
+function Sound({ label, src }: { label: string; src: string }) {
+  return (
+    <div className="space-y-1">
+      <p className="text-xs text-[color:var(--text-muted)]">{label}</p>
+      <audio controls preload="none" aria-label={label} className="w-full" src={src} />
+    </div>
   )
 }

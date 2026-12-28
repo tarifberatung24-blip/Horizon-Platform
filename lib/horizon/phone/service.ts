@@ -8,6 +8,7 @@ import {
   normalizePhoneNumber,
   openPhoneCalls,
   PHONE_FINISHED,
+  PHONE_REPORT_KEY,
   phoneReportKey,
   phoneReportView,
   PHONE_REQUESTED,
@@ -16,6 +17,7 @@ import {
   suggestNumbers,
   type CallLanguage,
   type CaseMaterial,
+  type PendingCall,
   type PhoneReportView,
 } from "./job"
 import { berlinTime, phoneReportText } from "./report"
@@ -147,14 +149,37 @@ const openCalls = async (repository: CaseEngineRepository, caseId: string) => op
 
 export type CallProgress =
   | { state: "waiting" | "calling" | "unreachable" | "failed" | "unknown" }
-  | ({ state: "done"; /** Null when the call brought no appointment, or it was filed before. */ reminderSaved: boolean | null } & PhoneReportView)
+  | ({ state: "done"; /** True for the one look that filed the report. */ filedNow: boolean; /** Null when the call brought no appointment, or it was filed before. */ reminderSaved: boolean | null } & PhoneReportView)
+
+/** True when the call is one of this case's and has no result yet. */
+export const isOpenCall = async (repository: CaseEngineRepository, caseId: string, callId: string) =>
+  (await openCalls(repository, caseId)).some((call) => call.callId === callId)
+
+export type PhoneOverview = { pending: (PendingCall & { caseId: string })[]; reports: (PhoneReportView & { caseId: string; callee: string; createdAt: string })[] }
+
+/** The person's calls across all their cases, newest first. */
+export async function listCalls(repository: CaseEngineRepository): Promise<PhoneOverview> {
+  const [events, messages] = await Promise.all([
+    repository.listMyAudit([PHONE_REQUESTED, PHONE_FINISHED], 200),
+    repository.listMyMessagesByKey(PHONE_REPORT_KEY, 30),
+  ])
+  const calleeOf = new Map((events.data ?? []).filter((event) => event.action === PHONE_REQUESTED).map((event) => [event.metadata.callId, String(event.metadata.callee ?? "")]))
+  const caseOf = new Map((events.data ?? []).flatMap((event) => (event.caseId ? [[String(event.metadata.callId), event.caseId] as const] : [])))
+  return {
+    pending: openPhoneCalls(events.data ?? []).flatMap(({ callId, callee }) => (caseOf.has(callId) ? [{ callId, callee, caseId: caseOf.get(callId)! }] : [])),
+    reports: (messages.data ?? []).flatMap((message) => {
+      const view = phoneReportView(message)
+      return view ? [{ ...view, caseId: message.caseId, callee: calleeOf.get(view.callId) ?? "", createdAt: message.createdAt }] : []
+    }),
+  }
+}
 
 /** Looks how a call is going and, when it is over, files the report and the appointment in the case. */
 export async function checkCall(repository: CaseEngineRepository, agent: PhoneAgent, caseId: string, callId: string): Promise<CallProgress> {
   const open = (await openCalls(repository, caseId)).find((call) => call.callId === callId)
   if (!open) {
     const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message) ?? []).find((report) => report.callId === callId)
-    return stored ? { state: "done", ...stored, reminderSaved: null } : { state: "failed" }
+    return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
   }
 
   const now = await agent.read(callId)
@@ -169,7 +194,7 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
     role: "assistant",
     locale: open.locale,
     content: phoneReportText(report, open.callee, open.locale),
-    idempotencyKey: phoneReportKey(callId, report.recording),
+    idempotencyKey: phoneReportKey(callId, report),
   })
   // Not filed: the call stays open and the report is fetched again next time.
   if (saved.error || !saved.data) return { state: "unreachable" }
@@ -179,5 +204,5 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
     const task = await repository.createTask(caseId, { type: "reminder", dueAt: berlinTime(report.appointment.date, report.appointment.time) })
     reminderSaved = !task.error
   }
-  return { state: "done", callId, text: saved.data.content, recording: report.recording, reminderSaved }
+  return { state: "done", filedNow: first, callId, text: saved.data.content, recording: report.recording, retold: report.retold, reminderSaved }
 }

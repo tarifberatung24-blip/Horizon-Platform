@@ -54,6 +54,10 @@ it("finds the case a task speaks about, whatever kind of case it is", () => {
   expect(matchCase("Обади се на Muster Energie", cases)).toBe("c")
   expect(matchCase("Обади се на Muster", cases)).toBeNull()
   expect(matchCase("Обади се на зъболекаря", cases)).toBeNull()
+  // Earlier calls leave cases whose titles are whole sentences; their everyday words must not hide the office.
+  const earlier = [1, 2].map((n) => ({ id: `call${n}`, title: "Попитай дали са получили документите ми", institution: "Jobcenter Köln" }))
+  expect(matchCase("Обади се на Muster Energie и попитай дали са получили плащането", [...earlier, ...cases])).toBe("c")
+  expect(matchCase("Обади се на Jobcenter Köln дали са получили документите", earlier)).toBe("call1")
 })
 
 it("gives the call everything the case holds, without bank data", () => {
@@ -65,7 +69,7 @@ it("gives the call everything the case holds, without bank data", () => {
     pages: ["Seite eins"],
     messages: [
       { role: "user", content: "Имам работа до 14 часа", idempotencyKey: null },
-      { role: "assistant", content: "Стар отчет", idempotencyKey: phoneReportKey("old", false) },
+      { role: "assistant", content: "Стар отчет", idempotencyKey: phoneReportKey("old", { recording: false, retold: false }) },
     ],
   } as unknown as CaseMaterial
   const context = buildCallContext(material)
@@ -80,6 +84,7 @@ it("knows open calls and reads reports back", () => {
     { action: "phone_call_finished", metadata: { callId: "1" } },
   ]
   expect(openPhoneCalls(audit)).toEqual([{ callId: "2", callee: "Bank", locale: "bg" }])
-  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", true) })).toEqual({ callId: "1", text: "t", recording: true })
+  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: true, retold: true }) })).toEqual({ callId: "1", text: "t", recording: true, retold: true })
+  expect(phoneReportView({ content: "t", idempotencyKey: "phone-report:1:recorded" })).toMatchObject({ recording: true, retold: false })
   expect(phoneReportView({ content: "t", idempotencyKey: "letter:1" })).toBeNull()
 })

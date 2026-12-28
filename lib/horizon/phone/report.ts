@@ -5,8 +5,9 @@ const text = z.string().max(4000)
 
 /** The report as the phone agent hands it out. */
 export const phoneReportSchema = z.object({
-  outcome: z.enum(["solved", "partly", "not_solved", "not_reached"]),
+  outcome: z.enum(["solved", "partly", "not_solved", "not_reached", "cancelled"]),
   recording: z.boolean().default(false),
+  retold: z.boolean().default(false),
   summary: text.optional(),
   clarified: z.array(text).max(12).default([]),
   open: z.array(text).max(12).default([]),
@@ -17,14 +18,14 @@ export type PhoneReport = z.infer<typeof phoneReportSchema>
 const copy = {
   bg: {
     title: "Разговор с",
-    outcome: { solved: "Въпросът е изяснен.", partly: "Част от въпросите остават отворени.", not_solved: "Въпросът не е решен.", not_reached: "Никой не вдигна." },
+    outcome: { solved: "Въпросът е изяснен.", partly: "Част от въпросите остават отворени.", not_solved: "Въпросът не е решен.", not_reached: "Никой не вдигна.", cancelled: "Обаждането е спряно." },
     clarified: "Изяснено",
     open: "Какво да направиш",
     appointment: "Час",
   },
   de: {
     title: "Gespräch mit",
-    outcome: { solved: "Die Frage ist geklärt.", partly: "Ein Teil ist noch offen.", not_solved: "Die Frage ist nicht gelöst.", not_reached: "Niemand hat abgenommen." },
+    outcome: { solved: "Die Frage ist geklärt.", partly: "Ein Teil ist noch offen.", not_solved: "Die Frage ist nicht gelöst.", not_reached: "Niemand hat abgenommen.", cancelled: "Der Anruf wurde gestoppt." },
     clarified: "Geklärt",
     open: "Was du tun solltest",
     appointment: "Termin",

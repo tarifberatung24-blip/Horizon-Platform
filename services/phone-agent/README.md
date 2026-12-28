@@ -10,6 +10,7 @@ in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server
 3. `conversation.mjs` runs the talk: speech recognition, language model, voice.
 4. After the call: `report.json` (outcome, what was cleared up, what is open, appointment, transcript) and, only after a
    clear "yes" at the start, `recording.wav`. Without a "yes" no sound is kept; a later "no" deletes it.
+5. A recorded call is also translated line by line and spoken in the user's language (`retell.mjs`, `retold.wav`).
 
 ## For Horizon (`server.mjs`)
 
@@ -17,12 +18,14 @@ in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server
 |---|---|
 | `POST /calls` with an `id` and the job | 202; the same `id` again never rings twice |
 | `GET /calls/<id>` | `waiting`, `calling`, `failed`, or `done` with the report (never the transcript) |
-| `GET /calls/<id>/recording` | the recording, if the office agreed to it |
+| `GET /calls/<id>/recording`, `/retold` | the recording, and the talk in the user's language, if the office agreed |
+| `POST /calls/<id>/cancel` | the agent says goodbye and hangs up, at most 15 s later, whatever the office says |
+| `DELETE /calls/<id>/sound` | Horizon has stored the sound in the user's account: it is deleted here |
 
 `PHONE_AGENT_TOKEN` (24 characters or more) protects it; `PHONE_AGENT_HOST` and `PHONE_AGENT_PORT` (8090) place it.
 Horizon finds it through `PHONE_AGENT_URL` and `PHONE_AGENT_TOKEN`; in production `HORIZON_PHONE_CALLS_ENABLED` must be on too.
 The Horizon side is `lib/horizon/phone`: any of the user's cases, one "yes", then the report goes into the case and an
-appointment becomes a reminder.
+appointment becomes a reminder. Recordings move into the private Supabase bucket `call-recordings`.
 
 ## Turn taking (`turns.mjs`)
 
@@ -40,14 +43,19 @@ appointment becomes a reminder.
 ## Safety
 
 - Only numbers in `ALLOWED_NUMBERS` can be dialled; empty means none.
-- It says at the start that it is a digital assistant and for whom it calls.
+- It says at the start for whom it calls and that it is an artificial intelligence, and asks before it records.
 - The prompt forbids passwords, codes, IBAN, payment promises and admitting a debt.
 
 ## Settings (environment)
 
 `STT_URL`, `STT_KEY`, `STT_MODEL`, `STT_EXTRA` · `LLM_URL`, `LLM_KEY`, `LLM_MODEL`, `LLM_EXTRA` ·
-`TTS_URL`, `TTS_KIND` (`piper` or `ovh`), `TTS_KEY`, `TTS_VOICE`, `TTS_CODE`, each also per language, e.g. `TTS_URL_RU` ·
+`TTS_URL`, `TTS_KIND` (`piper`, `ovh` or `zonos`), `TTS_KEY`, `TTS_VOICE`, `TTS_CODE`, `TTS_BUFFER_MS`, each also per language, e.g.
+`TTS_URL_RU` · `TTS_OTHER_URL_<LANG>`: the second voice when a call is retold; without `TTS_URL_<LANG>` that language is not retold ·
 `ALLOWED_NUMBERS`, `DIAL_TEMPLATE`, `ASTERISK_SPOOL`, `AGENT_DATA_DIR`, `MAX_CALL_MINUTES`.
+
+`zonos` is ZONOS3-Mini behind its own C++ server and sounds most natural. It needs a graphics card for live calls: on a
+4-core CPU answers took about 3 s instead of about 1 s with `piper`. `TTS_BUFFER_MS` is the sound it collects before it starts
+to speak; a slow machine needs about 1000.
 
 Speech recognition and the language model are OpenAI-compatible URLs, so they can be OVH AI Endpoints or our own server:
 

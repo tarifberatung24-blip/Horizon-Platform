@@ -63,4 +63,19 @@ export async function readPhoneCall(callId: string): Promise<CallState> {
   return body?.state === "done" && report.success ? { state: "done", report: report.data } : { state: "failed" }
 }
 
-export const readPhoneRecording = (callId: string) => request(`/calls/${callId}/recording`, {}, 30_000)
+/** The agent says goodbye and hangs up, or does not ring at all. The report then comes as for any call. */
+export const cancelPhoneJob = async (callId: string) => Boolean((await request(`/calls/${callId}/cancel`, { method: "POST" }))?.ok)
+
+/** The office's talk as it was (`original`), or retold in the person's language (`retold`). */
+export const PHONE_SOUNDS = ["original", "retold"] as const
+export type PhoneSound = (typeof PHONE_SOUNDS)[number]
+
+export async function readPhoneSound(callId: string, sound: PhoneSound): Promise<ArrayBuffer | "missing" | "unreachable"> {
+  const response = await request(`/calls/${callId}/${sound === "original" ? "recording" : "retold"}`, {}, 60_000)
+  if (response?.status === 404) return "missing"
+  if (!response?.ok) return "unreachable"
+  return response.arrayBuffer().catch(() => "unreachable" as const)
+}
+
+/** Horizon has stored it: the agent keeps no sound of the call any more. */
+export const forgetPhoneSound = async (callId: string) => void (await request(`/calls/${callId}/sound`, { method: "DELETE" }))
