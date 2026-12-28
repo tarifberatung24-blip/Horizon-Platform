@@ -51,7 +51,7 @@ make office 5170 5160 12000 office
 cp "$here/../asterisk/extensions.conf" "$root/agent/etc/extensions.conf"
 cat > "$root/office/etc/extensions.conf" <<'C'
 [office]
-exten => _X.,1,Answer()
+exten => _[+0-9]X.,1,Answer()
  same => n,AudioSocket(11111111-2222-3333-4444-555555555555,127.0.0.1:9093)
  same => n,Hangup()
 C
