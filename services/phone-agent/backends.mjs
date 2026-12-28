@@ -68,19 +68,20 @@ export function createLlm({ url, key, model, extra = {} }) {
         }
       }
     },
-    async json(messages, schema, name, signal = AbortSignal.timeout(180_000)) {
+    /** `problem` returns why a well-formed answer is still wrong; the model then gets one more try. */
+    async json(messages, schema, name, { signal = AbortSignal.timeout(180_000), problem: check = () => null } = {}) {
       let problem;
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await post(
-          { messages, temperature: 0, max_tokens: 1200, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
+          { messages: problem ? [...messages, { role: "user", content: `Noch einmal, der letzte Versuch war falsch: ${problem}` }] : messages, temperature: 0, max_tokens: 1200, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
           signal,
         );
         const text = (await res.json()).choices?.[0]?.message?.content ?? "";
         try {
           const value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
           const missing = schema.required.filter((k) => !(k in value));
-          if (!missing.length) return value;
-          problem = `missing ${missing.join(", ")}`;
+          problem = missing.length ? `missing ${missing.join(", ")}` : check(value);
+          if (!problem || (!missing.length && attempt)) return value; // a flawed report is better than none
         } catch (error) {
           problem = error.message;
         }

@@ -1,6 +1,6 @@
 // The live conversation: listens while it talks, stops when interrupted, waits for unfinished sentences.
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
-import { language } from "./languages.mjs";
+import { forCall, language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
 import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs } from "./turns.mjs";
 
@@ -239,7 +239,8 @@ export class Conversation {
         spoke = true;
       }
       if (/\[ENDE\]/i.test(raw) && turn === this.turn) this.ending = true;
-      const text = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+      const plain = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+      const text = forCall(plain, this.job.callLanguage);
       if (!/[\p{L}\d]/u.test(text)) return;
       if (isGoodbye(text) && turn === this.turn) this.ending = true;
       await this.speak(text, { turn, signal, answers });

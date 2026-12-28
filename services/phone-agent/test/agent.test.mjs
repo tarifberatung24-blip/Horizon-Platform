@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { appointmentDate, checkJob } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd } from "../conversation.mjs";
+import { createLlm } from "../backends.mjs";
+import { forCall } from "../languages.mjs";
 import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs } from "../turns.mjs";
 
 const tone = (ms, level = 4000) => {
@@ -140,4 +142,24 @@ test("hangs up after its goodbye even without the end mark", async () => {
   await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(6000)]));
   assert.equal(await Promise.race([talk.done, "still on the line"]), "completed");
   assert.ok(!talk.transcript.some((t) => /sind Sie noch da/.test(t.text)));
+});
+
+test("a Cyrillic name is spoken in Latin letters on a German call", () => {
+  assert.equal(checkJob({ ...job, client: "Иван Примеров" }, ["100"]).client, "Ivan Primerov");
+  assert.equal(forCall("Юлия Щерева", "bg"), "Юлия Щерева");
+  assert.equal(forCall("Grüße an Юлия Щерева.", "de"), "Grüße an Yuliya Shtereva.");
+});
+
+test("a report in the wrong language is asked for again", async () => {
+  const answers = ["Alles geklärt.", "Всичко е изяснено."];
+  const asked = [];
+  vi.stubGlobal("fetch", async (_url, { body }) => {
+    asked.push(JSON.parse(body).messages);
+    return Response.json({ choices: [{ message: { content: JSON.stringify({ summary: answers.shift() }) } }] });
+  });
+  const llm = createLlm({ url: "http://test", model: "m" });
+  const problem = (r) => !/[а-я]/.test(r.summary) && "write Bulgarian";
+  assert.equal((await llm.json([{ role: "user", content: "x" }], { required: ["summary"] }, "report", { problem })).summary, "Всичко е изяснено.");
+  assert.match(asked[1].at(-1).content, /write Bulgarian/);
+  vi.unstubAllGlobals();
 });

@@ -73,3 +73,23 @@ export function language(code) {
   if (!found) throw new Error(`unknown language: ${code}`);
   return found;
 }
+
+const LATIN = {
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n",
+  о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sht", ъ: "a", ы: "y", ь: "",
+  э: "e", ю: "yu", я: "ya",
+};
+const CYRILLIC = /[\u0400-\u04ff]/;
+const writtenInCyrillic = (code) => code === "bg" || code === "ru";
+
+/** Cyrillic names in Latin letters when the call is in a Latin-script language: a German voice cannot read Cyrillic. */
+export function forCall(text, code) {
+  if (writtenInCyrillic(code)) return text;
+  return text.replace(/[\u0400-\u04ff]/g, (letter) => {
+    const latin = LATIN[letter.toLowerCase()] ?? "";
+    return letter === letter.toLowerCase() ? latin : latin.charAt(0).toUpperCase() + latin.slice(1);
+  });
+}
+
+/** Whether a text is at least in the script of that language. */
+export const inScriptOf = (text, code) => CYRILLIC.test(text) === writtenInCyrillic(code);

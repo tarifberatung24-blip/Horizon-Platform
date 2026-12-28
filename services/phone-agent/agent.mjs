@@ -12,7 +12,7 @@ import { PhoneLine } from "./audiosocket.mjs";
 import { createLlm, createStt, createTts } from "./backends.mjs";
 import { loadConfig } from "./config.mjs";
 import { Conversation } from "./conversation.mjs";
-import { language } from "./languages.mjs";
+import { forCall, inScriptOf, language } from "./languages.mjs";
 import { PLAN_SCHEMA, REPORT_SCHEMA, planPrompt, reportPrompt } from "./prompts.mjs";
 
 export function checkJob(input, allowedNumbers) {
@@ -24,6 +24,7 @@ export function checkJob(input, allowedNumbers) {
   language(job.reportLanguage);
   if (!/^\+?\d{2,15}$/.test(job.number)) throw new Error("job.number is not a phone number");
   if (!allowedNumbers.includes(job.number)) throw new Error(`calling ${job.number} is not allowed (ALLOWED_NUMBERS)`);
+  job.client = forCall(job.client, job.callLanguage);
   return job;
 }
 
@@ -107,7 +108,9 @@ export async function runCall(input, config, log = () => {}) {
   } else {
     await talk.consentCheck;
     log("event", "writing the report");
-    const result = await llm.json(reportPrompt(job, plan, talk.transcript), REPORT_SCHEMA, "report");
+    const result = await llm.json(reportPrompt(job, plan, talk.transcript), REPORT_SCHEMA, "report", {
+      problem: (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`,
+    });
     const pcm = talk.recording();
     if (pcm) await writeFile(path.join(folder, "recording.wav"), pcmToWav(pcm), { mode: 0o600 });
     report = {

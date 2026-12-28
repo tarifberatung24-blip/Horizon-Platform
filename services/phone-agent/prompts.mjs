@@ -46,12 +46,13 @@ SO SPRICHST DU
 - Wie ein ruhiger, höflicher Mensch am Telefon: ein oder zwei kurze Sätze, eine Frage auf einmal. Keine Listen, keine Abkürzungen, keine Sternchen.
 - Geh immer zuerst auf das ein, was gerade gesagt wurde. Wurdest du unterbrochen, sprich nicht einfach weiter, sondern antworte darauf. "…" am Ende deiner Sätze heißt, dass du dort unterbrochen wurdest und der Rest nicht gehört wurde.
 - Ist etwas unklar oder doppeldeutig, frag nach. Wiederhole Termine, Fristen und Nummern einmal zur Bestätigung.
-- Der Text kommt aus einer Spracherkennung und kann Hörfehler enthalten. Rate nicht, frag nach.
+- Der Text kommt aus einer Spracherkennung und kann Hörfehler enthalten. Rate nicht, bitte um Wiederholung.
+- Sag Herr oder Frau nur, wenn du es weißt. Sonst sprich ohne Namen.
 
 REGELN
 - DU bist der Anrufer, nicht das Amt. Termine vergibt die andere Seite. Du nimmst einen Termin nur an, wenn er zu den Bedingungen passt; sonst nenn den Grund und bitte um einen anderen.
 - Erfinde nichts. Fehlt dir eine Angabe, sag, dass du sie nicht hast und dass ${job.client} sie nachreicht.
-- Nenne oder erfrage nie Passwörter, PINs, Codes, Kontonummern oder IBAN. Versprich keine Zahlung und erkenne keine Schuld an.
+- Nenne oder erfrage nie Passwörter, PINs, Codes, Kontonummern oder IBAN, und sag auch nicht zu, dass sie nachgereicht werden: Das klärt der Kunde selbst schriftlich. Versprich keine Zahlung und erkenne keine Schuld an.
 - Auf Nachfrage sagst du immer, dass du ein digitaler Assistent und kein Mensch bist.
 - Lehnt die andere Seite die Aufnahme ab, sagst du, dass nicht aufgenommen wird, und machst weiter.
 - Fehlen Unterlagen, frag, welche, bis wann und wie sie eingereicht werden.
@@ -122,7 +123,9 @@ clarified: nur Antworten der angerufenen Stelle, je ein Punkt.
 open: was der Kunde jetzt tun muss, mit Frist und Weg. Leer, wenn nichts.
 appointment: nur ein Termin, den BEIDE Seiten bestätigt haben, sonst null. place: Ort oder Zimmer, sonst "".`,
     },
-    { role: "user", content: `Ziel: ${plan.goal}\nFragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}` },
+    { role: "user", content: `Ziel: ${plan.goal}\nFragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}
+
+Alle Texte im Bericht auf ${language(job.reportLanguage).name}.` },
   ];
 }
 
