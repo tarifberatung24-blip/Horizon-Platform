@@ -69,7 +69,8 @@ class Rules(unittest.TestCase):
         self.assertEqual(note.count("rm a.txt"), 1)
         self.assertIn("ти отказа", note)
         self.assertIn("няма отговор навреме", note)
-        self.assertLess(len(note), 330)
+        self.assertLess(len(note), 340)
+        self.assertIn("`rm a.txt`", note)
 
 
 if __name__ == "__main__":

@@ -36,14 +36,15 @@ if [ "${1:-}" = secrets ]; then
   exit 0
 fi
 
-export DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive HOME=/root
 apt-get update -q
 apt-get install -yq curl ca-certificates python3-venv xz-utils ubuntu-drivers-common
 
 if ! nvidia-smi >/dev/null 2>&1; then
   [ -f "$HERE/.rebooted" ] && { echo "Still no NVIDIA driver after the reboot." >&2; exit 1; }
   ubuntu-drivers install --gpgpu
-  apt-get install -yq "$(dpkg-query -W -f '${Package}\n' 'linux-modules-nvidia-*' 2>/dev/null | grep -oP 'nvidia-\K\d+(-server)?(?=-)' | head -1 | sed 's/^/nvidia-utils-/')"
+  driver=$(dpkg-query -W -f '${Package}\n' | grep -oP '^(linux-modules-nvidia|nvidia-(dkms|kernel-source|kernel-common|headless|headless-no-dkms))-\K\d+(-server)?' | sort -V | tail -1)
+  apt-get install -yq "nvidia-utils-$driver"
   touch "$HERE/.rebooted"
   cat > /etc/systemd/system/telegram-assistant-setup.service <<UNIT
 [Unit]

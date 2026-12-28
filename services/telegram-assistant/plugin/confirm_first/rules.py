@@ -140,6 +140,7 @@ def not_done_note(refused: Iterable[tuple[str, str]]) -> str:
     lines = []
     for choice, command in refused:
         why = "няма отговор навреме" if choice == "timeout" else "ти отказа"
-        shown = " ".join(command.split())
-        lines.append(f"⛔ НЕ е изпълнено ({why}): {shown[:200]}{' …' if len(shown) > 200 else ''}")
+        # Inline code: outside it Hermes takes a file path as "send this file to the chat".
+        shown = " ".join(command.replace("`", "'").split())
+        lines.append(f"⛔ НЕ е изпълнено ({why}): `{shown[:200]}`{' …' if len(shown) > 200 else ''}")
     return "\n".join(dict.fromkeys(lines))
