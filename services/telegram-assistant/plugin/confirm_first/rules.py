@@ -13,6 +13,7 @@ from typing import Any, Iterable, Mapping, Optional
 DELETE = "изтриване"
 SEND = "изпращане навън"
 PAY = "плащане или потвърждаване в сайт"
+QUESTION = "Да го направя ли? Това е "
 SETTINGS = "промяна на собствените му настройки"
 
 
@@ -132,7 +133,7 @@ def describe(tool: str, args: Mapping[str, Any], reason: str, refs: Mapping[str,
         what = str(shown) if shown else f"{tool}: " + ", ".join(f"{k}={v}" for k, v in sorted(args.items()))
     if len(what) > 1500:
         what = what[:1500] + " … (съкратено)"
-    return f"Да го направя ли? Това е {reason}.\n\n{what}"
+    return f"{QUESTION}{reason}.\n\n{what}"
 
 
 def not_done_note(refused: Iterable[tuple[str, str]]) -> str:

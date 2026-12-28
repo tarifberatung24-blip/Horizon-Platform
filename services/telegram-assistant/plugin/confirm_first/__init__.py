@@ -6,7 +6,7 @@ import logging
 import os
 from typing import Any, Optional
 
-from .rules import DELETE, describe, not_done_note, reason_to_ask, refs_from_snapshot
+from .rules import DELETE, QUESTION, describe, not_done_note, reason_to_ask, refs_from_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -36,9 +36,13 @@ def _remember_chat(session_id: str) -> None:
         _refused_by_chat.pop(_chat_by_session.pop(next(iter(_chat_by_session))), None)
 
 
-def _on_approval_response(command: str = "", session_key: str = "", choice: str = "", **_: Any) -> None:
+def _on_approval_response(
+    command: str = "", description: str = "", session_key: str = "", choice: str = "", **_: Any
+) -> None:
     if choice in {"deny", "timeout"}:
-        _refused_by_chat.setdefault(session_key, []).append((choice, command))
+        # On our own cards the command is only a tool label, the action is in our question.
+        action = description.partition("\n\n")[2] if description.startswith(QUESTION) else command
+        _refused_by_chat.setdefault(session_key, []).append((choice, action))
 
 
 def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> Optional[str]:
