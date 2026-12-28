@@ -1,0 +1,103 @@
+"""A stand-in for the Telegram Bot API, so the whole assistant can be tested without a real bot.
+
+Only for tests. It keeps every message the bot sends and lets the test write to the bot
+and press its buttons, the way the owner would.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
+
+OWNER = {"id": 4242, "is_bot": False, "first_name": "Owner", "username": "owner"}
+CHAT = {"id": 4242, "type": "private", "first_name": "Owner"}
+BOT = {"id": 777, "is_bot": True, "first_name": "Assistant", "username": "test_assistant_bot",
+       "can_join_groups": False, "can_read_all_group_messages": False, "supports_inline_queries": False}
+
+
+class FakeTelegram:
+    def __init__(self, port: int) -> None:
+        self.updates: list[dict] = []
+        self.messages: dict[int, dict] = {}
+        self._next_id = 1
+        self._changed = threading.Condition()
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_: object) -> None:
+                pass
+
+            def do_GET(self) -> None:
+                self._reply({})
+
+            def do_POST(self) -> None:
+                raw = self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace")
+                if "json" in (self.headers.get("content-type") or ""):
+                    data = json.loads(raw or "{}")
+                else:
+                    data = {k: v[-1] for k, v in parse_qs(raw).items()}
+                self._reply(data)
+
+            def _reply(self, data: dict) -> None:
+                body = json.dumps({"ok": True, "result": fake.handle(self.path.split("?")[0].rsplit("/", 1)[-1], data)})
+                self.send_response(200)
+                self.send_header("content-type", "application/json")
+                self.end_headers()
+                try:
+                    self.wfile.write(body.encode())
+                except BrokenPipeError:
+                    pass
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def _id(self) -> int:
+        self._next_id += 1
+        return self._next_id
+
+    def handle(self, method: str, data: dict) -> object:
+        with self._changed:
+            if method == "getMe":
+                return BOT
+            if method == "getUpdates":
+                offset = int(data.get("offset") or 0)
+                deadline = time.time() + min(float(data.get("timeout") or 0), 5)
+                while True:
+                    ready = [u for u in self.updates if u["update_id"] >= offset]
+                    left = deadline - time.time()
+                    if ready or left <= 0:
+                        return ready
+                    self._changed.wait(left)
+            if method in {"sendMessage", "editMessageText"}:
+                markup = data.get("reply_markup")
+                message = {"message_id": int(data.get("message_id") or self._id()), "date": int(time.time()),
+                           "chat": CHAT, "from": BOT, "text": data.get("text", "")}
+                if markup:
+                    message["reply_markup"] = json.loads(markup) if isinstance(markup, str) else markup
+                self.messages[message["message_id"]] = {**message, "at": time.time()}
+                self._changed.notify_all()
+                return message
+            if method == "getWebhookInfo":
+                return {"url": "", "has_custom_certificate": False, "pending_update_count": 0}
+            if method in {"getMyCommands", "getForumTopicIconStickers"}:
+                return []
+            return True
+
+    def _push(self, update: dict) -> None:
+        with self._changed:
+            self.updates.append({"update_id": self._id(), **update})
+            self._changed.notify_all()
+
+    def write(self, text: str) -> None:
+        entity = [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}] if text.startswith("/") else []
+        self._push({"message": {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": OWNER,
+                                "text": text, "entities": entity}})
+
+    def press(self, message: dict, data: str) -> None:
+        clean = {k: v for k, v in message.items() if k != "at"}
+        self._push({"callback_query": {"id": str(self._id()), "from": OWNER, "chat_instance": "1",
+                                       "message": clean, "data": data}})

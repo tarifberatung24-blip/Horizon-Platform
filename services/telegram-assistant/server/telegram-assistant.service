@@ -1,0 +1,25 @@
+[Unit]
+Description=Personal assistant in Telegram (Hermes Agent)
+After=network-online.target colibri-model.service
+Wants=network-online.target colibri-model.service
+
+[Service]
+User=assistant
+WorkingDirectory=/var/lib/telegram-assistant/work
+Environment=HOME=/var/lib/telegram-assistant HERMES_HOME=/var/lib/telegram-assistant/hermes
+Environment=PATH=/opt/telegram-assistant/node/bin:/opt/telegram-assistant/venv/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/telegram-assistant.env
+ExecStart=/opt/telegram-assistant/venv/bin/hermes gateway run
+Restart=on-failure
+RestartSec=10
+MemoryMax=4G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/telegram-assistant
+ReadOnlyPaths=/var/lib/telegram-assistant/hermes/config.yaml /var/lib/telegram-assistant/hermes/SOUL.md /var/lib/telegram-assistant/hermes/plugins
+InaccessiblePaths=/var/lib/colibri
+
+[Install]
+WantedBy=multi-user.target

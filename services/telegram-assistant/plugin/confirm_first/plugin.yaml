@@ -1,0 +1,7 @@
+name: confirm_first
+version: "1.0.0"
+description: "Asks the owner in the chat before the assistant sends, pays or deletes anything."
+author: "HORIZON"
+hooks:
+  - pre_tool_call
+  - post_tool_call

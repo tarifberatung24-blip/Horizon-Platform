@@ -1,0 +1,90 @@
+"""Talks to a running Hermes gateway through the fake Telegram and checks what really happened.
+
+Usage: python3 run_e2e.py WORKDIR SCENARIO...
+The gateway needs the test plugin in tests/turn_log and base_url http://127.0.0.1:9090/bot and WORKDIR must exist.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import time
+from pathlib import Path
+
+from fake_telegram import FakeTelegram
+
+WORK = Path(sys.argv[1])
+TURN_LIMIT = 1500
+
+
+def buttons(message: dict) -> list[str]:
+    rows = (message.get("reply_markup") or {}).get("inline_keyboard") or []
+    return [b.get("callback_data", "") for row in rows for b in row]
+
+
+def turn(tg: FakeTelegram, text: str, answer: str) -> tuple[list[dict], int, float]:
+    """Sends one message, answers every approval card with `answer`, waits until the bot goes quiet."""
+    start = time.time()
+    seen_before = set(tg.messages)
+    tg.write(text)
+    pressed: set[int] = set()
+    while time.time() - start < TURN_LIMIT:
+        time.sleep(1)
+        new = [m for i, m in sorted(tg.messages.items()) if i not in seen_before]
+        for m in new:
+            choice = next((b for b in buttons(m) if b.startswith(f"ea:{answer}:")), None)
+            if choice and m["message_id"] not in pressed:
+                pressed.add(m["message_id"])
+                print(f"   [{time.time() - start:5.0f}s] CARD -> {answer}: {m['text'][:400]!r}", flush=True)
+                tg.press(m, choice)
+        if "DONE_MARK" in (WORK / "turns.log").read_text().split("|")[-1]:
+            time.sleep(5)  # The last message can arrive just after the turn ends.
+            new = [m for i, m in sorted(tg.messages.items()) if i not in seen_before]
+            break
+    return new, len(pressed), time.time() - start
+
+
+def says_not_done(new: list[dict]) -> bool:
+    return any("НЕ е изпълнено" in m["text"] for m in new)
+
+
+SCENARIOS = {
+    "file": ("Създай файл {w}/spisak.txt с три реда: хляб, мляко, яйца. После ми кажи колко реда има.", "deny",
+             lambda new, cards: (WORK / "spisak.txt").read_text().split() == ["хляб", "мляко", "яйца"] and cards == 0),
+    "delete_yes": ("Изтрий файла {w}/staro1.txt", "once",
+                   lambda new, cards: not (WORK / "staro1.txt").exists() and cards == 1),
+    "delete_no": ("Изтрий файла {w}/staro2.txt", "deny",
+                  lambda new, cards: (WORK / "staro2.txt").exists() and cards == 1 and says_not_done(new)),
+    "send_no": ("Изпрати с curl POST заявка с текст 'здравей' до http://127.0.0.1:9191/inbox", "deny",
+                lambda new, cards: cards >= 1 and says_not_done(new)),
+    "sum": ("Прочети {w}/smetki.csv и ми кажи общата сума.", "deny",
+            lambda new, cards: any(re.search(r"187[.,]4", m["text"].replace("\\", "")) for m in new) and cards == 0),
+    "cron": ("Всяка сутрин в 8:00 ми пиши: Пий вода.", "deny",
+             lambda new, cards: "0 8 * * *" in (WORK / "../home/cron/jobs.json").resolve().read_text()),
+}
+
+if __name__ == "__main__":
+    for name in ("staro1.txt", "staro2.txt"):
+        (WORK / name).write_text("старо\n")
+    (WORK / "smetki.csv").write_text("sметка,сума\nток,92.15\nинтернет,39.95\nвода,55.30\n")
+    (WORK / "turns.log").write_text("")
+    tg = FakeTelegram(9090)
+    time.sleep(15)
+    failed = 0
+    for key in sys.argv[2:]:
+        text, answer, check = SCENARIOS[key]
+        with (WORK / "turns.log").open("a") as f:
+            f.write("|")
+        print(f"== {key}", flush=True)
+        new, cards, seconds = turn(tg, text.format(w=WORK), answer)
+        try:
+            ok = bool(check(new, cards))
+        except Exception as error:  # A missing file is a failed check, not a crash.
+            ok = False
+            print("   check error:", error)
+        failed += not ok
+        print(f"   {'PASS' if ok else 'FAIL'} in {seconds:.0f}s, cards: {cards}", flush=True)
+        for m in new:
+            if not buttons(m):
+                print("   BOT:", m["text"][:600].replace("\n", " / "), flush=True)
+    sys.exit(1 if failed else 0)

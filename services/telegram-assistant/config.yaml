@@ -1,0 +1,41 @@
+# Hermes Agent settings for the owner's Telegram assistant.
+# The model runs on the same server and is reachable only from it.
+model:
+  default: heretic
+  provider: custom
+  base_url: http://127.0.0.1:8080/v1
+  api_key: local
+  context_length: 65536
+
+plugins:
+  enabled:
+    - confirm_first
+
+# "manual": a person answers every flagged command, never the model itself.
+approvals:
+  mode: manual
+  timeout: 900
+  cron_mode: deny
+
+web:
+  search_backend: ddgs
+
+platform_toolsets:
+  telegram:
+    - web
+    - browser
+    - terminal
+    - file
+    - code_execution
+    - vision
+    - memory
+    - session_search
+    - skills
+    - todo
+    - clarify
+    - cronjob
+
+timezone: Europe/Berlin
+
+display:
+  language: en

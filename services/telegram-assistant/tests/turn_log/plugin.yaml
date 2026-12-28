@@ -1,0 +1,6 @@
+name: turn_log
+version: "1.0.0"
+description: "Test only: records tool calls and the end of each turn."
+hooks:
+  - post_tool_call
+  - on_session_end

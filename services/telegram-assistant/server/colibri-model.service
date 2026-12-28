@@ -1,0 +1,22 @@
+[Unit]
+Description=Heretic model in colibri, localhost only
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=colibri
+Environment=HOME=/var/lib/colibri
+ExecStart=/var/lib/colibri/.local/bin/colibri launch /var/lib/colibri/models/Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --context 64k --no-pictures --parallel 1 --access local --port 8080 --no-tui --yes
+ExecStop=/var/lib/colibri/.local/bin/colibri stop
+TimeoutStartSec=1800
+# Leaves room for the phone agent and Hermes on the 28 GB server.
+MemoryMax=20G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/colibri
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
