@@ -10,6 +10,7 @@ const SILENCE_MS = 9000;
 const HOLD_SILENCE_MS = 120_000;
 const FRAMES_PER_LETTER = 3.5; // how long a sentence will be, while the voice is still making it
 const SILENCE = Buffer.alloc(FRAME_BYTES);
+const BREATH_FRAMES = 8; // silence after each sentence
 const CLOSING_MS = 15_000; // the longest a last sentence may take once the call has to end
 const MAX_UTTERANCE_MS = 45_000;
 const RECORDING_WORDS = /aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
@@ -30,10 +31,16 @@ export class Conversation {
     this.nudges = 0;
     this.turn = 0;
     this.consent = "unknown";
+    // On whose behalf, that it is an AI, may it record: sentences the other side has not heard to the end yet.
+    this.intro = sentences(this.lang.opening(job.client));
     this.tracks = { in: [], out: [] };
     this.elapsedMs = 0;
     this.maxCallMs = maxCallMs;
     this.done = new Promise((resolve) => (this.finish = resolve));
+  }
+
+  get introduced() {
+    return this.intro.length === 0;
   }
 
   get talking() {
@@ -54,6 +61,7 @@ export class Conversation {
     if (item.pos >= item.frames.length && !item.open) {
       this.queue.shift();
       this.remember("agent", item.text);
+      this.heardIntro(item.text);
       this.quietMs = 0;
     }
     if (this.consent === "yes") this.tracks.out[this.tracks.in.length] = frame;
@@ -72,9 +80,16 @@ export class Conversation {
       if (turn === this.turn && item.frames.length) start();
     } finally {
       // A short breath between sentences sounds natural and leaves room to interrupt.
-      item.frames.push(...Array(8).fill(SILENCE));
+      item.frames.push(...Array(BREATH_FRAMES).fill(SILENCE));
       item.open = false;
     }
+  }
+
+  /** A sentence of the introduction was spoken to the end. The last one asks for the recording: only what follows can be a "yes". */
+  heardIntro(text) {
+    if (this.intro[0] !== text) return;
+    this.intro.shift();
+    if (this.introduced) this.askedAt = this.transcript.length - 1;
   }
 
   /** `cutFrom`: the whole sentence, when only the start of it was heard. */
@@ -145,6 +160,7 @@ export class Conversation {
     this.quietMs = 0;
     this.holding = false;
     if (++this.nudges > 2) return this.closeWith(this.lang.giveUp);
+    if (!this.introduced) return this.open();
     this.say(this.lang.stillThere);
   }
 
@@ -189,7 +205,10 @@ export class Conversation {
     }
     if (this.interrupted) {
       const cut = this.queue[0];
-      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / Math.max(cut.frames.length, cut.open ? cut.text.length * FRAMES_PER_LETTER : 1)), cut.text);
+      if (cut && !cut.open && cut.pos >= cut.frames.length - BREATH_FRAMES) {
+        this.remember("agent", cut.text);
+        this.heardIntro(cut.text);
+      } else if (cut) this.remember("agent", heardPart(cut.text, cut.pos / Math.max(cut.frames.length, cut.open ? cut.text.length * FRAMES_PER_LETTER : 1)), cut.text);
       this.stopAnswer();
     }
     this.interrupted = false;
@@ -198,7 +217,7 @@ export class Conversation {
     const withdrawn = this.withdrawn;
     this.withdrawn = false;
     if (!text) {
-      if (withdrawn && this.started) return this.answer(endedAt); // it was only a noise
+      if (withdrawn && this.started) return this.introduced ? this.answer(endedAt) : this.open(endedAt); // it was only a noise
       if (failed || seconds > 1.5) this.say(this.lang.repeat);
       return;
     }
@@ -211,6 +230,8 @@ export class Conversation {
     }
     this.holding = false;
     this.ending = false;
+    // Interrupted before the introduction was complete: finish it first. No question and no recording without it.
+    if (!this.introduced) return this.open(endedAt);
     this.answer(endedAt, saysGoodbye(text));
   }
 
@@ -218,7 +239,7 @@ export class Conversation {
 
   open(answers = 0) {
     this.started = true;
-    this.say(this.lang.opening(this.job.client), answers);
+    this.say(this.intro.join(" "), answers);
   }
 
   say(text, answers = 0) {
@@ -226,11 +247,10 @@ export class Conversation {
     this.answering = new AbortController();
     const { signal } = this.answering;
     const speakAll = async () => {
-      for (let rest = text, first = answers; rest; first = 0) {
-        const cut = sentenceEnd(rest);
-        const sentence = cut < 0 ? rest : rest.slice(0, cut);
-        rest = cut < 0 ? "" : rest.slice(cut);
-        await this.speak(sentence.trim(), { turn, signal, answers: first });
+      let first = answers;
+      for (const sentence of sentences(text)) {
+        await this.speak(sentence, { turn, signal, answers: first });
+        first = 0;
       }
     };
     return speakAll()
@@ -332,10 +352,10 @@ export class Conversation {
   // ---- recording -------------------------------------------------------
 
   checkConsent(text) {
-    if (!this.started) return;
+    if (!this.introduced) return;
     const settled = this.consent === "yes" || this.consent === "no";
     if (settled && !RECORDING_WORDS.test(text)) return;
-    const snapshot = this.transcript.map((t) => ({ ...t }));
+    const snapshot = this.transcript.slice(this.askedAt).map((t) => ({ ...t }));
     // One after the other: a later "no" must never be overtaken by an earlier "yes".
     this.consentCheck = (this.consentCheck ?? Promise.resolve())
       .then(() => this.llm.json(consentPrompt(snapshot), CONSENT_SCHEMA, "consent"))
@@ -384,6 +404,12 @@ export function sentenceEnd(text) {
     return m.index + m[0].length;
   }
   return -1;
+}
+
+/** The complete sentences of a text. */
+function sentences(text) {
+  const cut = sentenceEnd(text);
+  return cut < 0 ? [text.trim()] : [text.slice(0, cut).trim(), ...sentences(text.slice(cut))];
 }
 
 const withNote = (messages, note) => [...messages.slice(0, -1), { ...messages.at(-1), content: `${messages.at(-1).content}\n${note}` }];

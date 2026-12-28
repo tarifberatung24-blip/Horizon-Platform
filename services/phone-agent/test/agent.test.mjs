@@ -132,18 +132,16 @@ test("dates and abbreviations do not cut a sentence", () => {
 });
 
 test("stops when interrupted and answers what was said", async () => {
-  const { talk, play } = conversation({ heard: ["Amt, guten Tag.", "Wer sind Sie denn?"] });
-  await play(Buffer.concat([tone(600), quiet(800)]));
+  const { talk, play } = conversation({ heard: ["Amt, guten Tag.", "Worum geht es denn?", "Welcher Antrag denn?"] });
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(1000)]));
   assert.ok(talk.talking);
-  await play(quiet(200));
   await play(tone(700));
   assert.ok(!talk.talking, "silent while the other side talks");
-  await play(quiet(800));
-  await play(quiet(1400));
+  await play(quiet(2400));
   assert.equal(talk.metrics.interruptions, 1);
-  assert.match(talk.transcript[1].text, /…$/);
-  assert.equal(talk.transcript[2].text, "Wer sind Sie denn?");
-  assert.equal(talk.transcript[3].text, "Gut, danke für die Auskunft.");
+  assert.match(talk.transcript[3].text, /…$/);
+  assert.equal(talk.transcript[4].text, "Welcher Antrag denn?");
+  assert.equal(talk.transcript[5].text, "Gut, danke für die Auskunft.");
 });
 
 test("goes on talking after a listening noise", async () => {
@@ -164,17 +162,51 @@ test("a pause inside a sentence is heard as one sentence", async () => {
 
 test("records only after a yes, and a later no deletes it", async () => {
   const refused = conversation({ heard: ["Amt.", "Nein, bitte nicht."], consent: "no" });
-  await refused.play(Buffer.concat([tone(600), quiet(2400), tone(600), quiet(2400)]));
+  await refused.play(Buffer.concat([tone(600), quiet(5000), tone(600), quiet(2400)]));
   assert.equal(refused.talk.recording(), null);
 
   const allowed = conversation({ heard: ["Amt.", "Ja, gerne doch."], consent: "yes" });
   assert.equal(allowed.talk.recording(), null);
-  await allowed.play(Buffer.concat([tone(600), quiet(2400), tone(600), quiet(2400)]));
+  await allowed.play(Buffer.concat([tone(600), quiet(5000), tone(600), quiet(2400)]));
   assert.ok(allowed.talk.recording().length > 0);
   allowed.talk.llm.json = async () => ({ recording: "no" });
   allowed.talk.checkConsent("Bitte doch keine Aufnahme.");
   await allowed.talk.consentCheck;
   assert.equal(allowed.talk.recording(), null);
+});
+
+test("no question and no recording before the introduction was heard to the end", async () => {
+  const asked = [];
+  const { talk, play } = conversation({
+    heard: ["Amt.", "Ja, aufnehmen ist in Ordnung.", "Ja, gerne."],
+    consent: "yes",
+    stream: async function* () { asked.push(1); yield "Wann wird entschieden?"; },
+  });
+  // The other side cuts into the first sentence and says yes to a question that was not asked yet.
+  await play(Buffer.concat([tone(600), quiet(900), tone(700), quiet(900)]));
+  await talk.consentCheck;
+  assert.equal(talk.consent, "unknown");
+  await play(quiet(3600));
+  assert.equal(asked.length, 0);
+  assert.equal(talk.recording(), null);
+  const said = talk.transcript.at(-1).text;
+  for (const part of [/im Auftrag von Maria Testova an\./, /künstliche Intelligenz der neuesten Generation\./, /aufzeichnen.*\?$/]) assert.match(said, part);
+  // Now it was asked, so this yes counts.
+  await play(Buffer.concat([tone(600), quiet(1000)]));
+  await talk.consentCheck;
+  assert.equal(talk.consent, "yes");
+  assert.equal(asked.length, 1);
+});
+
+test("a yes before the question is not shown to the consent check", async () => {
+  const shown = [];
+  const { talk, play } = conversation({ heard: ["Amt.", "Ja, aufnehmen ist in Ordnung.", "Worum geht es?"] });
+  talk.llm.json = async (messages) => { shown.push(messages.at(-1).content); return { recording: "unclear" }; };
+  await play(Buffer.concat([tone(600), quiet(900), tone(700), quiet(5000), tone(600), quiet(1000)]));
+  await talk.consentCheck;
+  assert.equal(shown.length, 1);
+  assert.doesNotMatch(shown[0], /in Ordnung/);
+  assert.match(shown[0], /Worum geht es/);
 });
 
 test("hangs up after its goodbye even without the end mark", async () => {
