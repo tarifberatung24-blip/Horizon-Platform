@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 
 import { appointmentDate, checkJob } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } from "../audio.mjs";

@@ -46,7 +46,7 @@ node agent.mjs job.json
 ## Tests
 
 ```bash
-node --test test/agent.test.mjs          # rules, no sound card or phone needed
+pnpm exec vitest run services/phone-agent   # rules, from the repository root, no phone needed
 test/line.sh /tmp/line                   # two local Asterisk exchanges joined by a real SIP line
 node test/fake-llm.mjs &                 # optional: scripted answers instead of a model
 node test/run.mjs /tmp/calls             # three calls with invented offices
