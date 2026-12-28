@@ -2,25 +2,23 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Camera, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import { UploadEntry } from "@/components/upload/upload-entry"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
-import { cameraSupport } from "@/lib/scanner/camera"
 import type { ScanPage } from "@/lib/scanner/session"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { scanPagesToPdf } from "@/lib/letters/scan-to-pdf"
 import { daysUntil, parseIsoDate, type StoredLetterExplanation } from "@/lib/letters/explanation"
 import { PUBLIC_LETTER_STORAGE_KEY } from "@/lib/letters/public-letter-storage"
 
-const ACCEPT = "application/pdf,image/jpeg,image/png"
-const CAMERA_ACCEPT = "image/jpeg,image/png"
 const LOW_CONFIDENCE = 0.6
 
 const button =
-  "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-semibold transition-colors focus-within:ring-2 focus-within:ring-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+  "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-base font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-foreground focus-visible:outline-none"
 
 /**
  * The public letter upload: photograph or upload, read the explanation, and only then register
@@ -77,7 +75,7 @@ export function PublicLetterUpload() {
   if (scanning) {
     return (
       <DocumentScanner
-        copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
+        copy={{ ...scannerCopy[locale], cameraTitle: t.uploadEntry.camera }}
         persist={false}
         onComplete={(pages) => void sendScan(pages)}
         onClose={() => setScanning(false)}
@@ -100,7 +98,7 @@ export function PublicLetterUpload() {
             {explainer.senderTypes[e.senderType]}
             {e.senderName ? ` · ${e.senderName}` : ""}
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight">{e.subject || copy.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{e.subject || t.uploadEntry.label}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="rounded-full border border-foreground px-2.5 py-0.5 font-semibold">{explainer.urgency[e.urgency]}</span>
             <span className="tabular-nums text-muted-foreground">
@@ -143,46 +141,24 @@ export function PublicLetterUpload() {
     )
   }
 
-  const picker = (capture: boolean) => (
-    <input
-      className="sr-only"
-      type="file"
-      accept={capture ? CAMERA_ACCEPT : ACCEPT}
-      {...(capture ? { capture: "environment" as const } : {})}
-      disabled={busy}
-      onChange={(event) => {
-        void upload(event.target.files?.[0])
-        event.target.value = ""
-      }}
-    />
-  )
-
   return (
     <section className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t.uploadEntry.label}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{copy.lead}</p>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label
-          onClick={(event) => {
-            if (busy || cameraSupport() !== null) return
-            event.preventDefault()
-            setMessage("")
-            setScanning(true)
-          }}
-          className={cn(button, "bg-foreground text-background hover:bg-foreground/90")}
-        >
-          <Camera className="size-5" aria-hidden="true" />
-          {busy ? copy.reading : copy.camera}
-          {picker(true)}
-        </label>
-        <label className={cn(button, "border border-border bg-card hover:bg-muted")}>
-          <Upload className="size-5" aria-hidden="true" />
-          {copy.file}
-          {picker(false)}
-        </label>
-      </div>
+      <UploadEntry
+        disabled={busy}
+        onFile={(file) => void upload(file)}
+        onScan={() => {
+          setMessage("")
+          setScanning(true)
+        }}
+        className={cn(button, "bg-foreground text-background hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-60")}
+      >
+        <Upload className="size-5" aria-hidden="true" />
+        <span aria-live="polite">{busy ? copy.reading : t.uploadEntry.label}</span>
+      </UploadEntry>
       {message ? <p role="alert" className="text-sm font-medium">{message}</p> : null}
     </section>
   )

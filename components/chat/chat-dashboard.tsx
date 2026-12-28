@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, ScanLine, SendHorizontal, Settings2, X } from "lucide-react"
+import { ArrowRight, Camera, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -13,6 +13,7 @@ import { ThemeToggle } from "@/components/theme-toggle"
 import styles from "./chat-dashboard.module.css"
 import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
+import { UploadEntry } from "@/components/upload/upload-entry"
 import { cameraSupport } from "@/lib/scanner/camera"
 import type { ScanPage } from "@/lib/scanner/session"
 import { scannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
@@ -453,7 +454,7 @@ export function ChatDashboard({
         return
       }
       if (letter.caseId) rememberCase(letter.caseId)
-      dispatch({ type: "patch_email", id, patch: { phase: "ready", letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
+      dispatch({ type: "patch_email", id, patch: { phase: "ready", sourceId: letter.messageId ?? null, letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
     } catch {
       dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: "generic" } })
     }
@@ -594,7 +595,7 @@ export function ChatDashboard({
   if (scanning) {
     return (
       <DocumentScanner
-        copy={{ ...scannerCopy[locale], cameraTitle: copy.camera }}
+        copy={{ ...scannerCopy[locale], cameraTitle: t.uploadEntry.label }}
         persist={false}
         onComplete={(pages) => void sendScan(pages)}
         onClose={() => {
@@ -643,19 +644,17 @@ export function ChatDashboard({
       ) : null}
 
       {state.items.length === 0 ? (
-        <Link
-          href={localizedPath("/email-generator", locale)}
-          className={cn(glassSurface, styles.panel, "flex min-h-24 items-center gap-4 rounded-[var(--radius)] p-4 text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        <UploadEntry
+          disabled={busy}
+          onFile={(file) => void sendFile(file)}
+          onScan={() => setScanning(true)}
+          className={cn(glassSurface, styles.panel, "flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-[var(--radius)] p-4 text-left text-[color:var(--text)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
         >
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-white" aria-hidden="true">
             <ScanLine className="size-7" />
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">{copy.scannerHero.label}</span>
-            <span className="block text-base font-medium leading-snug text-balance">{copy.scannerHero.headline}</span>
-          </span>
-          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
-        </Link>
+          <span className="min-w-0 flex-1 text-base font-semibold leading-snug text-balance">{t.uploadEntry.label}</span>
+        </UploadEntry>
       ) : null}
 
       <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
@@ -678,6 +677,7 @@ export function ChatDashboard({
             onContractSaved={setSavedContract}
             onDocumentReroute={(id, kind) => void rerouteDocument(id, kind)}
             onDocumentFile={(file) => void sendFile(file)}
+            onDocumentScan={() => setScanning(true)}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
             onTaskScan={(taskId) => {
               taskTargetRef.current = taskId
@@ -703,16 +703,9 @@ export function ChatDashboard({
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
-            <FilePickButton
-              accept={ACCEPT}
-              disabled={busy}
-              label={copy.chips.letter}
-              onFile={(file) => void sendFile(file)}
-              className={pillClassName("glass", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
-            >
-              <FileText className="size-4" aria-hidden="true" />
-              {copy.chips.letter}
-            </FilePickButton>
+            <PillButton variant="glass" icon={Send} href={localizedPath("/email-generator", locale)}>
+              {copy.chips.send}
+            </PillButton>
             {(["deadline", "contract"] as const).map((key) => (
               <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
                 {copy.chips[key]}
@@ -721,28 +714,14 @@ export function ChatDashboard({
           </div>
         ) : null}
         <div className="flex items-end gap-2">
-          <FilePickButton
-            accept={CAMERA_ACCEPT}
-            capture
+          <UploadEntry
             disabled={busy}
-            label={copy.camera}
-            // The live scanner (edge detection, straightening) where the browser has a
-            // camera API; otherwise the phone's own camera through the input.
-            beforeOpen={() => {
-              if (cameraSupport() !== null) return true
-              setScanning(true)
-              return false
-            }}
             onFile={(file) => void sendFile(file)}
+            onScan={() => setScanning(true)}
             className={pillClassName("accent", iconButton)}
           >
-            <Camera className="size-5" aria-hidden="true" />
-            <span className="sr-only">{copy.camera}</span>
-          </FilePickButton>
-          <FilePickButton accept={ACCEPT} disabled={busy} label={copy.attach} onFile={(file) => void sendFile(file)} className={pillClassName("glass", iconButton)}>
             <Paperclip className="size-5" aria-hidden="true" />
-            <span className="sr-only">{copy.attach}</span>
-          </FilePickButton>
+          </UploadEntry>
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -845,6 +824,7 @@ function ChatBubble({
   onContractSaved,
   onDocumentReroute,
   onDocumentFile,
+  onDocumentScan,
   onContractFile,
   onTaskScan,
   onTaskAcknowledge,
@@ -864,6 +844,7 @@ function ChatBubble({
   onContractSaved: (fields: EditableContractFields) => void
   onDocumentReroute: (id: string, kind: DocumentKind) => void
   onDocumentFile: (file: File) => void
+  onDocumentScan: () => void
   onContractFile: (taskId: string, file: File) => void
   onTaskScan: (taskId: string) => void
   onTaskAcknowledge: (taskId: string) => void
@@ -901,6 +882,7 @@ function ChatBubble({
         savedContract={savedContract}
         onContractSaved={onContractSaved}
         onDocumentFile={onDocumentFile}
+        onDocumentScan={onDocumentScan}
         onFile={onContractFile}
         onScan={onTaskScan}
         onAcknowledge={onTaskAcknowledge}
@@ -943,12 +925,12 @@ function ChatBubble({
                     : explainer.unavailable}
           </p>
         ) : null}
-        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} signerName={signerName} suggestedRecipient={item.suggestedRecipient ?? null} /> : null}
+        {item.phase === "ready" && item.result && item.documentId ? <LetterAnswer result={item.result} documentId={item.documentId} gmailConnected={gmailConnected} signerName={signerName} suggestedRecipient={item.suggestedRecipient ?? null} caseId={getCaseId()} sent={item.sent} /> : null}
       </div>
     )
   }
 
-  if (item.kind === "email") return <EmailCard item={item} gmailConnected={gmailConnected} />
+  if (item.kind === "email") return <EmailCard item={item} gmailConnected={gmailConnected} caseId={getCaseId()} />
 
   if (item.kind === "missing") return <MissingFields item={item} onAnswer={onAnswer} />
 
@@ -1005,6 +987,7 @@ function TaskCard({
   savedContract,
   onContractSaved,
   onDocumentFile,
+  onDocumentScan,
   onFile,
   onScan,
   onAcknowledge,
@@ -1018,6 +1001,7 @@ function TaskCard({
   savedContract: EditableContractFields | null
   onContractSaved: (fields: EditableContractFields) => void
   onDocumentFile: (file: File) => void
+  onDocumentScan: () => void
   onFile: (taskId: string, file: File) => void
   onScan: (taskId: string) => void
   onAcknowledge: (taskId: string) => void
@@ -1032,7 +1016,7 @@ function TaskCard({
     return <EmailConnectTask item={item} connection={emailConnection} connectHref={connectHref} />
   }
   if (item.serviceId === "documents") {
-    return <DocumentsTaskCard item={item} onFile={onDocumentFile} />
+    return <DocumentsTaskCard item={item} onFile={onDocumentFile} onScan={onDocumentScan} />
   }
   if (item.serviceId === "kosten-senken") {
     return <CostReductionCard profile={costProfile} savedContract={savedContract} onCaseId={onCaseId} />
@@ -1116,11 +1100,10 @@ function TaskCard({
   )
 }
 
-/** The documents first task: one upload/scan button routed through the shared document router. */
-function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: File) => void }) {
+/** The documents first task: the shared upload button, routed through the shared document router. */
+function DocumentsTaskCard({ item, onFile, onScan }: { item: TaskItem; onFile: (file: File) => void; onScan: () => void }) {
   const { locale, t } = useLanguage()
   const ui = firstTaskUiCopy[locale]
-  const copy = t.chat.documentRouter
   return (
     <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent)]">{ui.taskEyebrow}</p>
@@ -1135,16 +1118,14 @@ function DocumentsTaskCard({ item, onFile }: { item: TaskItem; onFile: (file: Fi
           ))}
         </ul>
       </div>
-      <FilePickButton
-        accept={ACCEPT}
-        disabled={false}
-        label={copy.upload}
+      <UploadEntry
         onFile={onFile}
-        className={pillClassName("accent", "min-h-11 cursor-pointer text-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+        onScan={onScan}
+        className={pillClassName("accent", "min-h-11 cursor-pointer text-sm disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
       >
         <FileText className="size-4" aria-hidden="true" />
-        {copy.upload}
-      </FilePickButton>
+        {t.uploadEntry.label}
+      </UploadEntry>
     </GlassCard>
   )
 }
@@ -1229,6 +1210,7 @@ function DocumentCard({
               gmailConnected={gmailConnected}
               signerName={signerName}
               suggestedRecipient={item.recipient ?? item.result.suggestedRecipient}
+              caseId={getCaseId()}
             />
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
@@ -1481,7 +1463,7 @@ function EmailCallbackCard({
 }
 
 /** An e-mail the person asked for: what it says, then recipient, subject and German text, sent with one press. */
-function EmailCard({ item, gmailConnected }: { item: EmailItem; gmailConnected: boolean }) {
+function EmailCard({ item, gmailConnected, caseId }: { item: EmailItem; gmailConnected: boolean; caseId: string | null }) {
   const { locale, t } = useLanguage()
   const errors = t.outgoingLetter.errors
   if (item.phase === "writing" || !item.letter) {
@@ -1499,6 +1481,8 @@ function EmailCard({ item, gmailConnected }: { item: EmailItem; gmailConnected: 
         recipient={item.to}
         meaning={locale === "bg" ? item.letter.bulgarian : null}
         gmailConnected={gmailConnected}
+        source={item.sourceId ? { caseId, id: item.sourceId } : null}
+        sent={item.sent}
       />
     </GlassCard>
   )
@@ -1698,7 +1682,7 @@ function MissingFields({
 }
 
 /** What the letter means and the first three steps; the full answer is one tap away. */
-function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null }) {
+function LetterAnswer({ result, documentId, gmailConnected, signerName, suggestedRecipient, caseId, sent = false }: { result: StoredLetterExplanation; documentId: string; gmailConnected: boolean; signerName: string | null; suggestedRecipient: string | null; caseId: string | null; sent?: boolean }) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer
   const e = result.explanation
@@ -1756,6 +1740,8 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
             <ReplyDraftSend
               explanation={e}
               signerName={signerName}
+              source={{ caseId, id: documentId }}
+              sent={sent}
               suggestedRecipient={suggestedRecipient}
               gmailConnected={gmailConnected}
             />

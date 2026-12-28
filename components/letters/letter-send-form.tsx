@@ -21,6 +21,10 @@ export type LetterSendFormProps = {
   /** Shown under the recipient, e.g. where the suggestion comes from. */
   recipientNote?: string | null
   gmailConnected?: boolean
+  /** The stored message or document this text belongs to; its conversation remembers that it was sent. */
+  source?: { caseId: string | null; id: string } | null
+  /** It was sent earlier in this conversation. */
+  sent?: boolean
 }
 
 const FIELD = "w-full rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
@@ -34,7 +38,7 @@ const ADDRESS = /^[^\s@,;:"'<>()[\]]+@[^\s@,;:"'<>()[\]]+\.[A-Za-z]{2,}$/
  * (`/api/letters/send`). That press is the confirmation of both recipient and text. Without
  * a connected Gmail the e-mail opens in the person's own mail app instead.
  */
-export function LetterSendForm({ german, subject: initialSubject, recipient = null, meaning = null, recipientNote = null, gmailConnected = false }: LetterSendFormProps) {
+export function LetterSendForm({ german, subject: initialSubject, recipient = null, meaning = null, recipientNote = null, gmailConnected = false, source = null, sent = false }: LetterSendFormProps) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer.reply
   const send = t.outgoingLetter
@@ -44,7 +48,7 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
   const [values, setValues] = useState<Record<string, string>>({})
   const [subject, setSubject] = useState(initialSubject)
   const [to, setTo] = useState(recipient ?? "")
-  const [phase, setPhase] = useState<"edit" | "sending" | "sent">("edit")
+  const [phase, setPhase] = useState<"edit" | "sending" | "sent">(sent ? "sent" : "edit")
   const [error, setError] = useState<string | null>(null)
   const [gmailLost, setGmailLost] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -81,6 +85,10 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
     form.set("body", text)
     form.set("confirmRecipient", "true")
     form.set("confirmContent", "true")
+    if (source?.caseId) {
+      form.set("caseId", source.caseId)
+      form.set("sourceId", source.id)
+    }
     try {
       const response = await fetch("/api/letters/send", { method: "POST", body: form })
       const payload = (await response.json().catch(() => null)) as { status?: string; code?: string } | null

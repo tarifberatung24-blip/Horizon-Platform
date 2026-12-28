@@ -9,13 +9,14 @@ import { createClient } from "@/lib/supabase/server"
  * shell) and is reached through the catch-all like `/pricing`.
  *
  * While `publicLetterEnabled()` is false (production until the owner switches it on), and for a
- * signed-in user, the page leads to the letter inbox, which asks for a login when needed.
+ * signed-in user, the page leads to the dashboard chat, which has the same upload and asks for a
+ * login when needed.
  */
 export default async function PublicLetterPage() {
-  if (!publicLetterEnabled()) redirect("/documents")
+  if (!publicLetterEnabled()) redirect("/dashboard")
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (user) redirect("/documents")
+  if (user) redirect("/dashboard")
 
   return (
     <main className="min-h-screen bg-background pb-20 pt-24 text-foreground md:pt-28">

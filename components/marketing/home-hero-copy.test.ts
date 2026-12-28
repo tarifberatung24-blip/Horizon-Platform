@@ -20,12 +20,11 @@ describe("home hero", () => {
 
   it("puts the letter upload first and login second, directly under the headline", () => {
     const h1End = source.indexOf("</h1>")
-    const letter = source.indexOf('localizedPath("/brief", locale)')
+    const upload = source.indexOf('localizedPath("/brief", locale)')
     const login = source.indexOf('localizedPath("/auth/login", locale)')
-    expect(letter).toBeGreaterThan(h1End)
-    expect(login).toBeGreaterThan(letter)
-    expect(messages("bg").letterCta).toBe("Качи писмо")
-    expect(messages("de").letterCta).toBe("Brief hochladen")
+    expect(upload).toBeGreaterThan(h1End)
+    expect(login).toBeGreaterThan(upload)
+    expect(source).toContain("t.uploadEntry.label")
     expect(messages("bg").loginCta).toBe("Вход")
   })
 

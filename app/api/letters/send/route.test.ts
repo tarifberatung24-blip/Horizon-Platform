@@ -4,6 +4,10 @@ const state = vi.hoisted(() => ({
   user: { id: "u1" } as null | { id: string },
   send: vi.fn(),
   provider: true,
+  addMessage: vi.fn(),
+}))
+vi.mock("@/lib/horizon/case", () => ({
+  createCaseEngine: async () => ({ userId: "u1", repository: { getMine: async (id: string) => ({ data: id.startsWith("a") ? { id, conversationLocale: "bg" } : null, error: null }), addMessage: state.addMessage } }),
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -29,6 +33,8 @@ const pdf = () => new File([new TextEncoder().encode("%PDF-1.4 test")], "scan.pd
 beforeEach(() => {
   state.user = { id: "u1" }
   state.provider = true
+  state.addMessage.mockReset()
+  state.addMessage.mockResolvedValue({ data: { id: "n" }, error: null })
   state.send.mockReset()
   state.send.mockResolvedValue({ status: "SENT", providerMessageId: "m1", acceptedAt: "now", metadata: {} })
 })
@@ -69,5 +75,19 @@ describe("POST /api/letters/send", () => {
   it("does not claim success when the provider fails", async () => {
     state.send.mockResolvedValue({ status: "FAILED", classification: "transport_error", detail: "x" })
     expect((await POST(form(ok))).status).toBe(502)
+  })
+  it("notes the sending in the caller's own conversation only, and never when it failed", async () => {
+    const sourceId = "11111111-1111-4111-8111-111111111111"
+    const mine = "a1111111-1111-4111-8111-111111111111"
+    await POST(form({ ...ok, caseId: mine, sourceId }))
+    expect(state.addMessage).toHaveBeenCalledWith(mine, expect.objectContaining({ idempotencyKey: `letter-sent:${sourceId}` }))
+    state.addMessage.mockClear()
+    await POST(form({ ...ok, caseId: "b1111111-1111-4111-8111-111111111111", sourceId }))
+    state.send.mockResolvedValue({ status: "FAILED", classification: "transport_error", detail: "x" })
+    await POST(form({ ...ok, caseId: mine, sourceId }))
+    expect(state.addMessage).not.toHaveBeenCalled()
+    state.addMessage.mockRejectedValue(new Error("db"))
+    state.send.mockResolvedValue({ status: "SENT", providerMessageId: "m1", acceptedAt: "now", metadata: {} })
+    expect((await POST(form({ ...ok, caseId: mine, sourceId }))).status).toBe(200)
   })
 })

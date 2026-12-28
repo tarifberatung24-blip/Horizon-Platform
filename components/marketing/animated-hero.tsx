@@ -54,7 +54,7 @@ export function AnimatedHero() {
 
           <div className="flex flex-wrap items-center gap-4">
             <Link href={localizedPath("/brief", locale)} className="btn-brand">
-              {t.home.hero.letterCta}
+              {t.uploadEntry.label}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link href={localizedPath("/auth/login", locale)} className="btn-glass">

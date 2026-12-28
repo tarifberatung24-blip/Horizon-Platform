@@ -122,6 +122,8 @@ export type CaseMessage = {
   locale: string
   content: string
   createdAt: string
+  /** Says what wrote the message, when that is known. */
+  idempotencyKey?: string | null
 }
 
 export const DRAFT_REVIEW_STATUSES = ["pending", "pass", "revise", "block"] as const

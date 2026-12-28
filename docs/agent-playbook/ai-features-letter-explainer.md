@@ -115,7 +115,7 @@ Copy this structure for any new "AI explains a user's document" feature.
   (nothing stored), `POST /api/public/letter/claim` (signed-in; saves the shown explanation as the user's own letter, text only).
 - **Gate:** `publicLetterEnabled()` (`lib/letters/public-letter.ts`). It does NOT open through `HORIZON_BUILD_MODE`
   (production has build mode on). Closed in production until `HORIZON_PUBLIC_LETTER=on`, which the owner sets only after the
-  AI provider's signed DPA. While closed, `/brief` redirects to `/documents`.
+  AI provider's signed DPA. While closed, `/brief` redirects to `/dashboard`.
 - **Abuse and cost:** limits per visitor address (Fly-Client-IP first), a global daily cap, size check before reading the form.
   Anonymous answers carry no reply draft. The browser keeps the result 24 h in `localStorage` so registering can claim it
   (`PendingLetterClaim`, mounted in the workspace shell).
@@ -124,3 +124,8 @@ Copy this structure for any new "AI explains a user's document" feature.
 ## Lesson: no date gaps in a letter reply (2026-12-28)
 - Live, the reply said "bis zum [Datum]" although the letter named the deadline. The prompt now allows only
   `[Name]`, and `fillKnownDates` puts in the letter's deadline or drops "vom [Datum]" when the model does it anyway.
+
+## Reopened conversation
+- `lib/chat/history.ts` rebuilds the cards from the case messages by their idempotency key: `generate-letter:german:` is the e-mail card (`lib/chat/stored-email.ts` keeps subject and translation in the same message), `letter:<documentId>:` the letter card, `letter-sent:<id>` marks one as sent.
+- Stored text stays unsigned; the name is put in when it is shown.
+- A new kind of card in the chat needs its reopened version too, otherwise it comes back as plain text.
