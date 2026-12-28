@@ -2,7 +2,7 @@
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
 import { language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
-import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs } from "./turns.mjs";
+import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs } from "./turns.mjs";
 
 const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
 const GREETING_WAIT_MS = 4000;
@@ -241,6 +241,7 @@ export class Conversation {
       if (/\[ENDE\]/i.test(raw) && turn === this.turn) this.ending = true;
       const text = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
       if (!/[\p{L}\d]/u.test(text)) return;
+      if (isGoodbye(text) && turn === this.turn) this.ending = true;
       await this.speak(text, { turn, signal, answers });
       answers = 0;
       spoke = true;

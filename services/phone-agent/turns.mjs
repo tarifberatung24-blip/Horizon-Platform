@@ -88,6 +88,11 @@ export function isHoldRequest(text) {
   return HOLD.test(text) && !/\?/.test(text) && text.trim().split(/\s+/).length <= 14;
 }
 
+const GOODBYE = /auf wieder(?:hören|sehen|schauen)|tschüss|дочуване|довиждане|до свидания|до свиданья|всего доброго|do widzenia|do usłyszenia|la revedere|goodbye|bye[- ]bye/iu;
+
+/** A farewell. Once the agent has said it, the call may end even if the model forgot the [ENDE] mark. */
+export const isGoodbye = (text) => GOODBYE.test(text);
+
 /** Speech recognisers write these for music, noise or silence. */
 export function cleanTranscript(text) {
   const t = text.replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪+/g, " ").replace(/\s+/g, " ").trim();

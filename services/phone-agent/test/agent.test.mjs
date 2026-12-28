@@ -134,3 +134,10 @@ test("records only after a yes, and a later no deletes it", async () => {
   await allowed.talk.consentCheck;
   assert.equal(allowed.talk.recording(), null);
 });
+
+test("hangs up after its goodbye even without the end mark", async () => {
+  const { talk, play } = conversation({ heard: ["Amt.", "Nein, das war alles."], reply: "Vielen Dank. Auf Wiederhören." });
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(6000)]));
+  assert.equal(await Promise.race([talk.done, "still on the line"]), "completed");
+  assert.ok(!talk.transcript.some((t) => /sind Sie noch da/.test(t.text)));
+});
