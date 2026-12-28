@@ -15,6 +15,7 @@ const voice = createTts({
   url: process.env.OFFICE_TTS_URL,
   voice: process.env.OFFICE_TTS_VOICE,
   key: process.env.TTS_KEY,
+  lang: "de",
   languageCode: "de-DE",
 });
 for (const name of names.length ? names : Object.keys(SCENARIOS)) {
