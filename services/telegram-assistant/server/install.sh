@@ -16,8 +16,14 @@ NODE_VERSION=v22.24.0
 NODE_SHA=d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2
 HERMES_VERSION=0.19.0
 DDGS_VERSION=9.16.1
-COLIBRI_FEED=https://github.com/JustVugg/colibri/releases/download/v2.5.0
-COLIBRI_INSTALL_SHA=ce4555227620d9bb26a46f94c1f71c5d3906bc8a2449a5483926f610f22683c1
+COLIBRI_TAG=v2.5.0
+COLIBRI_COMMIT=250de8cee0a18a2fb5c4fb6ce5cf5a0d8532b5ca
+# The last NVIDIA driver branch for Volta cards (Tesla V100/V100S); it also runs newer ones.
+DRIVER=580-server
+# colibri's ready-made CUDA package needs a card from 2020 or newer. CUDA 12.9 still builds for the V100S.
+CUDA_REPO=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64
+CUDA_KEY_SHA=7eb71103e32e813ea3e1c06bdb01b143f36feb8d83ecac2b0c11c9273f9e6822
+export CUDA_HOME=/usr/local/cuda-12.9 CUDA_STATIC=1
 MODEL_URL=https://huggingface.co/OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF/resolve/a31d2884817f3a887bf3df014d9ac4106a287b18
 MODEL_NAME=Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS
 MODEL_SHA_1=f2fdd94c127873cd47c515b8b8308128ded47bd54f48775e4516400815996891
@@ -36,15 +42,14 @@ if [ "${1:-}" = secrets ]; then
   exit 0
 fi
 
+cd /
 export DEBIAN_FRONTEND=noninteractive HOME=/root
 apt-get update -q
-apt-get install -yq curl ca-certificates python3-venv xz-utils ubuntu-drivers-common
+apt-get install -yq curl ca-certificates python3-venv xz-utils git build-essential
 
 if ! nvidia-smi >/dev/null 2>&1; then
   [ -f "$HERE/.rebooted" ] && { echo "Still no NVIDIA driver after the reboot." >&2; exit 1; }
-  ubuntu-drivers install --gpgpu
-  driver=$(dpkg-query -W -f '${Package}\n' | grep -oP '^(linux-modules-nvidia|nvidia-(dkms|kernel-source|kernel-common|headless|headless-no-dkms))-\K\d+(-server)?' | sort -V | tail -1)
-  apt-get install -yq "nvidia-utils-$driver"
+  apt-get install -yq "linux-headers-$(uname -r)" linux-headers-generic "nvidia-headless-$DRIVER" "nvidia-utils-$DRIVER"
   touch "$HERE/.rebooted"
   cat > /etc/systemd/system/telegram-assistant-setup.service <<UNIT
 [Unit]
@@ -69,22 +74,37 @@ id colibri >/dev/null 2>&1 || useradd --system --create-home --home-dir "$MODEL_
 id assistant >/dev/null 2>&1 || useradd --system --create-home --home-dir "$STATE" --shell /usr/sbin/nologin assistant
 chmod 750 "$MODEL_HOME" "$STATE"
 
-echo "== Model (27 GB, continues where it stopped)"
+echo "== CUDA compiler"
+curl -fsSL -o /usr/share/keyrings/cuda.asc "$CUDA_REPO/3bf863cc.pub"
+echo "$CUDA_KEY_SHA  /usr/share/keyrings/cuda.asc" | sha256sum -c -
+echo "deb [signed-by=/usr/share/keyrings/cuda.asc] $CUDA_REPO /" > /etc/apt/sources.list.d/cuda.list
+# This repository also carries newer drivers. Only the compiler may come from it.
+printf 'Package: *\nPin: origin developer.download.nvidia.com\nPin-Priority: -1\n\nPackage: cuda-*-12-9 cuda-toolkit-*config-common\nPin: origin developer.download.nvidia.com\nPin-Priority: 500\n' > /etc/apt/preferences.d/cuda
+apt-get update -q
+apt-get install -yq cuda-nvcc-12-9 cuda-profiler-api-12-9
+
+echo "== Model (27 GB, continues where it stopped), downloads while colibri is built"
 fetch() {  # fetch FILE SHA256
   local to="$MODEL_HOME/models/$1"
   [ -f "$to" ] && return
-  runuser -u colibri -- curl -fL --retry 5 -C - -o "$to.part" "$MODEL_URL/$1"
+  runuser -u colibri -- curl -fsSL --retry 5 -C - -o "$to.part" "$MODEL_URL/$1"
   echo "$2  $to.part" | sha256sum -c - || { rm -f "$to.part"; echo "$1: wrong checksum" >&2; exit 1; }
   mv "$to.part" "$to"
 }
 install -d -o colibri -g colibri "$MODEL_HOME/models"
-fetch "$MODEL_NAME-00001-of-00002.gguf" "$MODEL_SHA_1"
-fetch "$MODEL_NAME-00002-of-00002.gguf" "$MODEL_SHA_2"
+fetch "$MODEL_NAME-00001-of-00002.gguf" "$MODEL_SHA_1" & part1=$!
+fetch "$MODEL_NAME-00002-of-00002.gguf" "$MODEL_SHA_2" & part2=$!
 
-echo "== colibri"
-curl -fsSL -o "$MODEL_HOME/install-colibri.sh" "$COLIBRI_FEED/install.sh"
-echo "$COLIBRI_INSTALL_SHA  $MODEL_HOME/install-colibri.sh" | sha256sum -c -
-runuser -u colibri -- env HOME="$MODEL_HOME" COLIBRI_NO_LAUNCH=1 COLIBRI_FEED="$COLIBRI_FEED" sh "$MODEL_HOME/install-colibri.sh"
+echo "== colibri, built for this card"
+SRC="$MODEL_HOME/src"
+[ -d "$SRC" ] || runuser -u colibri -- git clone -q -c advice.detachedHead=false --depth 1 --branch "$COLIBRI_TAG" https://github.com/JustVugg/colibri "$SRC"
+[ "$(runuser -u colibri -- git -C "$SRC" rev-parse HEAD)" = "$COLIBRI_COMMIT" ] || { echo "colibri: wrong commit" >&2; exit 1; }
+runuser -u colibri -- env HOME="$MODEL_HOME" CUDA_HOME="$CUDA_HOME" CUDA_STATIC=1 make -j4 -C "$SRC/c" qwen38 CUDA=1 ARCH=native CUDA_ARCH=native
+wait "$part1"
+wait "$part2"
+# Three quarters of the card's memory for the model, the rest for the phone agent's voice.
+vram=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
+echo "COLIBRI_GPU_GB=$((vram * 3 / 4 / 1024))" > /etc/colibri-model.env
 
 echo "== Hermes Agent"
 install -d "$APP"
@@ -113,4 +133,4 @@ systemctl daemon-reload
 systemctl enable --now colibri-model
 
 systemctl disable telegram-assistant-setup 2>/dev/null || true
-echo "Installed. Last step: sudo bash $0 secrets"
+echo "Installed. Last step: sudo bash $HERE/server/install.sh secrets"

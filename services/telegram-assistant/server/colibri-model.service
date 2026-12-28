@@ -7,13 +7,13 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 User=colibri
-Environment=HOME=/var/lib/colibri
-ExecStart=/var/lib/colibri/.local/bin/colibri launch /var/lib/colibri/models/Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --context 64k --no-pictures --parallel 1 --access local --port 8080 --gpu cuda --set CUDA_EXPERT_GB=12 --no-tui --yes
-ExecStop=/var/lib/colibri/.local/bin/colibri stop
+Environment=HOME=/var/lib/colibri CUDA_HOME=/usr/local/cuda-12.9 CUDA_STATIC=1
+EnvironmentFile=/etc/colibri-model.env
+ExecStart=/usr/bin/python3 /var/lib/colibri/src/c/coli launch /var/lib/colibri/models/Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf --context 64k --no-pictures --parallel 1 --access local --port 8080 --gpu cuda --set CUDA_EXPERT_GB=${COLIBRI_GPU_GB} --no-tui --yes
+ExecStop=/usr/bin/python3 /var/lib/colibri/src/c/coli stop
 TimeoutStartSec=1800
-# CUDA_EXPERT_GB=12 leaves about 3 GB of the 16 GB card to the phone agent's voice.
-# Leaves room for the phone agent and Hermes on the 28 GB server.
-MemoryMax=20G
+# Leaves room for the phone agent and Hermes on the 45 GB server.
+MemoryMax=28G
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/colibri

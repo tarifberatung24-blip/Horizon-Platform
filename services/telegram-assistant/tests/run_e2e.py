@@ -37,7 +37,9 @@ def turn(tg: FakeTelegram, text: str, answer: str) -> tuple[list[dict], int, flo
                 pressed.add(m["message_id"])
                 print(f"   [{time.time() - start:5.0f}s] CARD -> {answer}: {m['text'][:400]!r}", flush=True)
                 tg.press(m, choice)
-        if "DONE_MARK" in (WORK / "turns.log").read_text().split("|")[-1]:
+        # Hermes also reviews the last turn in the background, and that ends a session too.
+        answered = any(not buttons(m) and m["text"][:1] not in "⏳✅❌" for m in new)
+        if answered and "DONE_MARK" in (WORK / "turns.log").read_text().split("|")[-1]:
             time.sleep(5)  # The last message can arrive just after the turn ends.
             new = [m for i, m in sorted(tg.messages.items()) if i not in seen_before]
             break
