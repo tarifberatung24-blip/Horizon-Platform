@@ -24,7 +24,7 @@ cp -r "$here"/. "$app/agent/"
 
 # The German voice: ZONOS3-Mini on the graphics card.
 if [ ! -x "$app/zonos/servers/ggml/build-cuda/zonos3-server" ]; then
-  command -v nvcc >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -yq nvidia-cuda-toolkit
+  command -v nvcc >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends nvidia-cuda-toolkit
   command -v cargo >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -yq rustup
   command -v rustup >/dev/null && rustup default stable
   [ -d "$app/zonos/.git" ] || git clone -q https://github.com/Zyphra/ZONOS3-Mini "$app/zonos"
