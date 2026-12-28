@@ -98,7 +98,7 @@ export const serviceCenterEntries: readonly ServiceEntry[] = [
     category: "guide",
     status: "available",
     href: "/guide",
-    name: { bg: "Писмо или документ", de: "Brief oder Dokument" },
+    name: { bg: "Качи писмо или документ", de: "Brief oder Dokument hochladen" },
     summary: {
       bg: "Качи писмото и виж какво иска и докога.",
       de: "Lade den Brief hoch und sieh Frist und Forderung.",

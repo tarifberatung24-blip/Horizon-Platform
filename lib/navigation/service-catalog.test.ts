@@ -39,7 +39,7 @@ describe("service catalog", () => {
     const byTerm = filterServiceCatalog("mahnbescheid", "bg").map((entry) => entry.id)
     expect(byTerm).toContain("inkasso")
 
-    const byDetail = filterServiceCatalog("Briefe und Unterlagen", "de").map((entry) => entry.id)
+    const byDetail = filterServiceCatalog("was es bedeutet", "de").map((entry) => entry.id)
     expect(byDetail).toContain("documents")
   })
 

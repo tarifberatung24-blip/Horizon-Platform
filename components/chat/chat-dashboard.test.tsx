@@ -34,11 +34,10 @@ const render = (props: Partial<ChatDashboardProps> = {}, locale: "de" | "bg" = "
   )
 
 describe("ChatDashboard", () => {
-  it("is one chat: a labelled message box, camera and file buttons, and a send button", () => {
+  it("is one chat: a labelled message box, one upload button, and a send button", () => {
     const html = render()
     expect(html).toContain(`aria-label="${de.chat.inputLabel}"`)
-    expect(html).toContain(de.chat.camera)
-    expect(html).toContain(de.chat.attach)
+    expect(html).toContain(`aria-label="${de.uploadEntry.label}"`)
     expect(html).toContain(`aria-label="${de.chat.send}"`)
     expect(html).toContain('role="log"')
     expect(html).toContain(`${de.dashboard.greeting}, Ana`)
@@ -135,7 +134,8 @@ describe("ChatDashboard", () => {
 
   it("offers three starting points in an empty conversation", () => {
     const html = render()
-    expect(html).toContain(de.chat.chips.letter)
+    expect(html).toContain(de.uploadEntry.label)
+    expect(html).toContain("/de/email-generator")
     expect(html).toContain(de.chat.chips.deadline)
     expect(html).toContain(de.chat.chips.contract)
   })
@@ -168,17 +168,17 @@ describe("ChatDashboard", () => {
 
   it("speaks Bulgarian on the Bulgarian page, with no German interface words", () => {
     const html = render({ recentLetters: [{ id: "d1", original_filename: "brief.pdf" }] }, "bg")
-    expect(html).toContain(bg.chat.camera)
+    expect(html).toContain(bg.uploadEntry.label)
     expect(html).toContain(bg.chat.placeholder)
-    expect(html).not.toContain(de.chat.camera)
+    expect(html).not.toContain(de.uploadEntry.label)
     expect(html).not.toContain(de.chat.send)
   })
 
   it("opens the file pickers from real buttons with a name, not from a label over a hidden input", () => {
     const html = render()
-    for (const name of [de.chat.camera, de.chat.attach, de.chat.chips.letter]) {
-      expect(html).toMatch(new RegExp(`<button[^>]*type="button"[^>]*aria-label="${name}"`))
-    }
+    const buttons = html.match(new RegExp(`<button[^>]*aria-label="${de.uploadEntry.label}"[^>]*>`, "g")) ?? []
+    // The card above the conversation and the paperclip in the message box: the same control.
+    expect(buttons).toHaveLength(2)
     // The hidden inputs are out of the tab order and out of the accessibility tree.
     expect(html).toMatch(/<input[^>]*type="file"[^>]*tabindex="-1"[^>]*aria-hidden="true"/)
     expect(html).not.toMatch(/<label[^>]*>[^]*?type="file"/)

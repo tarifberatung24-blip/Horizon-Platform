@@ -20,7 +20,7 @@ async function signIn(page: Page) {
 }
 
 function attachInput(page: Page) {
-  return page.locator(`button[aria-label="${chat.attach}"] + input[type="file"]`)
+  return page.locator('form input[data-upload="file"]')
 }
 
 async function startCostReduction(page: Page) {
