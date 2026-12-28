@@ -1,46 +1,41 @@
 "use client"
 
 import { useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { PUBLIC_LETTER_CLAIM_TTL_MS, PUBLIC_LETTER_STORAGE_KEY } from "@/lib/letters/public-letter-storage"
+import { savePendingLetter, shouldKeepPendingLetter, takePendingLetter } from "@/lib/letters/pending-letter"
 
 /**
- * Mounted for signed-in users. If the visitor explained a letter before registering, it is
- * saved as one of their letters once (so reminders and the letter page work) and opened.
- * Renders nothing; the pending copy is removed whatever the outcome, so it never repeats.
+ * Mounted for signed-in users. If the visitor uploaded a letter before registering, the file kept
+ * in their browser is uploaded once as their own letter and opened, where the full explanation
+ * and the reply are made. Renders nothing.
  */
 export function PendingLetterClaim() {
   const router = useRouter()
   const { locale } = useLanguage()
+  // A new account is sent through the first setup before it can open a letter: wait for its end.
+  const inSetup = usePathname().includes("/onboarding")
 
   useEffect(() => {
-    let pending: { savedAt?: unknown; result?: unknown } | null = null
-    try {
-      const raw = window.localStorage.getItem(PUBLIC_LETTER_STORAGE_KEY)
-      if (!raw) return
-      window.localStorage.removeItem(PUBLIC_LETTER_STORAGE_KEY)
-      pending = JSON.parse(raw)
-    } catch {
-      return
-    }
-    if (!pending || typeof pending.savedAt !== "number" || Date.now() - pending.savedAt > PUBLIC_LETTER_CLAIM_TTL_MS) return
+    if (inSetup) return
     void (async () => {
+      const pending = await takePendingLetter().catch(() => null)
+      if (!pending) return
+      const keep = () => savePendingLetter(pending).catch(() => undefined)
       try {
-        const response = await fetch("/api/public/letter/claim", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ result: pending?.result }),
-        })
-        const payload = (await response.json().catch(() => ({}))) as { documentId?: string }
-        if (response.ok && payload.documentId) router.push(`${localizedPath("/dashboard", locale)}?view=brief&doc=${payload.documentId}`)
+        const form = new FormData()
+        form.append("file", pending.file)
+        const response = await fetch("/api/documents/upload", { method: "POST", body: form })
+        const payload = (await response.json().catch(() => ({}))) as { document?: { id: string } }
+        if (response.ok && payload.document) router.push(`${localizedPath("/dashboard", locale)}?view=brief&doc=${payload.document.id}`)
+        else if (shouldKeepPendingLetter(response.status)) await keep()
       } catch {
-        // The letter can be uploaded again from the inbox.
+        await keep()
       }
     })()
-  }, [router, locale])
+  }, [router, locale, inSetup])
 
   return null
 }

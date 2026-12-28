@@ -1,6 +1,7 @@
 import { getClientIp } from "@/lib/rate-limit"
 import { parseFlag } from "@/lib/build-mode"
-import { readStoredLetterExplanation, type StoredLetterExplanation } from "@/lib/letters/explanation"
+import { hasUnclearDate, type LetterExplanation } from "@/lib/letters/explanation"
+import type { PublicLetterPreview } from "@/lib/letters/public-letter-preview"
 
 /**
  * The public "upload a letter without an account" version of the letter explainer.
@@ -31,21 +32,22 @@ export function publicLetterClientIp(request: Request): string {
   return request.headers.get("fly-client-ip")?.trim() || getClientIp(request)
 }
 
-export const PUBLIC_LETTER_CLAIM_MAX_BYTES = 40_000
-
 /**
- * A claim body from a signed-in visitor: the explanation shown to them earlier. It only ever lands
- * in their own household, and anything that is not a current explanation is refused.
+ * What a visitor without an account gets (owner decision, 2026-12-28): who the letter is from and
+ * the deadline. The explanation and the reply are made after registration, from the visitor's own
+ * file, so this answer must never carry them. Fields are picked one by one on purpose.
  */
-export function parsePublicLetterClaim(raw: unknown, serialized: string): StoredLetterExplanation | null {
-  if (serialized.length > PUBLIC_LETTER_CLAIM_MAX_BYTES) return null
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
-  const stored = readStoredLetterExplanation((raw as { result?: unknown }).result)
-  if (!stored) return null
-  const e = stored.explanation
-  const strings = [e.senderName, e.subject, e.meaning, e.consequences, e.legalBasis, e.deadlineEvidence, ...e.options, ...e.nextSteps]
-  if (!strings.every((value) => typeof value === "string" && value.length <= 4_000)) return null
-  if (e.options.length > 10 || e.nextSteps.length > 10) return null
-  // Never keep a reply draft or the raw text from a client-supplied body.
-  return { ...stored, provider: "public", explanation: { ...e, replyDraftDe: null } }
+export function toPublicLetterPreview(
+  explanation: LetterExplanation,
+  reading: { text: string; confidence: number; unreadPages: number[] },
+): PublicLetterPreview {
+  return {
+    senderType: explanation.senderType,
+    senderName: explanation.senderName,
+    deadline: explanation.deadline,
+    // A deadline the photo hid must not read as "no deadline".
+    deadlineUnclear: !explanation.deadline && hasUnclearDate(reading.text),
+    unreadPages: reading.unreadPages.slice(0, 20),
+    confidence: Math.min(explanation.confidence, reading.confidence),
+  }
 }

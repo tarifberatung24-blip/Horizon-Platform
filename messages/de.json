@@ -1516,10 +1516,10 @@
     }
   },
   "letterPublic": {
-    "lead": "Fotografiere oder lade einen Brief hoch und sieh sofort, was er bedeutet und was du tun sollst. Ohne Registrierung.",
+    "lead": "Fotografiere oder lade einen Brief hoch und sieh sofort, von wem er ist und welche Frist gilt. Ohne Registrierung.",
     "reading": "Brief wird gelesen …",
-    "remind": "Frist-Erinnerung",
-    "remindHint": "Kostenlos registrieren. Wir speichern den Brief und erinnern dich vor der Frist.",
+    "more": "Ganze Erklärung ansehen",
+    "moreHint": "Kostenlos registrieren. Du siehst, was der Brief bedeutet, was du tun sollst, und eine fertige Antwort.",
     "another": "Anderen Brief hochladen",
     "errors": {
       "FILE_TYPE_NOT_ALLOWED": "Erlaubt sind ein Foto (JPG, PNG) oder ein PDF.",

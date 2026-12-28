@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
 import { DocumentValidationError, validateDocument } from "@/lib/documents/validation"
 import { extractLetterText } from "@/lib/letters/letter-text"
-import { explainLetterWithAi, letterExplainerProviderLabel } from "@/lib/letters/explainer-ai"
+import { explainLetterWithAi } from "@/lib/letters/explainer-ai"
 import { repairLawBookNumerals } from "@/lib/letters/legal-basis"
-import { LETTER_EXPLANATION_KIND, LETTER_EXPLANATION_VERSION, normalizeLetterExplanation, type LetterLocale, type StoredLetterExplanation } from "@/lib/letters/explanation"
+import { normalizeLetterExplanation, type LetterLocale } from "@/lib/letters/explanation"
 import {
   PUBLIC_LETTER_BURST,
   PUBLIC_LETTER_DAILY,
@@ -12,6 +12,7 @@ import {
   PUBLIC_LETTER_MAX_REQUEST_BYTES,
   publicLetterClientIp,
   publicLetterEnabled,
+  toPublicLetterPreview,
 } from "@/lib/letters/public-letter"
 
 export const runtime = "nodejs"
@@ -20,10 +21,11 @@ const json = (body: Record<string, unknown>, status: number, headers?: Record<st
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } })
 
 /**
- * POST /api/public/letter — explain one letter without an account.
+ * POST /api/public/letter — sender and deadline of one letter without an account.
  *
  * Nothing is stored: the file is read in memory, the text goes to the letter explainer's
- * provider and the answer goes back to the visitor. No database row, no storage object.
+ * provider and only who wrote and the deadline go back. The explanation and the reply need an
+ * account and never leave the server here. No database row, no storage object.
  * Closed unless `publicLetterEnabled()` (real letters need the AI provider's signed DPA).
  * The letter text is never logged.
  */
@@ -73,16 +75,9 @@ export async function POST(request: Request) {
       return json({ status: "unavailable", code: "AI_INVALID_ANSWER" }, 503)
     }
 
-    const result: StoredLetterExplanation = {
-      kind: LETTER_EXPLANATION_KIND,
-      version: LETTER_EXPLANATION_VERSION,
-      locale,
-      provider: letterExplainerProviderLabel(),
-      // The reply draft is a signed-in feature; an anonymous visitor gets the explanation only.
-      explanation: { ...explanation, replyDraftDe: null, confidence: Math.min(explanation.confidence, extracted.ocrConfidence) },
-      readingConfidence: extracted.ocrConfidence,
-    }
-    return json({ status: "ready", result }, 200)
+    // Only the sender and the deadline leave the server; the rest comes after registration.
+    const preview = toPublicLetterPreview(explanation, { text, confidence: extracted.ocrConfidence, unreadPages: extracted.unreadPages ?? [] })
+    return json({ status: "ready", preview }, 200)
   } catch (error) {
     if (error instanceof DocumentValidationError) return json({ code: error.code }, 400)
     return json({ status: "unavailable", code: "LETTER_EXPLAIN_FAILED" }, 503)

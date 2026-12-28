@@ -112,13 +112,15 @@ Copy this structure for any new "AI explains a user's document" feature.
 
 ## Lesson: the public "upload without account" version (2026-12-23)
 - **Where:** `/brief` (`app/brief/page.tsx`, public chrome; listed in `proxy.ts` and the catch-all), `POST /api/public/letter`
-  (nothing stored), `POST /api/public/letter/claim` (signed-in; saves the shown explanation as the user's own letter, text only).
+  (nothing stored). Without an account the answer holds only the sender and the deadline (owner, 2026-12-28);
+  `toPublicLetterPreview` picks the fields, so the explanation and the reply never reach the browser.
 - **Gate:** `publicLetterEnabled()` (`lib/letters/public-letter.ts`). It does NOT open through `HORIZON_BUILD_MODE`
   (production has build mode on). Closed in production until `HORIZON_PUBLIC_LETTER=on`, which the owner sets only after the
   AI provider's signed DPA. While closed, `/brief` redirects to `/dashboard`.
 - **Abuse and cost:** limits per visitor address (Fly-Client-IP first), a global daily cap, size check before reading the form.
-  Anonymous answers carry no reply draft. The browser keeps the result 24 h in `localStorage` so registering can claim it
-  (`PendingLetterClaim`, mounted in the workspace shell).
+- **After registration:** the browser keeps the visitor's file for up to 24 h in IndexedDB (`lib/letters/pending-letter.ts`);
+  `PendingLetterClaim` (workspace shell) uploads it through the normal `/api/documents/upload` and opens the letter, which
+  makes the full explanation and the reply. It waits while a new account is in `/onboarding`. A confirmation link opened in another browser loses it: upload again.
 - **Not done:** no CAPTCHA (needs a provider and secret); add Turnstile if the global cap is ever hit.
 
 ## Lesson: no date gaps in a letter reply (2026-12-28)

@@ -4,8 +4,8 @@ import { publicLetterEnabled } from "@/lib/letters/public-letter"
 import { createClient } from "@/lib/supabase/server"
 
 /**
- * "Качи писмо": the public entry. A visitor uploads or photographs a letter and sees the
- * explanation at once, without an account. Lives at `app/brief` (public chrome, no workspace
+ * "Качи писмо": the public entry. A visitor uploads or photographs a letter and sees who
+ * wrote and the deadline without an account; the full explanation and the reply need one. Lives at `app/brief` (public chrome, no workspace
  * shell) and is reached through the catch-all like `/pricing`.
  *
  * While `publicLetterEnabled()` is false (production until the owner switches it on), and for a
