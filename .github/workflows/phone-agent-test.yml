@@ -1,4 +1,4 @@
-# Temporary: three phone-agent calls with invented offices over a line inside the runner. Removed after the test.
+# Temporary: three phone-agent calls with invented offices over a line inside the runner. Removed after the test (second start: the first one stopped before any call).
 name: phone-agent-test
 on:
   push:

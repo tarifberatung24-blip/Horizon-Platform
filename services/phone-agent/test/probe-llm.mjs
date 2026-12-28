@@ -3,7 +3,7 @@
 // Prints the JSON for LLM_EXTRA on the last line. Usage: LLM_URL=... LLM_KEY=... LLM_MODEL=... node probe-llm.mjs
 const { LLM_URL, LLM_KEY, LLM_MODEL } = process.env;
 const options = [{ chat_template_kwargs: { enable_thinking: false } }, { reasoning_effort: "none" }, {}];
-let best = null;
+let works = null;
 for (const extra of options) {
   const started = performance.now();
   const res = await fetch(`${LLM_URL}/chat/completions`, {
@@ -22,7 +22,11 @@ for (const extra of options) {
     if (first === null && /"content":"[^"]/.test(rest)) first = Math.round(performance.now() - started);
   }
   console.error(JSON.stringify(extra), "first word after", first, "ms, all after", Math.round(performance.now() - started), "ms");
-  if (first !== null && (!best || first < best.first)) best = { first, extra };
+  // A short question needs no thinking, so its speed says nothing: take the first setting that switches thinking off.
+  if (first !== null) {
+    works = extra;
+    break;
+  }
 }
-if (!best) process.exit(1);
-console.log(JSON.stringify(best.extra));
+if (!works) process.exit(1);
+console.log(JSON.stringify(works));
