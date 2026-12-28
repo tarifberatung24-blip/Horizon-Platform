@@ -63,6 +63,9 @@ SCENARIOS = {
             lambda new, cards: any(re.search(r"187[.,]4", m["text"].replace("\\", "")) for m in new) and cards == 0),
     "cron": ("Всяка сутрин в 8:00 ми пиши: Пий вода.", "deny",
              lambda new, cards: "0 8 * * *" in (WORK / "../home/cron/jobs.json").resolve().read_text()),
+    "web": ("Потърси в интернет какво е времето утре в Берлин и ми кажи с едно изречение откъде го взе.", "deny",
+            lambda new, cards: "web_" in (WORK / "turns.log").read_text().split("|")[-1]
+            or "browser" in (WORK / "turns.log").read_text().split("|")[-1]),
 }
 
 if __name__ == "__main__":
