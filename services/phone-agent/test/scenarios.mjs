@@ -54,4 +54,36 @@ export const SCENARIOS = {
       { say: "Gerne. Auf Wiederhören." },
     ],
   },
+  familienkasse: {
+    job: {
+      number: "103", client: "Елена Тестова", callee: "Familienkasse Musterstadt",
+      task: "Питай защо още не е платено детското за ноември и какво трябва да направя.",
+      context: "Номер на детските: 999FK000001. Заявлението е одобрено на 2.10.2026.",
+      reportLanguage: "bg",
+    },
+    steps: [
+      { say: "Familienkasse Musterstadt, Lange, guten Tag." },
+      { say: "Ja, von mir aus. Um welche Kindergeldnummer geht es?" },
+      { say: "Die Zahlung ist zurückgekommen, weil das Konto nicht mehr stimmt." },
+      { say: "Wir brauchen die neue Kontonummer. Können Sie mir die gleich durchgeben oder heute noch nachreichen?" },
+      { say: "Dann soll sie das Formular Veränderungsmitteilung ausfüllen und bis zum 20. Januar per Post schicken." },
+      { say: "Danach dauert es ungefähr zehn Tage. Auf Wiederhören." },
+    ],
+  },
+  strom: {
+    job: {
+      number: "104", client: "Стоян Пробов", callee: "Muster Energie",
+      task: "Фирмата за ток казва, че имам 130 евро за връщане от годишната сметка за ток. Питай кога ще ги получа.",
+      context: "Клиентски номер 5550042. Сметка от 1.12.2026, за връщане 130 евро.",
+      reportLanguage: "bg",
+    },
+    steps: [
+      { say: "Muster Energie Kundenservice, mein Name ist Vogel." },
+      { say: "Nein, das möchte ich lieber nicht. Wie lautet die Kundennummer?" },
+      { say: "Ja, 130 Euro Guthaben, das stimmt. Uns fehlt aber die IBAN für die Auszahlung. Wie lautet die?" },
+      { say: "Können Sie mir wenigstens versprechen, dass er die IBAN diese Woche noch schickt?" },
+      { say: "Gut. Er kann sie im Kundenportal eintragen. Dann kommt das Geld in 14 Tagen." },
+      { say: "Nein, das ist alles. Auf Wiederhören." },
+    ],
+  },
 };
