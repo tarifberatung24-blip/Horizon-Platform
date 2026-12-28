@@ -27,6 +27,7 @@
 | Conversation, cases, facts, documents of a user | the canonical case engine (`cases`, `case_messages`, facts, drafts) | `lib/horizon/case/*` (`createCaseEngine()`) |
 | Partner calculators (Kfz, Strom, Gas) and the scan "fill card" | `PartnerWidget` (two-click load), `FillCard`/`FillPrep`, pure `buildFillCard` + `detectFillProduct`, scanner fields; DSL only via `/go/dsl` (`AFFILIATE_DSL_URL`) | `components/affiliate/{partner-widget,fill-card,fill-prep,partner-offers-content}`, `lib/affiliate/fill-card.ts`, `lib/scanner/field-extraction.ts`, `lib/chat/document-router.ts` |
 | Rate limits | memory limiter / durable limiter | `lib/rate-limit.ts`, `lib/rate-limit-durable.ts` |
+| Many profiles from one IP (switched off) | `checkFreeCallAllowed`, recording at registration | `lib/abuse/profile-ip-guard.ts`, `docs/ops/IP_PROFILE_GUARD.md` |
 | Users, households, organizations | existing Supabase auth + RLS helpers | `lib/supabase/*`, `lib/horizon/organizations` |
 
 Never create a parallel user, tenant, document, case or OCR system. Check this table and `rg` the repo before writing a new module.
