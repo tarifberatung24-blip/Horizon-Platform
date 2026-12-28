@@ -54,14 +54,14 @@ export function parseWav(buf) {
   throw new Error("WAV has no data chunk");
 }
 
-/** Any-rate WAV to 8 kHz mono, with a windowed-sinc low-pass so speech does not alias. */
-export function wavTo8k(buf) {
+/** Any-rate WAV to 8 kHz mono (or another rate), with a windowed-sinc low-pass so speech does not alias. */
+export function wavTo8k(buf, target = RATE) {
   const { rate, channels, pcm } = parseWav(buf);
   const n = Math.floor(pcm.length / 2 / channels);
   const input = new Float32Array(n);
   for (let i = 0; i < n; i++) input[i] = pcm.readInt16LE(i * 2 * channels);
-  if (rate === RATE) return floatToPcm(input);
-  const ratio = rate / RATE;
+  if (rate === target) return floatToPcm(input);
+  const ratio = rate / target;
   const cutoff = Math.min(1, 1 / ratio) * 0.94;
   const half = Math.ceil(16 * Math.max(1, ratio));
   const out = new Float32Array(Math.floor(n / ratio));

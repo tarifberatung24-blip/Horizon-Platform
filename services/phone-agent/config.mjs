@@ -6,7 +6,10 @@ export function loadConfig(env = process.env) {
     if (!env[name]) throw new Error(`${name} is not set`);
     return env[name];
   };
-  const perLanguage = (lang, name) => env[`TTS_${name}_${lang.toUpperCase()}`] ?? env[`TTS_${name}`];
+  const voiceFor = (lang, prefix) => {
+    const get = (name) => env[`${prefix}_${name}_${lang.toUpperCase()}`] ?? env[`${prefix}_${name}`];
+    return get("URL") && { url: get("URL"), kind: get("KIND") ?? "piper", key: env.TTS_KEY, voice: get("VOICE"), languageCode: get("CODE") ?? "de-DE" };
+  };
   return {
     port: Number(env.AGENT_PORT ?? 9092),
     dataDir: env.AGENT_DATA_DIR ?? "./calls",
@@ -20,15 +23,15 @@ export function loadConfig(env = process.env) {
     stt: { url: need("STT_URL"), key: env.STT_KEY, model: env.STT_MODEL, extra: json(env.STT_EXTRA) },
     llm: { url: need("LLM_URL"), key: env.LLM_KEY, model: env.LLM_MODEL, extra: json(env.LLM_EXTRA) },
     tts: (lang) => {
-      const url = perLanguage(lang, "URL");
-      if (!url) throw new Error(`no voice is set up for language "${lang}"`);
-      return {
-        url,
-        kind: perLanguage(lang, "KIND") ?? "piper",
-        key: env.TTS_KEY,
-        voice: perLanguage(lang, "VOICE"),
-        languageCode: perLanguage(lang, "CODE") ?? "de-DE",
-      };
+      const voice = voiceFor(lang, "TTS");
+      if (!voice) throw new Error(`no voice is set up for language "${lang}"`);
+      return voice;
+    },
+    /** The two voices that retell a call in the user's language, or null. Set per language, so nobody gets a German voice reading Bulgarian. */
+    retell: (lang) => {
+      const own = (prefix) => (env[`${prefix}_URL_${lang.toUpperCase()}`] ? voiceFor(lang, prefix) : null);
+      const agent = own("TTS");
+      return agent && { agent, them: own("TTS_OTHER") ?? agent };
     },
   };
 }

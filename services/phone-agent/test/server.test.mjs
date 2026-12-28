@@ -16,11 +16,11 @@ afterEach(() => server?.close());
 async function start(call) {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "phone-"));
   const config = { allowedNumbers: ["100"], dataDir, tts: (lang) => { if (lang !== "de") throw new Error("no voice"); } };
-  server = createPhoneServer({ config, token, call: (j, c, l, id) => call({ job: j, id, dataDir }) });
+  server = createPhoneServer({ config, token, call: (j, c, l, id, control) => call({ job: j, id, dataDir, control }) });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}`;
-  return (route, body, auth = `Bearer ${token}`) =>
-    fetch(url + route, { method: body ? "POST" : "GET", headers: { authorization: auth }, body: body && JSON.stringify(body) });
+  return (route, body, auth = `Bearer ${token}`, method = body ? "POST" : "GET") =>
+    fetch(url + route, { method, headers: { authorization: auth }, body: body && JSON.stringify(body) });
 }
 async function finish({ id, dataDir }, recording = "recording.wav") {
   await mkdir(path.join(dataDir, id), { recursive: true });
@@ -54,6 +54,18 @@ test("calls wait for each other and a failed one does not block the line", async
   await until(async () => (await (await ask(`/calls/${B}`)).json()).state === "done");
   assert.equal((await (await ask(`/calls/${A}`)).json()).state, "failed");
   assert.equal((await ask(`/calls/${B}/recording`)).status, 404);
+});
+
+test("the user can call it off, and the sound is deleted once Horizon has it", async () => {
+  const ask = await start(async (c) => { await until(() => c.control.cancelled); await finish(c); });
+  await ask("/calls", { id: A, ...job });
+  assert.equal((await ask(`/calls/${A}/cancel`, {})).status, 202);
+  await until(async () => (await (await ask(`/calls/${A}`)).json()).state === "done");
+  assert.equal((await ask(`/calls/${A}/cancel`, {})).status, 404);
+  assert.equal((await ask(`/calls/${A}/recording`)).status, 200);
+  assert.equal((await ask(`/calls/${A}/sound`, undefined, undefined, "DELETE")).status, 200);
+  assert.equal((await ask(`/calls/${A}/recording`)).status, 404);
+  assert.equal((await (await ask(`/calls/${A}`)).json()).report.summary, "Готово");
 });
 
 test("refuses a wrong token, other numbers, missing voices and unknown calls", async () => {

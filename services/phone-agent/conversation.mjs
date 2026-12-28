@@ -63,11 +63,14 @@ export class Conversation {
     this.queue.push({ text, frames: toFrames(Buffer.concat([pcm, Buffer.alloc(FRAME_BYTES * 8)])), pos: 0, answers });
   }
 
-  remember(who, text) {
+  /** `cutFrom`: the whole sentence, when only the start of it was heard. */
+  remember(who, text, cutFrom) {
     if (!text) return;
     const last = this.transcript.at(-1);
-    if (last?.who === who) last.text += ` ${text}`;
-    else this.transcript.push({ who, text, atMs: this.elapsedMs });
+    const whole = cutFrom ?? text;
+    if (last?.who === who) Object.assign(last, { text: `${last.text} ${text}`, whole: `${last.whole} ${whole}` });
+    else this.transcript.push({ who, text, whole, atMs: this.elapsedMs });
+    if (cutFrom) this.transcript.at(-1).heard = text;
     this.log(who, text);
   }
 
@@ -127,7 +130,7 @@ export class Conversation {
 
   tickEnding() {
     this.quietMs += FRAME_MS;
-    if (this.quietMs >= 1500) this.finish("completed");
+    if (this.quietMs >= 1500) this.finish(this.cancelled ? "cancelled" : "completed");
   }
 
   transcribe() {
@@ -166,7 +169,7 @@ export class Conversation {
     }
     if (this.interrupted) {
       const cut = this.queue[0];
-      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / cut.frames.length));
+      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / cut.frames.length), cut.text);
       this.stopAnswer();
     }
     this.interrupted = false;
@@ -201,7 +204,16 @@ export class Conversation {
   say(text, answers = 0) {
     const turn = ++this.turn;
     this.answering = new AbortController();
-    return this.speak(text, { turn, signal: this.answering.signal, answers })
+    const { signal } = this.answering;
+    const speakAll = async () => {
+      for (let rest = text, first = answers; rest; first = 0) {
+        const cut = sentenceEnd(rest);
+        const sentence = cut < 0 ? rest : rest.slice(0, cut);
+        rest = cut < 0 ? "" : rest.slice(cut);
+        await this.speak(sentence.trim(), { turn, signal, answers: first });
+      }
+    };
+    return speakAll()
       .catch((error) => this.log("error", error.message))
       .finally(() => turn === this.turn && (this.answering = null));
   }
@@ -264,22 +276,24 @@ export class Conversation {
         }
       };
       await read(messages);
-      if (isBrokenOff(buffer) && turn === this.turn) {
-        // Models sometimes stop in the middle of a sentence. Half a deadline is worse than a short pause.
+      const incomplete = () => isBrokenOff(buffer) || !`${said}${buffer}`.trim();
+      for (let again = 0; again < 2 && incomplete() && turn === this.turn; again++) {
+        // Models sometimes stop in the middle of a sentence or say nothing. Half a deadline is worse than a short pause.
+        // The broken piece is never shown to the model: it would copy it.
         this.log("event", `answer broke off at "${buffer.trim()}": asked again`);
-        const half = said + buffer;
         buffer = "";
-        await read([...messages, { role: "assistant", content: half }, { role: "user", content: "(Dein letzter Satz brach ab. Sag nur diesen einen Satz noch einmal, diesmal vollständig.)" }]);
+        await read(said.trim() ? [...messages, { role: "assistant", content: said.trim() }, { role: "user", content: "(Sag noch den letzten Satz, vollständig.)" }] : withNote(messages, "(Antworte in ganzen Sätzen.)"));
       }
-      if (buffer.trim()) await handle(buffer);
+      if (buffer.trim() && !isBrokenOff(buffer)) await handle(buffer);
       // They said goodbye and we have nothing more to ask: hang up after our answer.
       if (farewell && turn === this.turn && !`${said}${buffer}`.includes("?")) this.ending = true;
       if (turn === this.turn && !spoke && !this.ending) throw new Error("empty answer");
+      this.failures = 0;
     } catch (error) {
       if (turn !== this.turn || signal.aborted) return;
       this.log("error", error.message);
       this.failures = (this.failures ?? 0) + 1;
-      if (this.failures > 1) return this.closeWith(this.lang.trouble);
+      if (this.failures > 2) return this.closeWith(this.lang.trouble);
       return this.say(this.lang.repeat);
     } finally {
       if (turn === this.turn) {
@@ -316,10 +330,19 @@ export class Conversation {
     return mix(Buffer.concat(this.tracks.in), Buffer.concat(out));
   }
 
+  /** The user called it off: say so and hang up. */
+  cancel() {
+    this.cancelTranscription();
+    this.stopAnswer();
+    this.paused = false;
+    this.cancelled = true;
+    return this.closeWith(this.lang.timeUp);
+  }
+
   stop() {
     this.cancelTranscription();
     this.stopAnswer();
-    this.finish(this.ending ? "completed" : "hung_up");
+    this.finish(this.cancelled ? "cancelled" : this.ending ? "completed" : "hung_up");
   }
 }
 
@@ -338,8 +361,18 @@ export function sentenceEnd(text) {
   return -1;
 }
 
-function toMessages(transcript) {
-  const messages = transcript.map((t) => ({ role: t.who === "agent" ? "assistant" : "user", content: t.text }));
+const withNote = (messages, note) => [...messages.slice(0, -1), { ...messages.at(-1), content: `${messages.at(-1).content}\n${note}` }];
+
+/**
+ * The model sees its own sentences whole. A cut-off sentence in the history makes it stop in the middle of a word too,
+ * so how far it was heard stands with the words that interrupted it.
+ */
+export function toMessages(transcript) {
+  const messages = transcript.map((t, i) => {
+    if (t.who === "agent") return { role: "assistant", content: t.whole ?? t.text };
+    const heard = transcript[i - 1]?.heard;
+    return { role: "user", content: heard ? `(Hat dich unterbrochen. Von deinem letzten Satz war nur zu hören: "${heard}")\n${t.text}` : t.text };
+  });
   // Chat models expect the other side to speak first.
   if (messages[0]?.role === "assistant") messages.unshift({ role: "user", content: "(Verbindung steht)" });
   return messages;

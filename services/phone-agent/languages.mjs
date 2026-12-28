@@ -3,7 +3,7 @@ export const LANGUAGES = {
   de: {
     name: "Deutsch",
     opening: (client) =>
-      `Guten Tag, hier spricht der digitale Assistent von Horizon. Ich rufe im Auftrag von ${client} an. Darf ich das Gespräch aufzeichnen?`,
+      `Guten Tag, ich rufe im Auftrag von ${client} an. Ich bin Horizon, eine künstliche Intelligenz der neuesten Generation. Darf ich das Gespräch aufzeichnen, damit ich es danach in der Muttersprache erklären kann?`,
     stillThere: "Hallo, sind Sie noch da?",
     waiting: "Ja, gerne, ich warte.",
     giveUp: "Ich kann Sie leider nicht hören. Ich versuche es später noch einmal. Auf Wiederhören.",
@@ -14,7 +14,7 @@ export const LANGUAGES = {
   bg: {
     name: "Bulgarisch",
     opening: (client) =>
-      `Добър ден, обажда се дигиталният асистент на Хоризонт. Звъня от името на ${client}. Мога ли да запиша разговора?`,
+      `Добър ден, обаждам се от името на ${client}. Аз съм Хоризонт, изкуствен интелект от последно поколение. Мога ли да запиша разговора, за да го обясня после на родния език?`,
     stillThere: "Ало, чувате ли ме?",
     waiting: "Да, разбира се, изчаквам.",
     giveUp: "За съжаление не ви чувам. Ще опитам отново по-късно. Дочуване.",
@@ -25,7 +25,7 @@ export const LANGUAGES = {
   ru: {
     name: "Russisch",
     opening: (client) =>
-      `Здравствуйте, говорит цифровой ассистент Горизонт. Я звоню по поручению ${client}. Можно записать разговор?`,
+      `Здравствуйте, я звоню по поручению ${client}. Я Горизонт, искусственный интеллект последнего поколения. Можно записать разговор, чтобы потом объяснить его на родном языке?`,
     stillThere: "Алло, вы меня слышите?",
     waiting: "Да, конечно, я подожду.",
     giveUp: "К сожалению, я вас не слышу. Я перезвоню позже. До свидания.",
@@ -36,7 +36,7 @@ export const LANGUAGES = {
   pl: {
     name: "Polnisch",
     opening: (client) =>
-      `Dzień dobry, mówi cyfrowy asystent Horizon. Dzwonię w imieniu: ${client}. Czy mogę nagrać tę rozmowę?`,
+      `Dzień dobry, dzwonię w imieniu: ${client}. Jestem Horizon, sztuczna inteligencja najnowszej generacji. Czy mogę nagrać tę rozmowę, żeby później wyjaśnić ją w języku ojczystym?`,
     stillThere: "Halo, czy mnie słychać?",
     waiting: "Tak, oczywiście, poczekam.",
     giveUp: "Niestety nie słyszę Państwa. Zadzwonię później. Do widzenia.",
@@ -47,7 +47,7 @@ export const LANGUAGES = {
   ro: {
     name: "Rumänisch",
     opening: (client) =>
-      `Bună ziua, sunt asistentul digital Horizon. Sun din partea: ${client}. Pot să înregistrez convorbirea?`,
+      `Bună ziua, sun din partea: ${client}. Sunt Horizon, o inteligență artificială de ultimă generație. Pot să înregistrez convorbirea, ca să o explic apoi în limba maternă?`,
     stillThere: "Alo, mă auziți?",
     waiting: "Da, sigur, aștept.",
     giveUp: "Din păcate nu vă aud. Voi suna mai târziu. La revedere.",
@@ -58,7 +58,7 @@ export const LANGUAGES = {
   en: {
     name: "Englisch",
     opening: (client) =>
-      `Hello, this is the digital assistant from Horizon. I am calling on behalf of ${client}. May I record this call?`,
+      `Hello, I am calling on behalf of ${client}. I am Horizon, an artificial intelligence of the latest generation. May I record this call, so that I can explain it afterwards in their native language?`,
     stillThere: "Hello, are you still there?",
     waiting: "Of course, I will wait.",
     giveUp: "Unfortunately I cannot hear you. I will try again later. Goodbye.",

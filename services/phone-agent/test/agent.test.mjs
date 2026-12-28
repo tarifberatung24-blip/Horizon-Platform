@@ -3,9 +3,10 @@ import { test, vi } from "vitest";
 
 import { appointmentDate, checkJob } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } from "../audio.mjs";
-import { Conversation, sentenceEnd } from "../conversation.mjs";
+import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
+import { translate } from "../retell.mjs";
 import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye } from "../turns.mjs";
 
 const tone = (ms, level = 4000) => {
@@ -112,7 +113,8 @@ test("goes on talking after a listening noise", async () => {
   await play(Buffer.concat([tone(600), quiet(1000), tone(300), quiet(800)]));
   assert.ok(talk.talking);
   await play(quiet(1200));
-  assert.match(talk.transcript[1].text, /aufzeichnen\?$/);
+  await play(quiet(3000));
+  assert.match(talk.transcript[1].text, /erklären kann\?$/);
 });
 
 test("a pause inside a sentence is heard as one sentence", async () => {
@@ -163,7 +165,43 @@ test("a sentence that breaks off is asked for again, never spoken in half", asyn
   await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(5000)]));
   assert.match(talk.transcript.at(-1).text, /Verstanden, danke\. Der Antrag muss bis zum 10\. Januar da sein\.$/);
   assert.equal(asked.length, 2);
-  assert.match(asked[1].at(-2).content, /bis zum$/);
+  assert.equal(asked[1].at(-2).content, "Verstanden, danke.");
+});
+
+test("an empty or broken first sentence is asked for again instead of giving up", async () => {
+  const answers = [["Ne"], [], ["Nein, ich bin eine künstliche Intelligenz."]];
+  const asked = [];
+  const { talk, play } = conversation({ heard: ["Amt.", "Sind Sie ein Mensch?"], stream: async function* (messages) { asked.push(messages); yield* answers.shift(); } });
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(4000)]));
+  assert.equal(talk.transcript.at(-1).text, "Nein, ich bin eine künstliche Intelligenz.");
+  assert.equal(asked.length, 3);
+});
+
+test("the model never sees its own sentence cut off, only how far it was heard", () => {
+  const messages = toMessages([
+    { who: "them", text: "Amt." },
+    { who: "agent", text: "Ich bin Horizon, eine …", whole: "Ich bin Horizon, eine künstliche Intelligenz.", heard: "Ich bin Horizon, eine …" },
+    { who: "them", text: "Wer sind Sie?" },
+  ]);
+  assert.equal(messages[1].content, "Ich bin Horizon, eine künstliche Intelligenz.");
+  assert.match(messages[2].content, /nur zu hören: "Ich bin Horizon, eine …"\)\nWer sind Sie\?$/);
+});
+
+test("the user can end a running call: it says goodbye and hangs up", async () => {
+  const { talk, play } = conversation({ heard: ["Amt."] });
+  await play(Buffer.concat([tone(600), quiet(1500)]));
+  talk.cancel();
+  await play(quiet(7000));
+  assert.equal(await Promise.race([talk.done, "still on the line"]), "cancelled");
+  assert.match(talk.transcript.at(-1).text, /Auf Wiederhören\.$/);
+});
+
+test("the talk is translated line by line, and a missing line is asked for again", async () => {
+  const answers = [["Добър ден."], ["Добър ден.", "Срокът е 10 януари."]];
+  const llm = { json: async (_m, _s, _n, { problem }) => { const first = { lines: answers.shift() }; return problem(first) ? { lines: answers.shift() } : first; } };
+  const lines = await translate({ ...job, callee: "Amt" }, [{ who: "them", text: "Guten Tag." }, { who: "agent", text: "Die Frist ist der 10. Januar." }], llm);
+  assert.deepEqual(lines, [{ who: "them", text: "Добър ден." }, { who: "agent", text: "Срокът е 10 януари." }]);
+  await assert.rejects(translate(job, [{ who: "them", text: "a" }], { json: async () => ({ lines: [] }) }), /exactly 1/);
 });
 
 test("a Cyrillic name is spoken in Latin letters on a German call", () => {

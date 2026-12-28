@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 // The door for Horizon: takes a call job, makes the calls one after another, hands out the report.
-// POST /calls {id, number, client, callee, task, ...}  ·  GET /calls/<id>  ·  GET /calls/<id>/recording
+// POST /calls {id, number, client, callee, task, ...}  ·  GET /calls/<id>  ·  POST /calls/<id>/cancel
+// GET /calls/<id>/recording and /retold  ·  DELETE /calls/<id>/sound once Horizon has stored both
 import { createHash, timingSafeEqual } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { checkJob, runCall } from "./agent.mjs";
+import { CallControl, checkJob, runCall } from "./agent.mjs";
 import { loadConfig } from "./config.mjs";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FIELDS = ["number", "client", "callee", "task", "context", "callLanguage", "reportLanguage"];
 const MAX_BODY = 64_000;
 const MAX_WAITING = 20;
+const SOUNDS = { recording: "recording.wav", retold: "retold.wav" };
 
 const digest = (text) => createHash("sha256").update(text).digest();
 
@@ -29,14 +31,15 @@ async function readBody(req) {
 }
 
 /** What the user gets to see. The transcript and the measurements stay here. */
-const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, summary, clarified, open, appointment }) => ({
-  outcome, ended, seconds, startedAt, recordingAllowed, recording: Boolean(recording), summary, clarified, open, appointment,
+const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, retold, summary, clarified, open, appointment }) => ({
+  outcome, ended, seconds, startedAt, recordingAllowed, recording: Boolean(recording), retold: Boolean(retold), summary, clarified, open, appointment,
 });
 
 export function createPhoneServer({ config, token, call = runCall, log = () => {} }) {
   if (!token || token.length < 24) throw new Error("PHONE_AGENT_TOKEN is missing or shorter than 24 characters");
   const expected = digest(`Bearer ${token}`);
   const states = new Map(); // id -> "waiting" | "calling" | "failed"; a finished call is its report on disk
+  const controls = new Map(); // id -> CallControl of a call that is not over yet
   let line = Promise.resolve(); // one phone line, so one call at a time
 
   const report = async (id) => {
@@ -66,16 +69,19 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
     if (states.has(id)) return [200, { id, state: states.get(id) }];
     if ([...states.values()].filter((s) => s === "waiting").length >= MAX_WAITING) return [503, { code: "BUSY" }];
     states.set(id, "waiting");
+    const control = new CallControl();
+    controls.set(id, control);
     line = line.then(async () => {
       states.set(id, "calling");
       try {
-        await call(job, config, () => {}, id);
+        await call(job, config, () => {}, id, control);
         states.delete(id);
         log(`call ${id} finished`);
       } catch (error) {
         states.set(id, "failed");
         log(`call ${id} failed: ${error.message}`);
       }
+      controls.delete(id);
     });
     return [202, { id, state: "waiting" }];
   }
@@ -90,12 +96,26 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
       const [, root, id, extra, more] = new URL(req.url, "http://phone").pathname.split("/");
       if (root !== "calls" || more !== undefined) return send(404, { code: "NOT_FOUND" });
       if (req.method === "POST" && id === undefined) return send(...(await accept(req)));
-      if (req.method !== "GET" || !ID.test(id ?? "")) return send(404, { code: "NOT_FOUND" });
+      if (!ID.test(id ?? "")) return send(404, { code: "NOT_FOUND" });
+      if (req.method === "POST" && extra === "cancel") {
+        const control = controls.get(id);
+        control?.cancel();
+        return control ? send(202, { id, state: states.get(id) }) : send(404, { code: "NOT_FOUND" });
+      }
+      if (req.method === "DELETE" && extra === "sound") {
+        const kept = await report(id);
+        if (!kept) return send(404, { code: "NOT_FOUND" });
+        const folder = path.join(config.dataDir, id);
+        await Promise.all(Object.values(SOUNDS).map((file) => rm(path.join(folder, file), { force: true })));
+        await writeFile(path.join(folder, "report.json"), JSON.stringify({ ...kept, recording: null, retold: null, transcript: undefined }), { mode: 0o600 });
+        return send(200, { id });
+      }
+      if (req.method !== "GET") return send(404, { code: "NOT_FOUND" });
       const state = states.get(id);
       const finished = state ? null : await report(id);
-      if (extra === "recording") {
-        if (!finished?.recording) return send(404, { code: "NOT_FOUND" });
-        const sound = await readFile(path.join(config.dataDir, id, "recording.wav"));
+      if (Object.hasOwn(SOUNDS, extra ?? "")) {
+        if (!finished?.[extra]) return send(404, { code: "NOT_FOUND" });
+        const sound = await readFile(path.join(config.dataDir, id, SOUNDS[extra]));
         res.writeHead(200, { "content-type": "audio/wav", "content-length": sound.length, "cache-control": "no-store" });
         return res.end(sound);
       }

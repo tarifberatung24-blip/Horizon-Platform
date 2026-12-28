@@ -24,7 +24,7 @@ export function createStt({ url, key, model, extra = {} }) {
 }
 
 /** Text to speech. kind "piper": piper.http_server. kind "ovh": OVH AI Endpoints voices. */
-export function createTts({ kind, url, key, voice, languageCode }) {
+export function createTts({ kind, url, key, voice, languageCode, rate = RATE }) {
   return async (text, signal) => {
     const [target, body] =
       kind === "ovh"
@@ -34,7 +34,8 @@ export function createTts({ kind, url, key, voice, languageCode }) {
       await fetch(target, { method: "POST", headers: { "content-type": "application/json", ...auth(key) }, body: JSON.stringify(body), signal }),
       "speech synthesis",
     );
-    return trimSilence(wavTo8k(Buffer.from(await res.arrayBuffer())));
+    const pcm = wavTo8k(Buffer.from(await res.arrayBuffer()), rate);
+    return rate === RATE ? trimSilence(pcm) : pcm;
   };
 }
 
@@ -69,11 +70,11 @@ export function createLlm({ url, key, model, extra = {} }) {
       }
     },
     /** `problem` returns why a well-formed answer is still wrong; the model then gets one more try. */
-    async json(messages, schema, name, { signal = AbortSignal.timeout(180_000), problem: check = () => null } = {}) {
+    async json(messages, schema, name, { signal = AbortSignal.timeout(180_000), maxTokens = 1200, problem: check = () => null } = {}) {
       let problem;
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await post(
-          { messages: problem ? [...messages, { role: "user", content: `Noch einmal, der letzte Versuch war falsch: ${problem}` }] : messages, temperature: 0, max_tokens: 1200, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
+          { messages: problem ? [...messages, { role: "user", content: `Noch einmal, der letzte Versuch war falsch: ${problem}` }] : messages, temperature: 0, max_tokens: maxTokens, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
           signal,
         );
         const text = (await res.json()).choices?.[0]?.message?.content ?? "";

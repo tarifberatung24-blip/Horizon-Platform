@@ -14,6 +14,7 @@ import { loadConfig } from "./config.mjs";
 import { Conversation } from "./conversation.mjs";
 import { forCall, inScriptOf, language } from "./languages.mjs";
 import { PLAN_SCHEMA, REPORT_SCHEMA, planPrompt, reportPrompt } from "./prompts.mjs";
+import { speakConversation, translate } from "./retell.mjs";
 
 export function checkJob(input, allowedNumbers) {
   const job = { callLanguage: "de", reportLanguage: "bg", context: "", ...input };
@@ -58,7 +59,32 @@ async function dial(config, job, id) {
   await rename(draft, path.join(config.spoolDir, `${id}.call`));
 }
 
-export async function runCall(input, config, log = () => {}, id = randomUUID()) {
+/** Lets the user call it off at any moment: before the phone rings, while it rings, or in the middle of the talk. */
+export class CallControl {
+  cancelled = false;
+  talk = null;
+  cancel() {
+    this.cancelled = true;
+    this.talk?.cancel();
+  }
+}
+
+/** The talk in the user's language as a sound file. The report must never wait for it or fail with it. */
+async function retell(job, transcript, llm, config, folder, log) {
+  const voices = job.reportLanguage === job.callLanguage ? null : config.retell(job.reportLanguage);
+  if (!voices) return null;
+  try {
+    log("event", `retelling the talk (${job.reportLanguage})`);
+    const lines = await translate(job, transcript, llm);
+    await writeFile(path.join(folder, "retold.wav"), await speakConversation(lines, voices), { mode: 0o600 });
+    return lines;
+  } catch (error) {
+    log("error", `retelling failed: ${error.message}`);
+    return null;
+  }
+}
+
+export async function runCall(input, config, log = () => {}, id = randomUUID(), control = new CallControl()) {
   const job = checkJob(input, config.allowedNumbers);
   const llm = createLlm(config.llm);
   const stt = createStt(config.stt);
@@ -69,14 +95,20 @@ export async function runCall(input, config, log = () => {}, id = randomUUID()) 
   const plan = await llm.json(planPrompt(job), PLAN_SCHEMA, "plan");
   const talk = new Conversation({ job, plan, stt, tts, llm, maxCallMs: config.maxCallMs, log });
 
-  const answered = await new Promise((resolve, reject) => {
+  const answered = !control.cancelled && await new Promise((resolve, reject) => {
     const server = net.createServer((socket) => {
       let known = false;
       const line = new PhoneLine(socket, {
         onId: (uuid) => {
           if (uuid !== id) return line.close();
-          known = true;
           clearTimeout(timer);
+          if (control.cancelled) {
+            line.close();
+            server.close();
+            return resolve(false);
+          }
+          known = true;
+          control.talk = talk;
           log("event", "answered");
         },
         onFrame: (frame) => known && talk.hear(frame),
@@ -103,7 +135,7 @@ export async function runCall(input, config, log = () => {}, id = randomUUID()) 
   const base = { id, job, plan, startedAt: startedAt.toISOString(), seconds: Math.round(talk.elapsedMs / 1000) };
   let report;
   if (!answered) {
-    report = { ...base, outcome: "not_reached", transcript: [] };
+    report = { ...base, outcome: control.cancelled ? "cancelled" : "not_reached" };
   } else {
     await talk.consentCheck;
     log("event", "writing the report");
@@ -112,6 +144,7 @@ export async function runCall(input, config, log = () => {}, id = randomUUID()) 
     });
     const pcm = talk.recording();
     if (pcm) await writeFile(path.join(folder, "recording.wav"), pcmToWav(pcm), { mode: 0o600 });
+    const retold = pcm ? await retell(job, talk.transcript, llm, config, folder, log) : null;
     report = {
       ...base,
       ended: await talk.done,
@@ -119,7 +152,9 @@ export async function runCall(input, config, log = () => {}, id = randomUUID()) 
       recording: pcm ? "recording.wav" : null,
       ...result,
       appointment: appointmentDate(result.appointment, startedAt),
-      transcript: talk.transcript,
+      // Without a "yes" the words are not kept either, only the report.
+      transcript: pcm ? talk.transcript.map(({ who, text, atMs }) => ({ who, text, atMs })) : undefined,
+      retold,
       metrics: talk.metrics,
     };
   }
