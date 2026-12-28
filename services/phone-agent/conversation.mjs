@@ -1,0 +1,327 @@
+// The live conversation: listens while it talks, stops when interrupted, waits for unfinished sentences.
+import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
+import { language } from "./languages.mjs";
+import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
+import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs } from "./turns.mjs";
+
+const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
+const GREETING_WAIT_MS = 4000;
+const SILENCE_MS = 9000;
+const HOLD_SILENCE_MS = 120_000;
+const MAX_UTTERANCE_MS = 45_000;
+const RECORDING_WORDS = /aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
+
+export class Conversation {
+  constructor({ job, plan, stt, tts, llm, maxCallMs = 15 * 60_000, log = () => {} }) {
+    Object.assign(this, { job, plan, stt, tts, llm, log });
+    this.lang = language(job.callLanguage);
+    this.system = { role: "system", content: callPrompt(job, plan) };
+    this.transcript = [];
+    this.metrics = { answerDelaysMs: [], interruptStopsMs: [], interruptions: 0, backchannels: 0 };
+    this.detector = new SpeechDetector();
+    this.queue = []; // sentences waiting to be spoken: {text, frames, pos}
+    this.paused = false;
+    this.ending = false;
+    this.quietMs = 0; // nobody has spoken for this long
+    this.holding = false;
+    this.nudges = 0;
+    this.turn = 0;
+    this.consent = "unknown";
+    this.tracks = { in: [], out: [] };
+    this.elapsedMs = 0;
+    this.maxCallMs = maxCallMs;
+    this.done = new Promise((resolve) => (this.finish = resolve));
+  }
+
+  get talking() {
+    return !this.paused && this.queue.length > 0;
+  }
+
+  // ---- sound out -------------------------------------------------------
+
+  nextFrame() {
+    const item = this.talking ? this.queue[0] : null;
+    if (!item) return null;
+    if (item.pos === 0 && item.answers) {
+      this.metrics.answerDelaysMs.push(Math.round(performance.now() - item.answers));
+      item.answers = 0;
+    }
+    const frame = item.frames[item.pos++];
+    if (item.pos >= item.frames.length) {
+      this.queue.shift();
+      this.remember("agent", item.text);
+      this.quietMs = 0;
+    }
+    if (this.consent === "yes") this.tracks.out[this.tracks.in.length] = frame;
+    return frame;
+  }
+
+  async speak(text, { turn = this.turn, signal, answers = 0 } = {}) {
+    const pcm = await this.tts(text, signal);
+    if (turn !== this.turn || !pcm.length) return;
+    // A short breath between sentences sounds natural and leaves room to interrupt.
+    this.queue.push({ text, frames: toFrames(Buffer.concat([pcm, Buffer.alloc(FRAME_BYTES * 8)])), pos: 0, answers });
+  }
+
+  remember(who, text) {
+    if (!text) return;
+    const last = this.transcript.at(-1);
+    if (last?.who === who) last.text += ` ${text}`;
+    else this.transcript.push({ who, text, atMs: this.elapsedMs });
+    this.log(who, text);
+  }
+
+  // ---- sound in --------------------------------------------------------
+
+  hear(frame) {
+    this.elapsedMs += FRAME_MS;
+    if (this.consent === "yes") this.tracks.in.push(frame);
+    const event = this.detector.push(frame, { agentTalking: this.talking });
+
+    if (event === "start") {
+      this.quietMs = 0;
+      this.nudges = 0;
+      this.cancelTranscription();
+      if (this.talking) {
+        this.paused = true;
+        this.interrupted = true;
+        this.metrics.interruptions++;
+        this.metrics.interruptStopsMs.push(this.detector.interruptMs);
+        this.log("event", "interrupted: stopped talking");
+      } else if (this.answering) {
+        // They went on before we answered: it was one thought, so listen to all of it.
+        this.stopAnswer();
+        this.withdrawn = true;
+        this.log("event", "caller continued: answer withdrawn");
+      }
+    }
+
+    if (this.detector.speaking) {
+      const silence = this.detector.silenceMs;
+      if (event === "speech" && this.pending) this.cancelTranscription();
+      if (silence >= QUICK_PAUSE_MS && !this.pending) this.transcribe();
+      if (this.pending?.text !== undefined && silence >= patienceMs(this.pending.text)) this.endOfTurn();
+      else if (this.detector.audio.length * FRAME_MS > MAX_UTTERANCE_MS && this.pending?.text !== undefined) this.endOfTurn();
+      return;
+    }
+    if (this.talking || this.answering || this.ending) {
+      if (this.ending && !this.talking && !this.answering) this.tickEnding();
+      return;
+    }
+    this.tickSilence();
+  }
+
+  tickSilence() {
+    this.quietMs += FRAME_MS;
+    if (!this.started) {
+      if (this.quietMs >= GREETING_WAIT_MS) this.open();
+      return;
+    }
+    if (this.elapsedMs > this.maxCallMs) return this.closeWith(this.lang.timeUp);
+    if (this.quietMs < (this.holding ? HOLD_SILENCE_MS : SILENCE_MS)) return;
+    this.quietMs = 0;
+    this.holding = false;
+    if (++this.nudges > 2) return this.closeWith(this.lang.giveUp);
+    this.say(this.lang.stillThere);
+  }
+
+  tickEnding() {
+    this.quietMs += FRAME_MS;
+    if (this.quietMs >= 1500) this.finish("completed");
+  }
+
+  transcribe() {
+    const pending = { controller: new AbortController(), endedAt: performance.now() - this.detector.silenceMs };
+    this.pending = pending;
+    this.stt(this.detector.peek(), this.job.callLanguage, pending.controller.signal)
+      .then((text) => (pending.text = cleanTranscript(text)))
+      .catch((error) => {
+        if (pending.controller.signal.aborted) return;
+        this.log("error", error.message);
+        pending.text = "";
+        pending.failed = true;
+      });
+  }
+
+  cancelTranscription() {
+    this.pending?.controller.abort();
+    this.pending = null;
+  }
+
+  endOfTurn() {
+    const { text, endedAt, failed } = this.pending;
+    const seconds = (this.detector.take().length / FRAME_BYTES) * (FRAME_MS / 1000);
+    this.pending = null;
+    this.quietMs = 0;
+
+    if (this.interrupted && (!text || isBackchannel(text, this.detector.loudMs))) {
+      // "Mhm" or a noise: they are listening, so finish the sentence.
+      this.interrupted = false;
+      this.paused = false;
+      if (text) {
+        this.metrics.backchannels++;
+        this.log("event", `backchannel "${text}": went on talking`);
+      }
+      return;
+    }
+    if (this.interrupted) {
+      const cut = this.queue[0];
+      if (cut) this.remember("agent", heardPart(cut.text, cut.pos / cut.frames.length));
+      this.stopAnswer();
+    }
+    this.interrupted = false;
+    this.paused = false;
+
+    const withdrawn = this.withdrawn;
+    this.withdrawn = false;
+    if (!text) {
+      if (withdrawn && this.started) return this.answer(endedAt); // it was only a noise
+      if (failed || seconds > 1.5) this.say(this.lang.repeat);
+      return;
+    }
+    this.remember("them", text);
+    this.checkConsent(text);
+    if (!this.started) return this.open(endedAt);
+    if (isHoldRequest(text)) {
+      this.holding = true;
+      return this.say(this.lang.waiting, endedAt);
+    }
+    this.holding = false;
+    this.ending = false;
+    this.answer(endedAt);
+  }
+
+  // ---- what to say -----------------------------------------------------
+
+  open(answers = 0) {
+    this.started = true;
+    this.say(this.lang.opening(this.job.client), answers);
+  }
+
+  say(text, answers = 0) {
+    const turn = ++this.turn;
+    this.answering = new AbortController();
+    return this.speak(text, { turn, signal: this.answering.signal, answers })
+      .catch((error) => this.log("error", error.message))
+      .finally(() => turn === this.turn && (this.answering = null));
+  }
+
+  async closeWith(text) {
+    this.ending = true;
+    await this.say(text);
+  }
+
+  stopAnswer() {
+    this.turn++;
+    this.answering?.abort();
+    this.answering = null;
+    this.queue = [];
+  }
+
+  async answer(endedAt) {
+    const turn = ++this.turn;
+    const controller = new AbortController();
+    this.answering = controller;
+    const { signal } = controller;
+    const messages = [this.system, ...toMessages(this.transcript)];
+    let answers = endedAt;
+    let spoke = false;
+    let buffer = "";
+
+    const handle = async (raw) => {
+      for (const [, keys] of raw.matchAll(/\[TASTE\s+([\d*#]+)\]/gi)) {
+        if (turn !== this.turn) return;
+        this.queue.push({ text: `[Taste ${keys}]`, frames: toFrames(dtmf(keys)), pos: 0, answers: 0 });
+        spoke = true;
+      }
+      if (/\[WARTEN\]/i.test(raw)) {
+        this.holding = true;
+        spoke = true;
+      }
+      if (/\[ENDE\]/i.test(raw) && turn === this.turn) this.ending = true;
+      const text = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+      if (!/[\p{L}\d]/u.test(text)) return;
+      await this.speak(text, { turn, signal, answers });
+      answers = 0;
+      spoke = true;
+    };
+
+    try {
+      for await (const piece of this.llm.stream(messages, signal)) {
+        buffer += piece;
+        for (;;) {
+          const cut = sentenceEnd(buffer);
+          if (cut < 0) break;
+          const sentence = buffer.slice(0, cut);
+          buffer = buffer.slice(cut);
+          await handle(sentence);
+        }
+      }
+      if (buffer.trim()) await handle(buffer);
+      if (turn === this.turn && !spoke && !this.ending) throw new Error("empty answer");
+    } catch (error) {
+      if (turn !== this.turn || signal.aborted) return;
+      this.log("error", error.message);
+      this.failures = (this.failures ?? 0) + 1;
+      if (this.failures > 1) return this.closeWith(this.lang.trouble);
+      return this.say(this.lang.repeat);
+    } finally {
+      if (turn === this.turn) {
+        this.answering = null;
+        this.quietMs = 0;
+      }
+    }
+  }
+
+  // ---- recording -------------------------------------------------------
+
+  checkConsent(text) {
+    if (!this.started) return;
+    const settled = this.consent === "yes" || this.consent === "no";
+    if (settled && !RECORDING_WORDS.test(text)) return;
+    const snapshot = this.transcript.map((t) => ({ ...t }));
+    // One after the other: a later "no" must never be overtaken by an earlier "yes".
+    this.consentCheck = (this.consentCheck ?? Promise.resolve())
+      .then(() => this.llm.json(consentPrompt(snapshot), CONSENT_SCHEMA, "consent"))
+      .then(({ recording }) => {
+        if (recording === "unclear" || recording === this.consent) return;
+        this.consent = recording;
+        if (recording !== "yes") this.tracks = { in: [], out: [] };
+        this.log("event", recording === "yes" ? "recording allowed: started" : "recording refused: nothing is kept");
+      })
+      .catch((error) => this.log("error", `consent check failed, not recording: ${error.message}`));
+  }
+
+  /** The recording, or null. Only holds sound from after the "yes". */
+  recording() {
+    if (this.consent !== "yes" || !this.tracks.in.length) return null;
+    const silence = Buffer.alloc(FRAME_BYTES);
+    const out = Array.from({ length: this.tracks.in.length }, (_, i) => this.tracks.out[i] ?? silence);
+    return mix(Buffer.concat(this.tracks.in), Buffer.concat(out));
+  }
+
+  stop() {
+    this.cancelTranscription();
+    this.stopAnswer();
+    this.finish(this.ending ? "completed" : "hung_up");
+  }
+}
+
+/** Index after the first complete sentence, or -1. Leaves "14. Januar", "10.30" and "Nr. 5" in one piece. */
+export function sentenceEnd(text) {
+  const pattern = /[.!?…]["»“)]?\s+(?=\S)/gu;
+  for (let m; (m = pattern.exec(text)); ) {
+    const before = text.slice(0, m.index + 1);
+    if (/(?:\b\d{1,4}|\b(?:Nr|Dr|Str|bzw|ca|z\. ?B|d\. ?h|usw|Tel|Hr|Fr))\.$/i.test(before)) continue;
+    if (before.trim().length < 12) continue;
+    return m.index + m[0].length;
+  }
+  return -1;
+}
+
+function toMessages(transcript) {
+  const messages = transcript.map((t) => ({ role: t.who === "agent" ? "assistant" : "user", content: t.text }));
+  // Chat models expect the other side to speak first.
+  if (messages[0]?.role === "assistant") messages.unshift({ role: "user", content: "(Verbindung steht)" });
+  return messages;
+}

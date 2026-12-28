@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// Usage: node agent.mjs job.json
+// job.json: { "number", "client", "callee", "task", "context"?, "callLanguage"?, "reportLanguage"? }
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import net from "node:net";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { pcmToWav } from "./audio.mjs";
+import { PhoneLine } from "./audiosocket.mjs";
+import { createLlm, createStt, createTts } from "./backends.mjs";
+import { loadConfig } from "./config.mjs";
+import { Conversation } from "./conversation.mjs";
+import { language } from "./languages.mjs";
+import { PLAN_SCHEMA, REPORT_SCHEMA, planPrompt, reportPrompt } from "./prompts.mjs";
+
+export function checkJob(input, allowedNumbers) {
+  const job = { callLanguage: "de", reportLanguage: "bg", context: "", ...input };
+  for (const field of ["number", "client", "callee", "task"]) {
+    if (typeof job[field] !== "string" || !job[field].trim()) throw new Error(`job.${field} is missing`);
+  }
+  language(job.callLanguage);
+  language(job.reportLanguage);
+  if (!/^\+?\d{2,15}$/.test(job.number)) throw new Error("job.number is not a phone number");
+  if (!allowedNumbers.includes(job.number)) throw new Error(`calling ${job.number} is not allowed (ALLOWED_NUMBERS)`);
+  return job;
+}
+
+/** The office says day and month; the year is the next time that date comes round. */
+export function appointmentDate(a, now = new Date()) {
+  if (!a) return null;
+  const two = (n) => String(n).padStart(2, "0");
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(now);
+  let year = Number(today.slice(0, 4));
+  if (`${year}-${two(a.month)}-${two(a.day)}` < today) year++;
+  const real = new Date(Date.UTC(year, a.month - 1, a.day));
+  if (real.getUTCMonth() !== a.month - 1) return null;
+  return { date: `${year}-${two(a.month)}-${two(a.day)}`, time: `${two(a.hour)}:${two(a.minute)}`, place: a.place };
+}
+
+async function dial(config, job, id) {
+  const body = [
+    `Channel: ${config.dialTemplate.replace("{number}", job.number)}`,
+    "Context: phone-agent",
+    "Extension: talk",
+    "Priority: 1",
+    "MaxRetries: 0",
+    `WaitTime: ${config.ringSeconds}`,
+    `Setvar: AGENT_CALL_ID=${id}`,
+    `Setvar: AGENT_ADDRESS=127.0.0.1:${config.port}`,
+    "",
+  ].join("\n");
+  // Asterisk reads the folder at once, so the file has to appear there complete.
+  const draft = path.join(path.dirname(config.spoolDir), `${id}.draft`);
+  await writeFile(draft, body);
+  await rename(draft, path.join(config.spoolDir, `${id}.call`));
+}
+
+export async function runCall(input, config, log = () => {}) {
+  const job = checkJob(input, config.allowedNumbers);
+  const llm = createLlm(config.llm);
+  const stt = createStt(config.stt);
+  const tts = createTts(config.tts(job.callLanguage));
+  const id = randomUUID();
+  const startedAt = new Date();
+
+  log("event", "preparing the call");
+  const plan = await llm.json(planPrompt(job), PLAN_SCHEMA, "plan");
+  const talk = new Conversation({ job, plan, stt, tts, llm, maxCallMs: config.maxCallMs, log });
+
+  const answered = await new Promise((resolve, reject) => {
+    const server = net.createServer((socket) => {
+      let known = false;
+      const line = new PhoneLine(socket, {
+        onId: (uuid) => {
+          if (uuid !== id) return line.close();
+          known = true;
+          clearTimeout(timer);
+          log("event", "answered");
+        },
+        onFrame: (frame) => known && talk.hear(frame),
+        nextFrame: () => (known ? talk.nextFrame() : null),
+        onClose: () => {
+          if (!known) return;
+          talk.stop();
+          server.close();
+          resolve(true);
+        },
+      });
+      talk.done.then(() => line.hangup());
+    });
+    const timer = setTimeout(() => {
+      server.close();
+      resolve(false);
+    }, (config.ringSeconds + 5) * 1000);
+    server.on("error", reject);
+    server.listen(config.port, "127.0.0.1", () => dial(config, job, id).catch(reject));
+  });
+
+  const folder = path.join(config.dataDir, id);
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const base = { id, job, plan, startedAt: startedAt.toISOString(), seconds: Math.round(talk.elapsedMs / 1000) };
+  let report;
+  if (!answered) {
+    report = { ...base, outcome: "not_reached", transcript: [] };
+  } else {
+    await talk.consentCheck;
+    log("event", "writing the report");
+    const result = await llm.json(reportPrompt(job, plan, talk.transcript), REPORT_SCHEMA, "report");
+    const pcm = talk.recording();
+    if (pcm) await writeFile(path.join(folder, "recording.wav"), pcmToWav(pcm), { mode: 0o600 });
+    report = {
+      ...base,
+      ended: await talk.done,
+      recordingAllowed: talk.consent === "yes",
+      recording: pcm ? "recording.wav" : null,
+      ...result,
+      appointment: appointmentDate(result.appointment, startedAt),
+      transcript: talk.transcript,
+      metrics: talk.metrics,
+    };
+  }
+  await writeFile(path.join(folder, "report.json"), `${JSON.stringify(report, null, 2)}\n`, { mode: 0o600 });
+  return { report, folder };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const t0 = Date.now();
+  const log = (kind, text) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s ${kind}: ${text}`);
+  const job = JSON.parse(await readFile(process.argv[2], "utf8"));
+  const { report, folder } = await runCall(job, loadConfig(), log);
+  console.log(JSON.stringify(report, null, 2));
+  console.log(`saved in ${folder}`);
+}

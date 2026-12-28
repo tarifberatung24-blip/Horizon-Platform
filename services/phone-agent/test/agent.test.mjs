@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { appointmentDate, checkJob } from "../agent.mjs";
+import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, rms, toFrames, wavTo8k } from "../audio.mjs";
+import { Conversation, sentenceEnd } from "../conversation.mjs";
+import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs } from "../turns.mjs";
+
+const tone = (ms, level = 4000) => {
+  const pcm = Buffer.alloc((RATE * ms) / 1000 * 2);
+  for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(level * Math.sin(i / 3)), i * 2);
+  return pcm;
+};
+const quiet = (ms) => Buffer.alloc((RATE * ms) / 1000 * 2);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const job = { number: "100", client: "Maria Testova", callee: "Amt", task: "x", callLanguage: "de", reportLanguage: "bg" };
+const plan = { goal: "g", questions: [], constraints: [], facts: [] };
+
+function conversation({ heard = [], reply = "Gut, danke für die Auskunft.", consent = "unclear", tts } = {}) {
+  const talk = new Conversation({
+    job,
+    plan,
+    stt: async () => heard.shift() ?? "",
+    tts: tts ?? (async () => tone(1000)),
+    llm: { stream: async function* () { yield reply; }, json: async () => ({ recording: consent }) },
+  });
+  /** Plays sound to the agent frame by frame and returns how many frames the agent spoke. */
+  const play = async (pcm) => {
+    let spoken = 0;
+    for (const frame of toFrames(pcm)) {
+      if (talk.nextFrame()) spoken++;
+      talk.hear(frame);
+      await tick();
+    }
+    return spoken;
+  };
+  return { talk, play };
+}
+
+test("only allowed numbers can be called", () => {
+  assert.throws(() => checkJob(job, []), /not allowed/);
+  assert.throws(() => checkJob({ ...job, number: "100\nChannel: x" }, ["100\nChannel: x"]), /not a phone number/);
+  assert.throws(() => checkJob({ ...job, callLanguage: "xx" }, ["100"]), /unknown language/);
+  assert.equal(checkJob(job, ["100"]).callLanguage, "de");
+});
+
+test("an appointment gets the next possible year", () => {
+  const now = new Date("2026-12-28T12:00:00Z");
+  const at = (day, month) => appointmentDate({ day, month, hour: 9, minute: 5, place: "" }, now);
+  assert.deepEqual(at(14, 1), { date: "2027-01-14", time: "09:05", place: "" });
+  assert.equal(at(28, 12).date, "2026-12-28");
+  assert.equal(at(31, 2), null);
+  assert.equal(appointmentDate(null), null);
+});
+
+test("sound: WAV round trip, resampling and phone keys", () => {
+  const pcm = tone(100);
+  assert.deepEqual(parseWav(pcmToWav(pcm)).pcm, pcm);
+  assert.equal(wavTo8k(pcmToWav(Buffer.alloc(16000 * 2), 16000)).length, RATE * 2);
+  assert.ok(rms(dtmf("1").subarray(0, FRAME_BYTES)) > 1000);
+  assert.equal(dtmf("x").length, 0);
+});
+
+test("a click is not speech, a word is", () => {
+  const d = new SpeechDetector();
+  const feed = (pcm) => toFrames(pcm).map((f) => d.push(f));
+  assert.ok(!feed(Buffer.concat([quiet(400), tone(40), quiet(400)])).includes("start"));
+  assert.ok(feed(tone(300)).includes("start"));
+});
+
+test("half sentences get more patience than whole ones", () => {
+  assert.ok(patienceMs("Bis zum 8. Januar, und") > 2000);
+  assert.ok(patienceMs("Die Nummer ist 0 6 8") > patienceMs("Das ist richtig."));
+  assert.equal(patienceMs("Um 10 Uhr 30."), 600);
+});
+
+test("listening noises, waiting and recogniser noise", () => {
+  for (const t of ["Mhm.", "Ja, okay.", "Да, добре", "tak"]) assert.ok(isBackchannel(t), t);
+  assert.ok(!isBackchannel("Ja, aber wer sind Sie?"));
+  assert.ok(isBackchannel("Till I'm", 300));
+  assert.ok(!isBackchannel("Nein!", 300));
+  assert.ok(isHoldRequest("Einen Moment bitte, ich schaue kurz nach."));
+  assert.ok(!isHoldRequest("Moment, wer sind Sie?"));
+  assert.equal(cleanTranscript("[Musik] ♪♪"), "");
+  assert.equal(heardPart("eins zwei drei vier", 0.5), "eins zwei …");
+});
+
+test("dates and abbreviations do not cut a sentence", () => {
+  assert.equal(sentenceEnd("Der Termin ist am 14. Januar in Zimmer 2"), -1);
+  assert.equal(sentenceEnd("Das passt mir gut. Und"), "Das passt mir gut. ".length);
+});
+
+test("stops when interrupted and answers what was said", async () => {
+  const { talk, play } = conversation({ heard: ["Amt, guten Tag.", "Wer sind Sie denn?"] });
+  await play(Buffer.concat([tone(600), quiet(800)]));
+  assert.ok(talk.talking);
+  await play(quiet(200));
+  await play(tone(700));
+  assert.ok(!talk.talking, "silent while the other side talks");
+  await play(quiet(800));
+  await play(quiet(1400));
+  assert.equal(talk.metrics.interruptions, 1);
+  assert.match(talk.transcript[1].text, /…$/);
+  assert.equal(talk.transcript[2].text, "Wer sind Sie denn?");
+  assert.equal(talk.transcript[3].text, "Gut, danke für die Auskunft.");
+});
+
+test("goes on talking after a listening noise", async () => {
+  const { talk, play } = conversation({ heard: ["Amt, guten Tag.", "Mhm."] });
+  await play(Buffer.concat([tone(600), quiet(1000), tone(300), quiet(800)]));
+  assert.ok(talk.talking);
+  await play(quiet(1200));
+  assert.match(talk.transcript[1].text, /aufzeichnen\?$/);
+});
+
+test("a pause inside a sentence is heard as one sentence", async () => {
+  const { talk, play } = conversation({ heard: ["Amt.", "Bis zum 8. Januar, und", "Bis zum 8. Januar, und zwar online."] });
+  await play(Buffer.concat([tone(600), quiet(2400)]));
+  await play(Buffer.concat([tone(600), quiet(1500), tone(600), quiet(900)]));
+  assert.equal(talk.transcript.filter((t) => t.who === "them").at(-1).text, "Bis zum 8. Januar, und zwar online.");
+});
+
+test("records only after a yes, and a later no deletes it", async () => {
+  const refused = conversation({ heard: ["Amt.", "Nein, bitte nicht."], consent: "no" });
+  await refused.play(Buffer.concat([tone(600), quiet(2400), tone(600), quiet(2400)]));
+  assert.equal(refused.talk.recording(), null);
+
+  const allowed = conversation({ heard: ["Amt.", "Ja, gerne doch."], consent: "yes" });
+  assert.equal(allowed.talk.recording(), null);
+  await allowed.play(Buffer.concat([tone(600), quiet(2400), tone(600), quiet(2400)]));
+  assert.ok(allowed.talk.recording().length > 0);
+  allowed.talk.llm.json = async () => ({ recording: "no" });
+  allowed.talk.checkConsent("Bitte doch keine Aufnahme.");
+  await allowed.talk.consentCheck;
+  assert.equal(allowed.talk.recording(), null);
+});

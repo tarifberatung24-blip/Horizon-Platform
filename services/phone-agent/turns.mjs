@@ -1,0 +1,105 @@
+// Decides from the sound alone when the other side starts and stops talking.
+import { FRAME_MS, rms } from "./audio.mjs";
+
+const PREROLL_FRAMES = 15;
+
+export class SpeechDetector {
+  constructor({ startMs = 100, interruptMs = 200, minLevel = 250 } = {}) {
+    Object.assign(this, { startMs, interruptMs, minLevel });
+    this.noise = 60;
+    this.recent = [];
+    this.preroll = [];
+    this.speaking = false;
+    this.silenceMs = 0;
+    this.loudMs = 0;
+    this.audio = [];
+  }
+
+  /** @returns {"start"|"speech"|"silence"|null} */
+  push(frame, { agentTalking = false } = {}) {
+    const level = rms(frame);
+    // Our own voice can echo back on a real line, so interrupting takes a clearer sound.
+    const threshold = Math.max(this.minLevel, this.noise * 3) * (agentTalking ? 1.5 : 1);
+    const loud = level > threshold;
+    if (!loud) this.noise = this.noise * 0.98 + level * 0.02;
+
+    if (!this.speaking) {
+      this.preroll.push(frame);
+      if (this.preroll.length > PREROLL_FRAMES) this.preroll.shift();
+      this.recent.push(loud);
+      if (this.recent.length > PREROLL_FRAMES) this.recent.shift();
+      const loudMs = this.recent.filter(Boolean).length * FRAME_MS;
+      if (loudMs < (agentTalking ? this.interruptMs : this.startMs)) return null;
+      this.speaking = true;
+      this.silenceMs = 0;
+      this.loudMs = loudMs;
+      this.audio.push(...this.preroll);
+      this.preroll = [];
+      this.recent = [];
+      return "start";
+    }
+    this.audio.push(frame);
+    this.silenceMs = loud ? 0 : this.silenceMs + FRAME_MS;
+    if (loud) this.loudMs += FRAME_MS;
+    return loud ? "speech" : "silence";
+  }
+
+  take() {
+    const pcm = Buffer.concat(this.audio);
+    this.audio = [];
+    this.speaking = false;
+    return pcm;
+  }
+
+  peek() {
+    return Buffer.concat(this.audio);
+  }
+}
+
+const TRAILING = /(?:^|\s)(?:und|oder|aber|dass|weil|wenn|also|dann|am|um|im|in|der|die|das|den|dem|ein|eine|einen|ich|wir|sie|Ihre?|die Nummer ist|ä+hm?|hm+|и|или|но|че|ще|на|что|в|i|albo|ale|że|w|și|sau|dar|că|and|or|but|that|the|a)[\s,.…-]*$/iu;
+
+/** How long to wait after the last sound before answering. A half sentence gets more time. */
+export function patienceMs(text) {
+  const t = text.trim();
+  if (!t) return 700;
+  if (/(…|\.\.\.|,|-)$/.test(t) || TRAILING.test(t)) return 2200;
+  // Someone reading out digits pauses between groups.
+  if (/\d[\d\s/.-]*$/.test(t) && !/Uhr/i.test(t)) return 1500;
+  return /[.!?]$/.test(t) ? 600 : 1100;
+}
+
+const BACKCHANNEL = /^(?:(?:ja|ok(?:ay)?|mhm+|hm+|aha|genau|gut|verstehe|alles klar|ach so|да|добре|ясно|разбирам|так|понятно|tak|dobrze|rozumiem|da|bine|înțeleg|yes|yeah|right|i see)[\s,.!…]*){1,2}$/iu;
+
+const SHORT_BUT_MEANT = /halt|stop|nein|moment|wie bitte|was\b|стоп|не\b|нет|чакай|nie\b|nu\b|no\b|wait/iu;
+
+/**
+ * "Mhm", "ja, okay": the other side is listening, not taking the floor.
+ * Recognisers turn a bare "mhm" into random words, so very short sounds count too, unless they mean "stop".
+ */
+export function isBackchannel(text, loudMs = Infinity) {
+  const t = text.trim();
+  return BACKCHANNEL.test(t) || (loudMs < 450 && !SHORT_BUT_MEANT.test(t));
+}
+
+const HOLD = /\b(?:moment|augenblick|sekunde|minute|bleiben sie (?:bitte )?(?:dran|am apparat)|ich (?:schaue|gucke|sehe) (?:mal |kurz )?nach|warten sie)|момент|секунда|изчакайте|подождите|минут|chwil|moment|proszę czekać|clipă|așteptați|hold on|one second|just a second/iu;
+
+/** The other side asked us to wait and said nothing else that needs an answer. */
+export function isHoldRequest(text) {
+  return HOLD.test(text) && !/\?/.test(text) && text.trim().split(/\s+/).length <= 14;
+}
+
+/** Speech recognisers write these for music, noise or silence. */
+export function cleanTranscript(text) {
+  const t = text.replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪+/g, " ").replace(/\s+/g, " ").trim();
+  if (!/[\p{L}\d]/u.test(t)) return "";
+  if (/untertitel(?:ung)?|amara\.org|vielen dank für'?s zuschauen|copyright wdr|субтитры/iu.test(t)) return "";
+  return t;
+}
+
+/** The part of a sentence that was really heard before we were interrupted. */
+export function heardPart(text, fraction) {
+  if (fraction >= 0.95) return text;
+  const words = text.split(/\s+/);
+  const n = Math.floor(words.length * fraction);
+  return n ? `${words.slice(0, n).join(" ")} …` : "";
+}

@@ -1,0 +1,75 @@
+// Fixed sentences per call language. Everything else is said by the model in that language.
+export const LANGUAGES = {
+  de: {
+    name: "Deutsch",
+    opening: (client) =>
+      `Guten Tag, hier spricht der digitale Assistent von Horizon. Ich rufe im Auftrag von ${client} an. Darf ich das Gespräch aufzeichnen?`,
+    stillThere: "Hallo, sind Sie noch da?",
+    waiting: "Ja, gerne, ich warte.",
+    giveUp: "Ich kann Sie leider nicht hören. Ich versuche es später noch einmal. Auf Wiederhören.",
+    trouble: "Entschuldigung, ich habe gerade ein technisches Problem und melde mich noch einmal. Auf Wiederhören.",
+    repeat: "Entschuldigung, das habe ich akustisch nicht verstanden. Können Sie das bitte wiederholen?",
+    timeUp: "Ich muss das Gespräch jetzt leider beenden. Vielen Dank für Ihre Hilfe. Auf Wiederhören.",
+  },
+  bg: {
+    name: "Bulgarisch",
+    opening: (client) =>
+      `Добър ден, обажда се дигиталният асистент на Хоризонт. Звъня от името на ${client}. Мога ли да запиша разговора?`,
+    stillThere: "Ало, чувате ли ме?",
+    waiting: "Да, разбира се, изчаквам.",
+    giveUp: "За съжаление не ви чувам. Ще опитам отново по-късно. Дочуване.",
+    trouble: "Извинете, имам технически проблем и ще се обадя отново. Дочуване.",
+    repeat: "Извинете, не ви чух добре. Бихте ли повторили?",
+    timeUp: "За съжаление трябва да приключа разговора. Благодаря за помощта. Дочуване.",
+  },
+  ru: {
+    name: "Russisch",
+    opening: (client) =>
+      `Здравствуйте, говорит цифровой ассистент Горизонт. Я звоню по поручению ${client}. Можно записать разговор?`,
+    stillThere: "Алло, вы меня слышите?",
+    waiting: "Да, конечно, я подожду.",
+    giveUp: "К сожалению, я вас не слышу. Я перезвоню позже. До свидания.",
+    trouble: "Извините, у меня техническая проблема, я перезвоню. До свидания.",
+    repeat: "Извините, я не расслышал. Повторите, пожалуйста.",
+    timeUp: "К сожалению, мне нужно закончить разговор. Спасибо за помощь. До свидания.",
+  },
+  pl: {
+    name: "Polnisch",
+    opening: (client) =>
+      `Dzień dobry, mówi cyfrowy asystent Horizon. Dzwonię w imieniu: ${client}. Czy mogę nagrać tę rozmowę?`,
+    stillThere: "Halo, czy mnie słychać?",
+    waiting: "Tak, oczywiście, poczekam.",
+    giveUp: "Niestety nie słyszę Państwa. Zadzwonię później. Do widzenia.",
+    trouble: "Przepraszam, mam problem techniczny i zadzwonię ponownie. Do widzenia.",
+    repeat: "Przepraszam, nie usłyszałem. Czy można powtórzyć?",
+    timeUp: "Niestety muszę zakończyć rozmowę. Dziękuję za pomoc. Do widzenia.",
+  },
+  ro: {
+    name: "Rumänisch",
+    opening: (client) =>
+      `Bună ziua, sunt asistentul digital Horizon. Sun din partea: ${client}. Pot să înregistrez convorbirea?`,
+    stillThere: "Alo, mă auziți?",
+    waiting: "Da, sigur, aștept.",
+    giveUp: "Din păcate nu vă aud. Voi suna mai târziu. La revedere.",
+    trouble: "Îmi pare rău, am o problemă tehnică și voi suna din nou. La revedere.",
+    repeat: "Îmi pare rău, nu am auzit bine. Puteți repeta, vă rog?",
+    timeUp: "Din păcate trebuie să închei convorbirea. Vă mulțumesc pentru ajutor. La revedere.",
+  },
+  en: {
+    name: "Englisch",
+    opening: (client) =>
+      `Hello, this is the digital assistant from Horizon. I am calling on behalf of ${client}. May I record this call?`,
+    stillThere: "Hello, are you still there?",
+    waiting: "Of course, I will wait.",
+    giveUp: "Unfortunately I cannot hear you. I will try again later. Goodbye.",
+    trouble: "Sorry, I have a technical problem and will call again. Goodbye.",
+    repeat: "Sorry, I did not catch that. Could you say it again, please?",
+    timeUp: "Unfortunately I have to end the call now. Thank you for your help. Goodbye.",
+  },
+};
+
+export function language(code) {
+  const found = LANGUAGES[code];
+  if (!found) throw new Error(`unknown language: ${code}`);
+  return found;
+}

@@ -1,0 +1,91 @@
+// The three services the agent needs. All are plain HTTP, so they can run anywhere (own server or OVH AI Endpoints).
+import { RATE, pcmToWav, trimSilence, wavTo8k } from "./audio.mjs";
+
+const auth = (key) => (key ? { authorization: `Bearer ${key}` } : {});
+
+async function ok(res, what) {
+  if (res.ok) return res;
+  throw new Error(`${what}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+}
+
+/** Speech to text over the OpenAI-compatible transcription call. */
+export function createStt({ url, key, model, extra = {} }) {
+  return async (pcm, lang, signal) => {
+    const form = new FormData();
+    form.set("file", new Blob([pcmToWav(pcm, RATE)], { type: "audio/wav" }), "speech.wav");
+    if (model) form.set("model", model);
+    form.set("language", lang);
+    form.set("response_format", "json");
+    form.set("temperature", "0");
+    for (const [k, v] of Object.entries(extra)) form.set(k, String(v));
+    const res = await ok(await fetch(`${url}/audio/transcriptions`, { method: "POST", headers: auth(key), body: form, signal }), "speech recognition");
+    return (await res.json()).text ?? "";
+  };
+}
+
+/** Text to speech. kind "piper": piper.http_server. kind "ovh": OVH AI Endpoints voices. */
+export function createTts({ kind, url, key, voice, languageCode }) {
+  return async (text, signal) => {
+    const [target, body] =
+      kind === "ovh"
+        ? [`${url}/api/v1/tts/text_to_audio`, { encoding: 1, language_code: languageCode, sample_rate_hz: 16000, voice_name: voice, text }]
+        : [`${url}/synthesize`, { text, ...(voice ? { voice } : {}) }];
+    const res = await ok(
+      await fetch(target, { method: "POST", headers: { "content-type": "application/json", ...auth(key) }, body: JSON.stringify(body), signal }),
+      "speech synthesis",
+    );
+    return trimSilence(wavTo8k(Buffer.from(await res.arrayBuffer())));
+  };
+}
+
+/** Chat model over the OpenAI-compatible call: stream() for talking, json() for the plan, consent and report. */
+export function createLlm({ url, key, model, extra = {} }) {
+  const post = async (body, signal) =>
+    ok(
+      await fetch(`${url}/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...auth(key) },
+        body: JSON.stringify({ model, ...extra, ...body }),
+        signal,
+      }),
+      "language model",
+    );
+  return {
+    async *stream(messages, signal) {
+      const res = await post({ messages, stream: true, temperature: 0.3, max_tokens: 220 }, signal);
+      const decoder = new TextDecoder();
+      let rest = "";
+      for await (const chunk of res.body) {
+        rest += decoder.decode(chunk, { stream: true });
+        const lines = rest.split("\n");
+        rest = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          const data = line.slice(5).trim();
+          if (data === "[DONE]") return;
+          const piece = JSON.parse(data).choices?.[0]?.delta?.content;
+          if (piece) yield piece;
+        }
+      }
+    },
+    async json(messages, schema, name, signal = AbortSignal.timeout(180_000)) {
+      let problem;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await post(
+          { messages, temperature: 0, max_tokens: 1200, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
+          signal,
+        );
+        const text = (await res.json()).choices?.[0]?.message?.content ?? "";
+        try {
+          const value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+          const missing = schema.required.filter((k) => !(k in value));
+          if (!missing.length) return value;
+          problem = `missing ${missing.join(", ")}`;
+        } catch (error) {
+          problem = error.message;
+        }
+      }
+      throw new Error(`language model returned no valid ${name}: ${problem}`);
+    },
+  };
+}
