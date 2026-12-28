@@ -39,7 +39,7 @@ export const voiceScripts: readonly VoiceScript[] = [
   {
     id: "guide",
     href: "/guide",
-    title: { bg: "Писма", de: "Briefe" },
+    title: { bg: "Качи писмо или документ", de: "Brief oder Dokument hochladen" },
     text: {
       bg: "Получил си писмо и не го разбираш? Снимай го. Ще видиш кой го е пратил, какво иска и до кога. После аз подготвям отговор на немски, ти го четеш и го изпращаш с един клик.",
       de: "Du hast einen Brief bekommen und verstehst ihn nicht? Mach ein Foto. Du siehst, wer ihn geschickt hat, was er will und bis wann. Dann bereite ich die Antwort auf Deutsch vor, du liest sie und sendest sie mit einem Klick.",
