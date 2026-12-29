@@ -5,7 +5,8 @@ export const LANGUAGES = {
     opening: (client) =>
       `Guten Tag, ich rufe im Auftrag von ${client} an. Ich bin Horizon, eine künstliche Intelligenz der neuesten Generation. Darf ich das Gespräch aufzeichnen, damit ich es danach in der Muttersprache erklären kann?`,
     stillThere: "Hallo, sind Sie noch da?",
-    waiting: "Ja, gerne, ich warte.",
+    waiting: "Ja, gerne, ich bleibe so lange am Telefon.",
+    goodbye: "Auf Wiederhören, einen schönen Tag noch.", // instead of a goodbye that stands alone: the voice babbles after two words
     giveUp: "Ich kann Sie leider nicht hören. Ich versuche es später noch einmal. Auf Wiederhören.",
     trouble: "Entschuldigung, ich habe gerade ein technisches Problem und melde mich noch einmal. Auf Wiederhören.",
     repeat: "Entschuldigung, das habe ich akustisch nicht verstanden. Können Sie das bitte wiederholen?",

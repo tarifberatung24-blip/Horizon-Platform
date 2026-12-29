@@ -45,7 +45,7 @@ it("makes a short sentence again when the voice babbles after it, and never lets
   try {
     expect(await seconds(1100)).toEqual([1.1, 1]);
     expect(await seconds(8000, 1100)).toEqual([1.1, 2]);
-    expect(await seconds(8000)).toEqual([2.5, 3]);
+    expect(await seconds(8000)).toEqual([1.6, 3]);
   } finally {
     globalThis.fetch = real;
   }

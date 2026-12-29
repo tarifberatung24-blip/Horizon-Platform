@@ -2,7 +2,7 @@
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
 import { forCall, language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
-import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
+import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isBareGoodbye, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
 
 const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
 const SHORT_SOUND_MS = 600; // "mhm" while we talk: decided sooner, so that we go on without a gap
@@ -73,7 +73,8 @@ export class Conversation {
     return frame;
   }
 
-  async speak(text, { turn = this.turn, signal, answers = 0 } = {}) {
+  async speak(sentence, { turn = this.turn, signal, answers = 0 } = {}) {
+    const text = this.lang.goodbye && isBareGoodbye(sentence) ? this.lang.goodbye : sentence;
     const item = { text, frames: [], pos: 0, answers, open: true };
     const start = () => this.queue.includes(item) || this.queue.push(item);
     try {

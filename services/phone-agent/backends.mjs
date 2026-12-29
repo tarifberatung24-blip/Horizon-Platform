@@ -49,7 +49,7 @@ const ZONOS_LANGUAGES = { en: "en_us", fr: "fr_fr", pt: "pt_br", zh: "cmn" };
 
 /** This voice sometimes goes on babbling after the words, above all after very short sentences. */
 const SHORT_TEXT = 40;
-const longestMs = (text) => (text.length < SHORT_TEXT ? 700 + text.length * 110 : 2000 + text.length * 160);
+const longestMs = (text) => (text.length < SHORT_TEXT ? 600 + text.length * 60 : 1500 + text.length * 100);
 
 /** `voice` is the id the server lists under /v2/speakers. `stream()` gives the sound while it is made. */
 function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {

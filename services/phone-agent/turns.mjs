@@ -96,6 +96,9 @@ const GOODBYE = /auf wieder(?:hören|sehen|schauen)|tschüss|дочуване|д
 /** A farewell. Once the agent has said it, the call may end even if the model forgot the [ENDE] mark. */
 export const isGoodbye = (text) => GOODBYE.test(text);
 
+/** "Auf Wiederhören.", "Gut, tschüss!": a goodbye and nothing else. */
+export const isBareGoodbye = (text) => /^(?:(?:gut|danke|ja|okay|dann|also|und),?\s+){0,2}(?:auf wiederhören|tschüss)[\s.!]*$/iu.test(text.trim());
+
 /** "Auf Wiederhören" at the end of a sentence comes back from the recogniser as "auf jeder höheren" or "verfeder hören". */
 const GOODBYE_MISHEARD = /eder\s?hö(?:ren|heren)\P{L}*$/iu;
 export const saysGoodbye = (text) => isGoodbye(text) || GOODBYE_MISHEARD.test(text);

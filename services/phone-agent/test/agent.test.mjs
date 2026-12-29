@@ -263,7 +263,7 @@ test("the user can end a running call: it says goodbye and hangs up", async () =
   talk.cancel();
   await play(quiet(7000));
   assert.equal(await Promise.race([talk.done, "still on the line"]), "cancelled");
-  assert.match(talk.transcript.at(-1).text, /Auf Wiederhören\.$/);
+  assert.match(talk.transcript.at(-1).text, /Auf Wiederhören, einen schönen Tag noch\.$/);
 });
 
 test("a cancelled call ends even while the other side goes on talking", async () => {
