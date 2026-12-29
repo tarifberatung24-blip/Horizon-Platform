@@ -47,7 +47,7 @@ export type GuideTopic = {
   sources: GuideSource[]
 }
 
-export type GuideCategoryId = "authorities" | "money" | "everyday"
+export type GuideCategoryId = "authorities" | "money" | "everyday" | "letters"
 
 export type GuideCategory = {
   id: GuideCategoryId

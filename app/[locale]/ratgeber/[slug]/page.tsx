@@ -47,6 +47,9 @@ export default async function GuideTopicPage({ params }: Props) {
   const locale: Locale = isLocale(raw) ? raw : "bg"
   const content = topic.content[locale]
   const isBg = locale === "bg"
+  // A letter guide answers "what does this letter mean": it gets an upload entry
+  // point under the intro, and wording that talks about the letter, not an office.
+  const isLetter = topic.category === "letters"
 
   const otherTopics = guideTopics.filter((item) => item.slug !== slug).slice(0, 4)
   const letter = vorlageForGuide(slug)
@@ -84,9 +87,36 @@ export default async function GuideTopicPage({ params }: Props) {
           <p className="mt-6 text-pretty text-lg leading-8 text-muted-foreground">{content.intro}</p>
         </header>
 
+        {isLetter && (
+          <section className="paper mt-10 p-6 md:p-8" aria-labelledby="upload-heading">
+            <h2 id="upload-heading" className="text-xl font-bold">
+              {isBg ? "Имаш такова писмо пред себе си?" : "Hast du so ein Schreiben vor dir?"}
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+              {isBg
+                ? "Качи снимка или файл на твоето писмо и получи обяснение на български: от кого е, какво иска и до кога."
+                : "Lade ein Foto oder eine Datei deines Schreibens hoch und erhalte eine Erklärung auf Bulgarisch: von wem es ist, was es verlangt und bis wann."}
+            </p>
+            <div className="mt-5">
+              <Button asChild>
+                <Link href={`/${locale}/documents`}>
+                  {isBg ? "Качи писмото си" : "Schreiben hochladen"}
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </section>
+        )}
+
         <section className="mt-12" aria-labelledby="scope-heading">
           <h2 id="scope-heading" className="text-xl font-bold">
-            {isBg ? "Какво прави тази служба" : "Wofür diese Stelle zuständig ist"}
+            {isLetter
+              ? isBg
+                ? "Какво може да е това писмо"
+                : "Was das Schreiben sein kann"
+              : isBg
+                ? "Какво прави тази служба"
+                : "Wofür diese Stelle zuständig ist"}
           </h2>
           <ul className="mt-4 space-y-2.5">
             {content.scope.map((item) => (
@@ -119,7 +149,13 @@ export default async function GuideTopicPage({ params }: Props) {
 
         <section className="mt-12" aria-labelledby="documents-heading">
           <h2 id="documents-heading" className="text-xl font-bold">
-            {isBg ? "Какво да носиш" : "Was mitzubringen ist"}
+            {isLetter
+              ? isBg
+                ? "Какво да подготвиш"
+                : "Was du bereithalten solltest"
+              : isBg
+                ? "Какво да носиш"
+                : "Was mitzubringen ist"}
           </h2>
           <ul className="mt-4 space-y-2.5">
             {content.documents.map((item) => (

@@ -23,6 +23,10 @@ export const GUIDE_SLUGS = [
   "rundfunkbeitrag",
   "mietvertrag",
   "bankkonto",
+  "mahnung",
+  "kindergeld-ablehnung",
+  "steuerbescheid",
+  "jobcenter-bescheid",
 ] as const
 
 export type GuideSlug = (typeof GUIDE_SLUGS)[number]
