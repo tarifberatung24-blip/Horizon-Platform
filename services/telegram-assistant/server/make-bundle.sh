@@ -14,5 +14,5 @@ HEAD
 tar -cz --exclude=__pycache__ config.yaml SOUL.md laptop plugin server | base64
 cat <<'TAIL'
 DATA
-exec bash /opt/telegram-assistant/src/server/install.sh
+exec bash /opt/telegram-assistant/src/server/install.sh "$@"
 TAIL
