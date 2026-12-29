@@ -22,6 +22,39 @@ ENOUGH = (
     "If not, save nothing and tell the owner what you tried and what stopped you. Maybe the example asks for data that does not exist."
 )
 
+# Hermes puts the real folder in place of this when it shows a skill, so a skill still works after the server moves.
+SKILL_DIR = "${HERMES_SKILL_DIR}"
+_PROGRAM = re.compile(r"\b(?:python[\d.]*|bash|sh|node)[ \t]+(?:-\w+[ \t]+)*[\"']?([^\s\"'`]+\.(?:py|sh|js))\b")
+LOAD_FIRST = "Not run: the terminal does not know HERMES_SKILL_DIR. Load the skill with skill_view, which shows the real path, and use that."
+
+
+def programs_outside(tool: str, args: dict[str, Any]) -> Optional[str]:
+    """Why this skill is not saved: it starts a program from the work folder, which the owner may move or delete."""
+    if tool != "skill_manage" or args.get("action") not in {"create", "edit", "patch"}:
+        return None
+    if args.get("file_path") not in (None, "", "SKILL.md"):
+        return None
+    text = str(args.get("content") or args.get("new_string") or "")
+    inside = (f"{SKILL_DIR}/", f"/{args.get('name')}/scripts/")
+    outside = [path for path in _PROGRAM.findall(text) if not any(part in path for part in inside)]
+    if not outside:
+        return None
+    return (f"Not saved: the skill starts {', '.join(dict.fromkeys(outside))}, which is not in the skill. Write the command as "
+            f"`python3 {SKILL_DIR}/scripts/NAME.py` and save again. Then put the program there with skill_manage "
+            'action="write_file", file_path="scripts/NAME.py".')
+
+
+def missing_programs(names: list[str], folder: Path) -> list[str]:
+    """Programs that these saved skills start but do not have."""
+    missing = []
+    for file in folder.rglob("SKILL.md"):
+        if file.parent.name in names:
+            for path in _PROGRAM.findall(file.read_text(encoding="utf-8", errors="replace")):
+                if path.startswith(f"{SKILL_DIR}/") and not (file.parent / path.removeprefix(f"{SKILL_DIR}/")).is_file():
+                    missing.append(Path(path).name)
+    return list(dict.fromkeys(missing))
+
+
 INSTRUCTIONS = """[The owner is teaching you a new skill. This is work to finish now, not a question to answer.]
 Do it in this order:
 1. Read your skill list. If a skill for this exists, load it with skill_view and improve it instead of making a second one.
@@ -37,11 +70,12 @@ Do it in this order:
      words the owner would write when asking for it.
    - then: when to use it, the exact commands that worked, what the owner has to give each time, what failed and why,
      how to check the result, and how to send the file if there is one. Write the steps for any input, not only for this example.
-   - only facts you saw in a source or in a result, with the link of the source. What you did not check does not go in.
+   - only facts you saw in a source or in a result, with the link of the source. What you did not check
+     does not go in: no weekday, limit or cause that you only suppose.
    - no install step: packages you installed stay installed.
-   - put a program longer than 10 lines in the skill with skill_manage action="write_file", file_path="scripts/NAME.py",
-     and let it take its input as arguments.
-5. Run it once more the way the saved skill describes, with a different input.
+   - every program goes into the skill: skill_manage action="write_file", file_path="scripts/NAME.py". It takes its input as
+     arguments. In the skill write its command as `python3 ${HERMES_SKILL_DIR}/scripts/NAME.py`, never the path in your work folder.
+5. Load the saved skill with skill_view, which shows the real path, and run it once more exactly as it says, with a different input.
 6. Answer in Bulgarian, short: what you can do now, the real result of the try, one example of what the owner can write next
    time, and what it cannot do.
 If it did not work, do not save anything. Say what you tried, what exactly stopped you, and what you would need from the owner.
@@ -124,13 +158,16 @@ class Lessons:
             # The last run counts: a skill that worked once and then failed is not proven.
             lesson.worked_after_save = error_in(result) is None
 
-    def finish(self, session_id: str) -> Optional[str]:
+    def finish(self, session_id: str, folder: Optional[Path] = None) -> Optional[str]:
         lesson = self._open.pop(session_id, None)
         if lesson is None:
             return None
         if not lesson.saved:
             return "⚠️ Не съм запазил ново умение."
         names = ", ".join(f"`{name}`" for name in lesson.saved)
+        missing = missing_programs(lesson.saved, folder) if folder else []
+        if missing:
+            return f"🧠 Запазено умение: {names}\n⚠️ Непълно е, липсва програмата: {', '.join(missing)}"
         return f"🧠 Запазено умение: {names}" + (
             "" if lesson.worked_after_save else "\n⚠️ Не съм го пробвал успешно, след като го запазих."
         )

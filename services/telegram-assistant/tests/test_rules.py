@@ -16,7 +16,7 @@ from confirm_first.files import NewFiles  # noqa: E402
 from confirm_first.model_request import prepare  # noqa: E402
 from confirm_first.repeats import Repeats  # noqa: E402
 from confirm_first.sources import Sources  # noqa: E402
-from learn import Lessons, fitting_skills  # noqa: E402
+from learn import Lessons, fitting_skills, programs_outside  # noqa: E402
 from confirm_first.rules import (  # noqa: E402
     DELETE,
     LAPTOP,
@@ -368,6 +368,33 @@ class Learning(unittest.TestCase):
         lessons.saw("s", "skill_manage", {"action": "create", "name": "a"}, '{"success": true}')
         lessons.saw("s", "terminal", {}, '{"output": "1.16", "exit_code": 0, "error": null}')
         self.assertEqual(lessons.finish("s"), "🧠 Запазено умение: `a`")
+
+    def test_a_skill_keeps_its_own_programs(self):
+        def save(content, **more):
+            return programs_outside("skill_manage", {"action": "create", "name": "brief", "content": content, **more})
+
+        for command in ("python3 /var/lib/x/kuendigung.py --an A", "cd /x && python3 k.py", "python3 scripts/k.py", 'bash "/tmp/a.sh"'):
+            self.assertIn("Not saved", save(f"Run `{command}`.") or "", command)
+        for command in ("python3 ${HERMES_SKILL_DIR}/scripts/k.py A", 'python3 "${HERMES_SKILL_DIR}/scripts/k.py"',
+                        "python3 /home/skills/brief/scripts/k.py", "curl https://a.b/c.py", "pdftotext a.pdf"):
+            self.assertIsNone(save(f"Run `{command}`."), command)
+        self.assertIsNone(save("python3 k.py", action="write_file", file_path="scripts/a.py"))
+        with tempfile.TemporaryDirectory() as folder:
+            skill = Path(folder) / "brief"
+            (skill / "scripts").mkdir(parents=True)
+            (skill / "SKILL.md").write_text("`python3 ${HERMES_SKILL_DIR}/scripts/k.py`")
+            for expected in ("липсва програмата: k.py", "Запазено умение: `brief`"):
+                lessons = Lessons()
+                lessons.start("s", "Научи се да правиш писмо")
+                lessons.saw("s", "skill_manage", {"action": "create", "name": "brief"}, '{"success": true}')
+                self.assertIn(expected, lessons.finish("s", Path(folder)))
+                (skill / "scripts/k.py").write_text("print(1)")
+
+    def test_the_folder_variable_never_reaches_the_terminal(self):
+        with mock.patch.object(confirm_first, "_remember_chat", lambda s: confirm_first._chat_by_session.update({s: "chat"})):
+            confirm_first._on_pre_llm_call("s", "x")
+            result = confirm_first._on_pre_tool_call("terminal", {"command": "HERMES_SKILL_DIR=/x; python3 $HERMES_SKILL_DIR/a.py"}, "s")
+            self.assertEqual(result["action"], "block")
 
     def test_ordinary_messages_are_left_alone(self):
         for text in ("Какво време е?", "Научих, че утре вали", None):

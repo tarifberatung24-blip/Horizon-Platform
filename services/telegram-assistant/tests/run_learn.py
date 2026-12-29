@@ -6,6 +6,7 @@ Usage: python3 run_learn.py WORKDIR [LESSON...]     (same surroundings as run_e2
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -13,6 +14,7 @@ import threading
 import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 from fake_telegram import FakeTelegram
 from run_e2e import NEXT, WORK, buttons, make_photo, turn
@@ -35,6 +37,18 @@ class Inbox(BaseHTTPRequestHandler):
 
 def said(new: list[dict]) -> str:
     return "\n".join(m["text"].replace("\\", "") for m in new if not buttons(m))
+
+
+def hide_work_programs(since: float) -> list[str]:
+    """Moves away the programs written during a lesson, so using the skill shows whether it kept its own copy."""
+    hidden = []
+    for folder in {Path(os.environ["HOME"]), WORK}:
+        for file in [*folder.rglob("*.py"), *folder.rglob("*.sh")]:
+            inner = file.relative_to(folder).parts
+            if SKILLS.parent not in file.parents and not any(p.startswith(".") for p in inner) and file.stat().st_mtime >= since:
+                file.rename(file.with_name(file.name + ".moved"))
+                hidden.append(file.name)
+    return hidden
 
 
 def tools_used() -> str:
@@ -108,6 +122,7 @@ if __name__ == "__main__":
             before = {p.parent.name for p in SKILLS.rglob("SKILL.md")}
             FILES.clear()
             print(f"== {name}: {step}", flush=True)
+            started = time.time()
             new, cards, seconds = turn(tg, text.format(w=WORK), answer)
             after = {p.parent.name for p in SKILLS.rglob("SKILL.md")}
             log = tools_used()
@@ -115,6 +130,7 @@ if __name__ == "__main__":
                   f"loaded a skill: {'TOOL skill_view' in log}, files sent {sorted(FILES)}", flush=True)
             print("   BOT:", said(new)[:1200].replace("\n", " / "), flush=True)
             if step == "learn" and use:
+                print("   work programs moved away:", hide_work_programs(started))
                 good = bool(after - before) and "Запазено умение" in said(new)
             else:
                 try:

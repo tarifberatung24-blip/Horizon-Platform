@@ -10,7 +10,7 @@ from typing import Any, Optional
 
 from .busy import install
 from .files import NewFiles
-from .learn import Lessons, error_in, fitting_skills, use_skill_hint
+from .learn import LOAD_FIRST, Lessons, error_in, fitting_skills, programs_outside, use_skill_hint
 from .model_request import prepare
 from .repeats import MESSAGE, Repeats
 from .rules import (
@@ -52,6 +52,10 @@ _idle_sessions: set[str] = set()  # Conversations whose current answer has used 
 _failed_by_session: dict[str, dict[str, str]] = {}  # Per conversation: what was being changed -> the error.
 
 
+def _skills_folder() -> Path:
+    return Path(os.getenv("HERMES_HOME") or Path.home() / ".hermes") / "skills"
+
+
 def _hermes_asks_itself(command: str) -> bool:
     """True when Hermes' own guard will show a card for this command, so ours would be a second one."""
     if os.getenv("TERMINAL_ENV", "local").strip().lower() not in {"", "local"}:
@@ -88,7 +92,7 @@ def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> O
     # A refused action also comes back as an error, and its own line already says so.
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
              claims_work_note(response_text) if session_id in _idle_sessions else None,
-             _sources.note(session_id, response_text), _lessons.finish(session_id)]
+             _sources.note(session_id, response_text), _lessons.finish(session_id, _skills_folder())]
     _idle_sessions.discard(session_id)
     answer = "\n\n".join([_new_files.deliver(session_id, without_secret_requests(response_text)), *filter(None, notes)])
     return answer if answer != response_text else None
@@ -103,7 +107,7 @@ def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -
     _repeats.start(session_id)
     context = _lessons.start(session_id, user_message)
     if context is None:
-        fitting = fitting_skills(user_message, Path(os.getenv("HERMES_HOME") or Path.home() / ".hermes") / "skills")
+        fitting = fitting_skills(user_message, _skills_folder())
         context = use_skill_hint(fitting) if fitting else None
     return {"context": context} if context else None
 
@@ -191,6 +195,9 @@ def _on_pre_tool_call(
         too_long = _lessons.step(session_id, tool_name)
         if too_long:
             return {"action": "block", "message": too_long}
+        outside = programs_outside(tool_name, args)
+        if outside:
+            return {"action": "block", "message": outside}
         judged = args
         key = {"terminal": "command", "execute_code": "code"}.get(tool_name)
         if key:
@@ -201,6 +208,8 @@ def _on_pre_tool_call(
         command = str(args.get("command") or "")
         if tool_name == "execute_code" or tool_name == "terminal" and INLINE_PYTHON.search(command):
             return {"action": "block", "message": USE_A_FILE}
+        if tool_name == "terminal" and "HERMES_SKILL_DIR" in command:
+            return {"action": "block", "message": LOAD_FIRST}
         if tool_name == "terminal" and _repeats.is_stuck(session_id, command):
             return {"action": "block", "message": MESSAGE}
         if reason is None:
