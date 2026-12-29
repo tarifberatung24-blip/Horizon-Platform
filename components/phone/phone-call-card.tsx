@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, Phone, PhoneOff } from "lucide-react"
+import { LiveSound } from "@/components/phone/live-sound"
 import { GlassCard, PillButton } from "@/components/ui/desk"
 import { renderBold } from "@/lib/chat/render-bold"
-import { checkPhoneCall, preparePhoneCall, startPhoneCall, stopPhoneCall } from "@/lib/horizon/phone/actions"
+import { checkPhoneCall, chooseOfferedTime, preparePhoneCall, startPhoneCall, stopPhoneCall } from "@/lib/horizon/phone/actions"
 import { CALL_LANGUAGES, type CallLanguage, type PendingCall, type PhoneReportView } from "@/lib/horizon/phone/job"
 import type { PhonePreview } from "@/lib/horizon/phone/service"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -21,7 +22,7 @@ const field =
   "w-full rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
 
 /** The phone consultant's card, the same in the chat and on the case page. */
-export function PhoneCallCard({ start, titled = true, onCaseId, className }: { start: PhoneCard; /** Off where the page already carries the title. */ titled?: boolean; onCaseId?: (caseId: string) => void; className?: string }) {
+export function PhoneCallCard({ start, titled = true, onCaseId, onReport, className }: { start: PhoneCard; /** Off where the page already carries the title. */ titled?: boolean; onCaseId?: (caseId: string) => void; /** The chat keeps the open offers, so the person can also answer in words. */ onReport?: (caseId: string, report: PhoneReportView) => void; className?: string }) {
   const [card, setCard] = useState<PhoneCard>(start)
   return (
     <GlassCard hover={false} className={cn("w-full space-y-3 p-4", className)}>
@@ -36,8 +37,11 @@ export function PhoneCallCard({ start, titled = true, onCaseId, className }: { s
           }}
         />
       ) : null}
-      {card.step === "calling" ? <Calling caseId={card.caseId} call={card.call} onDone={(report) => setCard({ step: "done", caseId: card.caseId, report })} /> : null}
-      {card.step === "done" ? <PhoneReport caseId={card.caseId} report={card.report} /> : null}
+      {card.step === "calling" ? <Calling caseId={card.caseId} call={card.call} onDone={(report) => {
+        onReport?.(card.caseId, report)
+        setCard({ step: "done", caseId: card.caseId, report })
+      }} /> : null}
+      {card.step === "done" ? <PhoneReport caseId={card.caseId} report={card.report} onReport={onReport} /> : null}
     </GlassCard>
   )
 }
@@ -179,6 +183,7 @@ function Calling({ caseId, call, onDone }: { caseId: string; call: PendingCall; 
         <p className="text-sm font-semibold text-[color:var(--text)]">{copy.states[state].replace("{callee}", call.callee)}</p>
         {running ? <p className="text-xs text-[color:var(--text-muted)]">{stop === "failed" ? copy.stopFailed : copy.canLeave}</p> : null}
       </div>
+      {state === "calling" ? <LiveSound caseId={caseId} callId={call.callId} /> : null}
       {running ? (
         <PillButton variant="glass" icon={PhoneOff} disabled={stop === "sent"} onClick={() => void hangUp()} className="w-full sm:w-auto">
           {stop === "sent" ? copy.stopping : copy.stop}
@@ -189,7 +194,7 @@ function Calling({ caseId, call, onDone }: { caseId: string; call: PendingCall; 
 }
 
 /** What came of a call, and the conversation to listen to: first in the person's language, then as it was. */
-export function PhoneReport({ caseId, report }: { caseId: string; report: PhoneReportView }) {
+export function PhoneReport({ caseId, report, onReport }: { caseId: string; report: PhoneReportView; onReport?: (caseId: string, report: PhoneReportView) => void }) {
   const copy = useLanguage().t.phoneCall
   const src = `/api/horizon/cases/${caseId}/calls/${report.callId}/recording`
   return (
@@ -197,7 +202,75 @@ export function PhoneReport({ caseId, report }: { caseId: string; report: PhoneR
       <p className="text-sm whitespace-pre-wrap text-[color:var(--text)]">{renderBold(report.text)}</p>
       {report.retold ? <Sound label={copy.retold} src={`${src}?sound=retold`} /> : null}
       {report.recording ? <Sound label={copy.recording} src={src} /> : null}
+      {report.offers.length ? <Offers caseId={caseId} report={report} onReport={onReport} /> : null}
     </>
+  )
+}
+
+/** The times the office offered. One tap is the yes for the second call that confirms one. */
+function Offers({ caseId, report, onReport }: { caseId: string; report: PhoneReportView; onReport?: (caseId: string, report: PhoneReportView) => void }) {
+  const { locale, t } = useLanguage()
+  const copy = t.phoneCall
+  const [busy, setBusy] = useState(false)
+  const [wish, setWish] = useState("")
+  const [problem, setProblem] = useState<string | null>(null)
+  const [next, setNext] = useState<PhoneCard | null>(null)
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" })
+
+  async function choose(choice: { date: string; time: string } | { wish: string }) {
+    setBusy(true)
+    setProblem(null)
+    const result = await chooseOfferedTime({ caseId, callId: report.callId, choice, locale }).catch(() => null)
+    if (result?.status === "started") return setNext({ step: "calling", caseId: result.caseId, call: result.call })
+    setProblem(copy.problems[result?.status ?? "not_saved"])
+    setBusy(false)
+  }
+
+  if (next?.step === "calling") return <Follow start={next} onReport={onReport} />
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.offers}</p>
+      <p className="text-xs text-[color:var(--text-muted)]">{copy.confirms}</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        {report.offers.map(({ date, time, place }) => (
+          <PillButton key={`${date}${time}`} variant="glass" disabled={busy} onClick={() => void choose({ date, time })} className="w-full sm:w-auto">
+            {[`${weekday.format(new Date(`${date}T00:00:00Z`))}, ${time}`, place].filter(Boolean).join(" · ")}
+          </PillButton>
+        ))}
+      </div>
+      <details className="group text-xs text-[color:var(--text-muted)]">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-1 font-semibold">{copy.otherTime}<ChevronDown className="size-4 group-open:rotate-180" aria-hidden="true" /></summary>
+        <form
+          className="space-y-2 pb-1"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (wish.trim().length > 1 && !busy) void choose({ wish })
+          }}
+        >
+          <Field label={copy.wish}>
+            <input value={wish} onChange={(event) => setWish(event.target.value)} maxLength={300} className={cn(field, "min-h-11")} />
+          </Field>
+          <PillButton type="submit" variant="accent" icon={Phone} disabled={wish.trim().length < 2 || busy} className="w-full sm:w-auto">{copy.call}</PillButton>
+        </form>
+      </details>
+      {problem ? <p role="alert" className="text-sm text-[color:var(--text)]">{problem}</p> : null}
+    </div>
+  )
+}
+
+/** The second call, under the choice in the same card. */
+function Follow({ start, onReport }: { start: Extract<PhoneCard, { step: "calling" }>; onReport?: (caseId: string, report: PhoneReportView) => void }) {
+  const [report, setReport] = useState<PhoneReportView | null>(null)
+  if (report) return <PhoneReport caseId={start.caseId} report={report} onReport={onReport} />
+  return (
+    <Calling
+      caseId={start.caseId}
+      call={start.call}
+      onDone={(done) => {
+        onReport?.(start.caseId, done)
+        setReport(done)
+      }}
+    />
   )
 }
 

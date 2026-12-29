@@ -1215,6 +1215,18 @@
     "retold": "Das Gespräch in deiner Sprache",
     "past": "Frühere Gespräche",
     "yes": "Ja, ruf an",
+    "offers": "Welcher Termin passt?",
+    "confirms": "Ich rufe noch einmal an und bestätige ihn.",
+    "otherTime": "Andere Zeit",
+    "wish": "Wann kannst du?",
+    "call": "Anrufen",
+    "listen": "Live mithören",
+    "listenStop": "Mithören beenden",
+    "listenStates": {
+      "waiting": "Ich warte, bis die Stelle zustimmt.",
+      "refused": "Die Stelle hat dem Mithören nicht zugestimmt.",
+      "failed": "Kein Ton. Ich versuche es weiter."
+    },
     "recording": "Aufnahme des Gesprächs",
     "canLeave": "Du kannst die Seite schließen. Der Bericht kommt in den Vorgang.",
     "states": {
@@ -1225,6 +1237,7 @@
       "unknown": "Der Anruf bei {callee} hat nicht begonnen."
     },
     "problems": {
+      "answered": "Für diese Termine ist schon gewählt.",
       "invalid": "Prüfe die Felder.",
       "invalid_number": "Prüfe die Nummer. Möglich ist nur eine normale deutsche Nummer.",
       "case_not_found": "Der Vorgang wurde nicht gefunden.",
