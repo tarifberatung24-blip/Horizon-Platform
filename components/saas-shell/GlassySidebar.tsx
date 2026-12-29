@@ -14,6 +14,7 @@ import {
   UserRound,
   PanelLeftClose,
   PanelLeftOpen,
+  Phone,
   BookOpen,
   MessageCircle,
 } from "lucide-react"
@@ -39,6 +40,7 @@ const icons: Record<NavDestinationId, typeof LayoutDashboard> = {
   taxes: Receipt,
   email: MessageCircle,
   vollmacht: ShieldCheck,
+  calls: Phone,
   forum: MessageCircle,
   profile: UserRound,
   security: ShieldCheck,
@@ -91,7 +93,7 @@ export function GlassySidebar({ showAdminLink = false }: { showAdminLink?: boole
                 href={localizedPath(item.href, locale)}
                 label={t.navItems[item.labelKey]}
                 icon={icons[item.id]}
-                active={isDestinationActive(activePath, item.href)}
+                active={isDestinationActive(activePath, item.href, view)}
                 collapsed={collapsed}
               />
             ))}

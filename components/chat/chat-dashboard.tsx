@@ -23,6 +23,9 @@ import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
 import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
 import { renderBold } from "@/lib/chat/render-bold"
+import { PhoneCallCard } from "@/components/phone/phone-call-card"
+import { chooseOfferedTime, preparePhoneCall } from "@/lib/horizon/phone/actions"
+import { detectPhoneTask, matchOffer, type PhoneReportView } from "@/lib/horizon/phone/job"
 import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
 import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { conversationContext, detectLetterTurn } from "@/lib/chat/email-intent"
@@ -158,6 +161,7 @@ export function ChatDashboard({
   const serviceIdRef = useRef<string | null>(startServiceId)
   /** An e-mail request still missing its content; the next message completes it. */
   const emailRequestRef = useRef<string | null>(null)
+  const openOffer = useRef<OpenOffer | null>(null)
   const taskTargetRef = useRef<string | null>(null)
   const documentFilesRef = useRef<Map<string, File>>(new Map())
   const counter = useRef(0)
@@ -498,6 +502,27 @@ export function ChatDashboard({
       return
     }
     add({ id: nextId(), kind: "user", text: message })
+    // "Вторият": the answer to the times the office offered. It is the yes for the call that confirms one.
+    const offered = openOffer.current ?? latestOffer(state.items)
+    const chosen = offered ? matchOffer(message, offered.report.offers) : null
+    if (offered && chosen) {
+      const result = await chooseOfferedTime({ caseId: offered.caseId, callId: offered.report.callId, choice: { date: chosen.date, time: chosen.time }, locale }).catch(() => null)
+      if (result?.status === "started") {
+        openOffer.current = null
+        add({ id: nextId(), kind: "phone", card: { step: "calling", caseId: result.caseId, call: result.call } })
+      } else say(t.phoneCall.problems[result?.status ?? "not_saved"])
+      setSending(false)
+      return
+    }
+    // "Обади се на…": the phone consultant takes it. Where it is not running, the message is answered as before.
+    if (detectPhoneTask(message)) {
+      const preview = await preparePhoneCall({ task: message, caseId: caseIdRef.current }).catch(() => null)
+      if (preview) {
+        add({ id: nextId(), kind: "phone", card: { step: "ask", task: message, preview } })
+        setSending(false)
+        return
+      }
+    }
     // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
     const intent = detectAssistantIntent(message)
     if (intent) {
@@ -668,6 +693,9 @@ export function ChatDashboard({
             onAnswer={answerMissing}
             getCaseId={() => caseIdRef.current}
             onCaseId={rememberCase}
+            onReport={(caseId, report) => {
+              openOffer.current = report.offers.length ? { caseId, report } : null
+            }}
             costProfile={costProfile}
             savedContract={savedContract}
             onContractSaved={setSavedContract}
@@ -755,6 +783,7 @@ function ChatBubble({
   onAnswer,
   getCaseId,
   onCaseId,
+  onReport,
   costProfile,
   savedContract,
   onContractSaved,
@@ -775,6 +804,7 @@ function ChatBubble({
   onAnswer: (item: MissingItem, values: Record<string, string>) => void
   getCaseId: () => string | null
   onCaseId: (caseId: string) => void
+  onReport: (caseId: string, report: PhoneReportView) => void
   costProfile: CostProfilePrefill | null
   savedContract: EditableContractFields | null
   onContractSaved: (fields: EditableContractFields) => void
@@ -803,6 +833,8 @@ function ChatBubble({
       </p>
     )
   }
+
+  if (item.kind === "phone") return <PhoneCallCard start={item.card} onCaseId={onCaseId} onReport={onReport} className="max-w-[95%] self-start rounded-bl-md" />
 
   if (item.kind === "assistant_start") return <AssistantStartCard form={item.form} locale={locale} />
 
@@ -1215,6 +1247,17 @@ function SchufaPlanCard({ plan }: { plan: SchufaPlan }) {
 }
 
 type EmailCallbackNotice = { kind: "success" } | { kind: "error"; error: string | null }
+
+type OpenOffer = { caseId: string; report: PhoneReportView }
+
+/** The newest report in the thread that still waits for a choice. */
+function latestOffer(items: ChatItem[]): OpenOffer | null {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const item = items[i]
+    if (item.kind === "phone" && item.card.step === "done" && item.card.report.offers.length) return { caseId: item.card.caseId, report: item.card.report }
+  }
+  return null
+}
 
 function emailCallbackNotice(callback: ChatEmailCallback | null | undefined): EmailCallbackNotice | null {
   if (!callback) return null

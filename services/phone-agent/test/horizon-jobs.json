@@ -1,0 +1,32 @@
+{
+  "familienkasse": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "number": "+493023125103",
+    "client": "Елена Тестова",
+    "callee": "Familienkasse Musterstadt",
+    "task": "Обади се на Familienkasse и питай защо още не е платено детското за ноември и какво трябва да направя.",
+    "context": "Fall: Kindergeld November\n\nStelle: Familienkasse Musterstadt\n\nBrief von Familienkasse Musterstadt: Kindergeld November\nFamilienkasse Musterstadt\nTelefon: 030 23125103\nKindergeldnummer: 999FK000001\n\nBescheid vom 2. Oktober 2026\n\nSehr geehrte Frau Testova,\nIhr Antrag auf Kindergeld ist bewilligt. Sie erhalten ab Oktober 2026 monatlich 259,00 Euro auf das Konto [IBAN].",
+    "callLanguage": "de",
+    "reportLanguage": "bg"
+  },
+  "strom": {
+    "id": "22222222-1111-4111-8111-111111111111",
+    "number": "+493023125104",
+    "client": "Стоян Пробов",
+    "callee": "Muster Energie",
+    "task": "Обади се на Muster Energie и питай кога ще ми върнат парите от годишната сметка.",
+    "context": "Fall: Jahresabrechnung Strom\n\nStelle: Muster Energie\n\nBrief von Muster Energie: Jahresabrechnung Strom\nMuster Energie\nServicenummer: 030 23125104\nKundennummer: 5550042\n\nJahresabrechnung vom 1. Dezember 2026\n\nSehr geehrter Herr Probov,\nIhr Guthaben beträgt 130,00 Euro.",
+    "callLanguage": "de",
+    "reportLanguage": "bg"
+  },
+  "inkasso": {
+    "id": "33333333-1111-4111-8111-111111111111",
+    "number": "+493023125101",
+    "client": "Иван Примеров",
+    "callee": "Muster Inkasso GmbH",
+    "task": "Обади се на Muster Inkasso, питай за какво е дългът и поискай разсрочване, най-много 60 евро на месец.",
+    "context": "Fall: Mahnung Muster Inkasso\n\nStelle: Muster Inkasso GmbH\n\nBrief von Muster Inkasso GmbH: Mahnung Muster Inkasso\nMuster Inkasso GmbH\nTel.: 030 23125101, Fax: 030 23125199\nAktenzeichen: 77-1234\n\n15. Dezember 2026\n\nSehr geehrter Herr Primerov,\nwir fordern Sie auf, 480,00 Euro bis zum 15. Januar 2027 zu zahlen.",
+    "callLanguage": "de",
+    "reportLanguage": "bg"
+  }
+}

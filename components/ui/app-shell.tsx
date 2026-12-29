@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import {
   Bell,
   BookOpen,
@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageCircle,
+  Phone,
   PanelLeftOpen,
   Receipt,
   ShieldCheck,
@@ -53,6 +54,7 @@ const icons: Record<NavDestinationId, LucideIcon> = {
   taxes: Receipt,
   email: MessageCircle,
   vollmacht: ShieldCheck,
+  calls: Phone,
   forum: MessageCircle,
   profile: UserRound,
   security: ShieldCheck,
@@ -104,6 +106,7 @@ export function LightAppShell({
   const { locale, t } = useLanguage()
   const pathname = usePathname() ?? "/"
   const activePath = stripLocale(pathname)
+  const view = useSearchParams()?.get("view") ?? null
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
 
@@ -200,7 +203,7 @@ export function LightAppShell({
               )}
               <ul className="space-y-1">
                 {group.items.map((item) => {
-                  const active = isDestinationActive(activePath, item.href)
+                  const active = isDestinationActive(activePath, item.href, view)
                   const Icon = icons[item.id]
                   const label = t.navItems[item.labelKey]
                   return (

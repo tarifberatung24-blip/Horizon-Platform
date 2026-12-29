@@ -15,8 +15,8 @@ import de from "@/messages/de.json"
 describe("HORIZON navigation model", () => {
   it("keeps every destination inside the authentication boundary", () => {
     for (const item of navDestinations) {
-      expect(isProtectedAppPath(`/bg${item.href}`)).toBe(true)
-      expect(isProtectedAppPath(`/de${item.href}`)).toBe(true)
+      expect(isProtectedAppPath(`/bg${item.href.split("?")[0]}`)).toBe(true)
+      expect(isProtectedAppPath(`/de${item.href.split("?")[0]}`)).toBe(true)
     }
   })
 
@@ -89,6 +89,9 @@ describe("HORIZON navigation model", () => {
     expect(isDestinationActive("/steuer/review", "/steuer")).toBe(true)
     expect(isDestinationActive("/konto/sicherheit/mfa", "/konto/sicherheit")).toBe(true)
     expect(isDestinationActive("/protected", "/konto/sicherheit")).toBe(false)
+    expect(isDestinationActive("/dashboard", "/dashboard", "calls")).toBe(false)
+    expect(isDestinationActive("/dashboard", "/dashboard?view=calls", "calls")).toBe(true)
+    expect(isDestinationActive("/dashboard", "/dashboard?view=calls")).toBe(false)
   })
 
   it("resolves every destination at the localized path the navigation links to", () => {
@@ -103,7 +106,7 @@ describe("HORIZON navigation model", () => {
       [...catchAll.matchAll(/"?([A-Za-z0-9/\-]+)"?\s*:\s*[A-Z][A-Za-z]*Page/g)].map((m) => m[1]),
     )
     for (const item of navDestinations) {
-      const slug = item.href.slice(1)
+      const slug = item.href.slice(1).split("?")[0]!
       const dedicated = existsSync(path.join(process.cwd(), "app/[locale]", slug, "page.tsx"))
       if (!dedicated) {
         expect(keys, `/${slug} must be a catch-all key or have a dedicated page`).toContain(slug)

@@ -8,6 +8,7 @@
 
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
+import type { PhoneCard } from "@/components/phone/phone-call-card"
 import type { DocumentKind } from "./document-kind"
 import type { RoutedDocumentData } from "./document-router"
 import type { LetterFailure } from "./letter-turn"
@@ -19,6 +20,8 @@ export type ChatItem =
   | { id: string; kind: "assistant"; text: string }
   /** A typed request for a guided assistant: a card with one button that opens it. */
   | { id: string; kind: "assistant_start"; form: "kindergeld" | "steuer" }
+  /** The phone consultant: a task to confirm, a call under way, or its report. */
+  | { id: string; kind: "phone"; card: PhoneCard }
   | {
       id: string
       kind: "document"

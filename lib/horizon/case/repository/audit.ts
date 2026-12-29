@@ -43,6 +43,19 @@ export class AuditRepository extends RepositoryCore {
     return ok(mapAudit(data))
   }
 
+  /** The user's own events of these kinds across all their cases, newest first. */
+  async listMyAudit(actions: readonly string[], limit: number): Promise<RepoResult<CaseAuditEvent[]>> {
+    const { data, error } = await this.client
+      .from("audit_events")
+      .select("*")
+      .eq("actor_id", this.userId)
+      .in("action", [...actions])
+      .order("created_at", { ascending: false })
+      .limit(limit)
+    if (error) return fail(error.message)
+    return ok((data ?? []).map(mapAudit))
+  }
+
   /** Audit reads are scoped to the acting user as well as the case. */
   async listAudit(caseId: string): Promise<RepoResult<CaseAuditEvent[]>> {
     const { data, error } = await this.client

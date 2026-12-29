@@ -7,6 +7,7 @@ import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { CvBuilderView } from "@/components/jobs/cv-builder-view"
 import { JobSearchView } from "@/components/jobs/job-search-view"
+import { CallsView } from "@/components/phone/calls-view"
 import { RightsView } from "@/components/benefits/rights-view"
 import { LetterExplainerView } from "@/components/letters/letter-explainer-view"
 import { toDeadlineState } from "@/lib/letters/deadline-guard"
@@ -27,6 +28,9 @@ import { isLocale, defaultLocale } from "@/lib/i18n/dictionaries"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
 import { buildChatHistory, type HistoryLetter } from "@/lib/chat/history"
+import { isPhoneAvailable } from "@/lib/horizon/phone/agent-client"
+import { listCalls } from "@/lib/horizon/phone/service"
+import { openOffers, openPhoneCalls } from "@/lib/horizon/phone/job"
 import { LETTER_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
@@ -36,6 +40,7 @@ const OVERVIEW_VIEW = "overview"
 const JOBS_VIEW = "jobs"
 const CV_VIEW = "cv"
 const RIGHTS_VIEW = "rights"
+const CALLS_VIEW = "calls"
 
 export default async function DashboardPage({
   searchParams,
@@ -82,6 +87,13 @@ export default async function DashboardPage({
 
   // "What am I entitled to": short questions, then the benefits that may apply. Nothing is stored.
   if (params.view === RIGHTS_VIEW) return <RightsView />
+
+  // The phone consultant: a new call, the calls under way and the past conversations of every case.
+  if (params.view === CALLS_VIEW) {
+    const { repository } = await createCaseEngine()
+    const overview = repository ? await listCalls(repository) : { pending: [], reports: [] }
+    return <CallsView available={Boolean(repository) && isPhoneAvailable()} overview={overview} />
+  }
 
   const householdId = await ensureHousehold(supabase)
 
@@ -148,8 +160,9 @@ export default async function DashboardPage({
     let initialItems: ReturnType<typeof buildChatHistory> = []
     if (continued?.data && chatEngine.repository) {
       const runEngine = await createAgentRunService()
-      const [messages, runs] = await Promise.all([
+      const [messages, audit, runs] = await Promise.all([
         chatEngine.repository.listMessages(continued.data.id),
+        chatEngine.repository.listAudit(continued.data.id),
         runEngine.service && runEngine.schemaReady
           ? runEngine.service.runs.listRuns({ caseId: continued.data.id, limit: 20 })
           : Promise.resolve({ data: [], error: null }),
@@ -173,6 +186,8 @@ export default async function DashboardPage({
         caseId: continued.data.id,
         signerName,
         letters,
+        pendingCalls: openPhoneCalls(audit.data ?? []),
+        openOffers: openOffers(audit.data ?? []),
         messages: messages.data ?? [],
         runs: runs.data ?? [],
       })

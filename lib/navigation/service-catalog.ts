@@ -154,6 +154,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     benefit: { bg: "Въпроси по твоите потвърдени данни", de: "Fragen zu deinen bestätigten Daten" }
   },
   {
+    id: "phone",
+    href: "/dashboard?view=calls",
+    title: { bg: "Телефонен консултант", de: "Telefonberater" },
+    detail: { bg: "Обажда се вместо теб и ти дава отчет", de: "Ruft für dich an und gibt dir einen Bericht" },
+    terms: { bg: "обади се телефон обаждане разговор учреждение час термин", de: "anrufen telefon anruf gespräch behörde termin" },
+  },
+  {
     id: "jobs",
     href: "/dashboard?view=jobs",
     title: { bg: "Намери работа в Германия", de: "Arbeit in Deutschland finden" },

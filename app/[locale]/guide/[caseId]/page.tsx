@@ -8,6 +8,9 @@ import { isLocale } from "@/lib/i18n/dictionaries"
 import { WorkspacePage } from "@/components/layout/workspace-page-header"
 import { CaseWorkspace } from "@/components/guide/case-workspace"
 import { BrandText } from "@/components/brand/horizon-wordmark"
+import { CasePhonePanel } from "@/components/phone/case-phone-panel"
+import { isPhoneAvailable } from "@/lib/horizon/phone/agent-client"
+import { openOffers, openPhoneCalls, phoneReportView } from "@/lib/horizon/phone/job"
 import { loadGuideReadiness } from "@/lib/horizon/guide/readiness"
 
 export const dynamic = "force-dynamic"
@@ -103,6 +106,16 @@ export default async function GuideCasePage({
               ? "Deine Situationsbeschreibung konnte nicht gespeichert werden. Du kannst sie unten erneut einfügen."
               : "Описанието на ситуацията не можа да се запази. Можеш да го поставиш отново по-долу."}
           </p>
+        ) : null}
+
+        {isPhoneAvailable() ? (
+          <div className="mt-6">
+            <CasePhonePanel
+              caseId={caseId}
+              pending={openPhoneCalls(audit.data ?? [])}
+              reports={(messages.data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit.data ?? [])) ?? [])}
+            />
+          </div>
         ) : null}
 
         <CaseWorkspace

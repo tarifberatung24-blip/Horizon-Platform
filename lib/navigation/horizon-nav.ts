@@ -23,6 +23,7 @@ export type NavDestinationId =
   | "taxes"
   | "email"
   | "vollmacht"
+  | "calls"
   | "forum"
   | "profile"
   | "security"
@@ -80,6 +81,7 @@ export const navGroups: readonly NavGroup[] = [
     id: "services",
     labelKey: "services",
     items: [
+      { id: "calls", href: "/dashboard?view=calls", labelKey: "calls" },
       { id: "email", href: "/konto/integrationen/email", labelKey: "email" },
       { id: "forum", href: "/forum", labelKey: "forum" },
     ],
@@ -105,10 +107,16 @@ export function findDestination(id: NavDestinationId): NavDestination {
   return found
 }
 
+const viewOf = (href: string) => new URLSearchParams(href.split("?")[1] ?? "").get("view")
+
 /**
  * A destination is active when the path is the destination itself or a nested route under it.
  * `/konto/sicherheit` is matched directly; it is not under the `/protected` alias prefix.
  */
-export function isDestinationActive(path: string, href: string): boolean {
+export function isDestinationActive(path: string, href: string, view: string | null = null): boolean {
+  const ownView = viewOf(href)
+  if (ownView) return path === href.split("?")[0] && view === ownView
+  // On `/dashboard?view=calls` the calls entry is the active one, not the chat.
+  if (path === href && view && navDestinations.some((item) => item.href.startsWith(`${href}?`) && viewOf(item.href) === view)) return false
   return path === href || path.startsWith(`${href}/`)
 }

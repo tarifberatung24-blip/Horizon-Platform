@@ -1,0 +1,33 @@
+; Phone line. Copy to /etc/asterisk/pjsip.conf and fill in the data of the provider.
+; Never commit the filled-in file.
+[transport-udp]
+type=transport
+protocol=udp
+bind=0.0.0.0
+
+[line]
+type=registration
+outbound_auth=line-auth
+server_uri=sip:PROVIDER_HOST
+client_uri=sip:SIP_USER@PROVIDER_HOST
+
+[line-auth]
+type=auth
+auth_type=userpass
+username=SIP_USER
+password=SIP_PASSWORD
+
+[line]
+type=aor
+contact=sip:PROVIDER_HOST
+
+[line]
+type=endpoint
+context=incoming-blocked
+disallow=all
+allow=alaw
+outbound_auth=line-auth
+aors=line
+from_user=SIP_USER
+from_domain=PROVIDER_HOST
+direct_media=no

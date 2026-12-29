@@ -10,6 +10,8 @@ import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
 const de = getDictionary("de")
 const bg = getDictionary("bg")
 
+// Server actions: the browser only ever gets a reference to them.
+vi.mock("@/lib/horizon/phone/actions", () => ({}))
 vi.mock("next/navigation", () => ({
   usePathname: () => "/de/dashboard",
   useSearchParams: () => new URLSearchParams(),
