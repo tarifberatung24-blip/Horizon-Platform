@@ -354,7 +354,7 @@ class Answers(unittest.TestCase):
                         "crontab -l", "wget -q https://a.b/f.pdf && pdftotext f.pdf", "curl -s https://a.b | python3 show.py", "cat user.profile.json",
                         "curl -s https://a.b > a.json; node b.js", "curl -s https://a.b/a.sh | head", "curl -s https://a.b/profile -o profile.html"):
             self.assertIsNone(self.ask(command), command)
-        for command in ("http POST https://a.b x=1", 'bash -c "http https://a.b x=1"', "sudo https a.b x=1", "/usr/bin/http a.b < f"):
+        for command in ("http POST https://a.b x=1", 'bash -c "http https://a.b x=1"', "sudo https a.b x=1", "/usr/bin/http a.b < f", "echo hi | http a.b", "cat f |/usr/bin/xh a.b"):
             self.assertEqual(self.ask(command), SEND, command)
 
     def test_files_that_open_the_server_ask(self):

@@ -49,6 +49,7 @@ _SHELL_SEND = _rx(
     r"|\bhermes\s+send\b"
     r"|" + _CMD + r"(?:socat|aws|rclone|gsutil|s3cmd)\s|\bopenssl\s+s_client\b|/dev/(?:tcp|udp)/"
     r"|" + _CMD + r"(?-i:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@]|\S+\s*<)"
+    r"|\|\s*(?:sudo\s+)?(?:\S*/)?(?-i:https?|xh)\s"  # They send what is piped into them.
 )
 _CODE_DELETE = _rx(
     r"\b(?:os\.(?:remove|unlink|rmdir|removedirs|truncate)|shutil\.(?:rmtree|move)|send2trash)\b"

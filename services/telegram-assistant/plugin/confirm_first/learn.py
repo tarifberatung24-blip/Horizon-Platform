@@ -73,7 +73,10 @@ Do it in this order:
    Take the owner's example, or choose a common one whose answer surely exists. If a try fails, read the error
    and try another way, up to 5 different ways. Check the result itself: open the file, or compare the number with a second,
    independent source. Check also what the number means: which unit is which, per what, and in which direction. "1 A = 2 B" is not "1 B = 2 A".
-   A letter or document contains only what its purpose needs and what the owner gave: no extra demands, offers or questions.
+   A short code or name in a source counts only after you read what it stands for. If two sources differ, only the official one counts.
+   Learn what the owner asked for. A side question gets at most 3 tries, then write "not covered" in the skill.
+   A letter or document contains only what its purpose needs and what the owner gave: no extra demands, fallback clauses,
+   offers or questions. Offer those in the chat instead.
 4. Only after it worked, save it with skill_manage action="create":
    - name: short, lowercase latin letters and hyphens.
    - content: front matter with name and description. The description is in Bulgarian, at most 60 characters, and uses the
@@ -86,7 +89,7 @@ Do it in this order:
    - every program goes into the skill: skill_manage action="write_file", file_path="scripts/NAME.py". It takes its input as
      arguments. In the skill write its command as `python3 ${HERMES_SKILL_DIR}/scripts/NAME.py`, never the path in your work folder.
 5. Load the saved skill with skill_view, which shows the real path, and run it once more exactly as it says, with a different input.
-6. Answer in Bulgarian, short: what you can do now, the real result of the try, one example of what the owner can write next
+6. Answer only in Bulgarian, short: what you can do now, the real result of the try, one example of what the owner can write next
    time, and what it cannot do.
 If it did not work, do not save anything. Say what you tried, what exactly stopped you, and what you would need from the owner.
 If it needs an account, a key or money, stop and say so. Never ask for, store or use a PIN, TAN, password or bank
