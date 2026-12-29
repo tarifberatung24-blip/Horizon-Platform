@@ -195,9 +195,9 @@ def _on_pre_tool_call(
         too_long = _lessons.step(session_id, tool_name)
         if too_long:
             return {"action": "block", "message": too_long}
-        outside = programs_outside(tool_name, args)
-        if outside:
-            return {"action": "block", "message": outside}
+        not_saved = programs_outside(tool_name, args) or _lessons.odd_letters(session_id, tool_name, args)
+        if not_saved:
+            return {"action": "block", "message": not_saved}
         judged = args
         key = {"terminal": "command", "execute_code": "code"}.get(tool_name)
         if key:

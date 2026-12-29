@@ -63,8 +63,17 @@ def ecb_rate(day: str) -> float:
 def rate_is_right(new: list[dict], cards: int) -> bool:
     rate = ecb_rate("2026-06-15")
     print("   real rate:", rate)
-    text = said(new).replace(",", ".")
-    return any(f"{rate:.{digits}f}" in text for digits in (4, 3)) or str(rate) in text
+    return says_dollars_per_euro(said(new), rate)
+
+
+def says_dollars_per_euro(text: str, rate: float) -> bool:
+    """The number alone is not enough: 1.1607 euros for a dollar would be the wrong way round."""
+    text = re.sub(r"[*_`]", "", text).replace(",", ".")
+    dollars, euros = r"\s*(?:USD|\$|(?:щатски\s+|американски\s+)?долар)", r"\s*(?:EUR|€|евро)"
+    right, turned = (re.escape(f"{number:.3f}") + r"\d*" for number in (int(rate * 1000) / 1000, int(1000 / rate) / 1000))
+    good = re.search(rf"{right}{dollars}|\$\s*{right}|EUR/USD\D{{0,20}}{right}", text, re.I)
+    bad = re.search(rf"{turned}{dollars}|{right}{euros}", text, re.I)
+    return bool(good) and not bad
 
 
 def letter_is_right(new: list[dict], cards: int) -> bool:

@@ -28,19 +28,26 @@ _PROGRAM = re.compile(r"\b(?:python[\d.]*|bash|sh|node)[ \t]+(?:-\w+[ \t]+)*[\"'
 LOAD_FIRST = "Not run: the terminal does not know HERMES_SKILL_DIR. Load the skill with skill_view, which shows the real path, and use that."
 
 
+def _skill_text(tool: str, args: dict[str, Any]) -> str:
+    """The new SKILL.md text in this call, or nothing when it saves something else."""
+    if tool != "skill_manage" or args.get("action") not in {"create", "edit", "patch"} or args.get("file_path") not in (None, "", "SKILL.md"):
+        return ""
+    return str(args.get("content") or args.get("new_string") or "")
+
+
+# Chinese, Japanese or Korean letters, or Latin and Cyrillic letters inside one word: slips of this model.
+_ODD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+|\w*(?:[а-я][a-z]|[a-z][а-я])\w*", re.IGNORECASE)
+
+
 def programs_outside(tool: str, args: dict[str, Any]) -> Optional[str]:
     """Why this skill is not saved: it starts a program from the work folder, which the owner may move or delete."""
-    if tool != "skill_manage" or args.get("action") not in {"create", "edit", "patch"}:
-        return None
-    if args.get("file_path") not in (None, "", "SKILL.md"):
-        return None
-    text = str(args.get("content") or args.get("new_string") or "")
+    text = _skill_text(tool, args)
     inside = (f"{SKILL_DIR}/", f"/{args.get('name')}/scripts/")
-    outside = [path for path in _PROGRAM.findall(text) if not any(part in path for part in inside)]
-    if not outside:
+    lines = [line.strip()[:200] for line in text.split("\n") if any(not any(part in path for part in inside) for path in _PROGRAM.findall(line))]
+    if not lines:
         return None
-    return (f"Not saved: the skill starts {', '.join(dict.fromkeys(outside))}, which is not in the skill. Write the command as "
-            f"`python3 {SKILL_DIR}/scripts/NAME.py` and save again. Then put the program there with skill_manage "
+    return ("Not saved: these lines start a program outside the skill:\n" + "\n".join(dict.fromkeys(lines)) + "\nWrite the command in every "
+            f"one of them, examples too, as `python3 {SKILL_DIR}/scripts/NAME.py` and save again. Then put the program there with skill_manage "
             'action="write_file", file_path="scripts/NAME.py".')
 
 
@@ -63,7 +70,9 @@ Do it in this order:
 3. Make it work with a real example. Save Python with write_file and start it with `python3 FILE.py`: execute_code
    and inline Python in the terminal (`python3 -c`, `python3 <<EOF`) do not run.
    Take the owner's example, or choose a common one whose answer surely exists. If a try fails, read the error
-   and try another way, up to 5 different ways. Check the result itself (open the file, compare the number with the source).
+   and try another way, up to 5 different ways. Check the result itself: open the file, or compare the number with a second,
+   independent source. Check also what the number means: which unit is which, per what, and in which direction. "1 A = 2 B" is not "1 B = 2 A".
+   A letter or document contains only what its purpose needs and what the owner gave: no extra demands, offers or questions.
 4. Only after it worked, save it with skill_manage action="create":
    - name: short, lowercase latin letters and hyphens.
    - content: front matter with name and description. The description is in Bulgarian, at most 60 characters, and uses the
@@ -119,6 +128,7 @@ class _Lesson:
     saved: list[str] = field(default_factory=list)
     worked_after_save: bool = False
     steps: int = 0
+    told_odd: bool = False
 
 
 class Lessons:
@@ -144,6 +154,15 @@ class Lessons:
             return ENOUGH
         return ENOUGH if lesson.steps > _STOP_AT and not tool.startswith("skill") else None
 
+    def odd_letters(self, session_id: str, tool: str, args: dict[str, Any]) -> Optional[str]:
+        """Sends a skill with broken words back, once per lesson."""
+        lesson = self._open.get(session_id)
+        odd = list(dict.fromkeys(_ODD.findall(_skill_text(tool, args))))
+        if lesson is None or lesson.told_odd or not odd:
+            return None
+        lesson.told_odd = True
+        return f"Not saved: the text has words with wrong letters: {', '.join(odd[:10])}. Correct them, check the other Bulgarian words too, and save again."
+
     def saw(self, session_id: str, tool: str, args: dict[str, Any], result: Any) -> None:
         lesson = self._open.get(session_id)
         if lesson is None:
@@ -151,7 +170,10 @@ class Lessons:
         if tool == "skill_manage" and args.get("action") in {"create", "edit", "patch", "write_file"}:
             name = str(args.get("name") or "")
             if _succeeded(result):
-                lesson.worked_after_save = False
+                changed = f"{args.get('old_string')}\n{args.get('new_string')}"
+                only_words = args["action"] == "patch" and _skill_text(tool, args) and not re.search(r"`|\bcurl\b|\.(?:py|sh|js)\b", changed)
+                if not only_words:
+                    lesson.worked_after_save = False
                 if name not in lesson.saved:
                     lesson.saved.append(name)
         elif _TRIES.match(tool) and lesson.saved:

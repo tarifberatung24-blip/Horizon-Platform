@@ -390,6 +390,24 @@ class Learning(unittest.TestCase):
                 self.assertIn(expected, lessons.finish("s", Path(folder)))
                 (skill / "scripts/k.py").write_text("print(1)")
 
+    def test_broken_words_in_a_skill_go_back_once(self):
+        lessons = Lessons()
+        lessons.start("s", "Научи се да намираш курса")
+        save = {"action": "create", "name": "a", "content": "Курс за 有一天, умаeнието дава PDF и EUR/USD от https://a.b/x"}
+        message = lessons.odd_letters("s", "skill_manage", save)
+        self.assertIn("有一天, умаeнието.", message)
+        self.assertIsNone(lessons.odd_letters("s", "skill_manage", save))
+        self.assertIsNone(Lessons().odd_letters("s", "skill_manage", save))
+
+    def test_only_new_words_do_not_undo_a_good_try(self):
+        for old, new, expected in (("грешна дума", "вярна дума", True), ("Run `a`", "Run `b`", False), ("x", "python3 k.py", False)):
+            lessons = Lessons()
+            lessons.start("s", "Научи се да правиш писмо")
+            lessons.saw("s", "skill_manage", {"action": "create", "name": "a"}, '{"success": true}')
+            lessons.saw("s", "terminal", {}, '{"exit_code": 0}')
+            lessons.saw("s", "skill_manage", {"action": "patch", "name": "a", "old_string": old, "new_string": new}, '{"success": true}')
+            self.assertEqual("Не съм го пробвал" not in lessons.finish("s"), expected, new)
+
     def test_the_folder_variable_never_reaches_the_terminal(self):
         with mock.patch.object(confirm_first, "_remember_chat", lambda s: confirm_first._chat_by_session.update({s: "chat"})):
             confirm_first._on_pre_llm_call("s", "x")
