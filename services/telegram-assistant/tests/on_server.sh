@@ -43,7 +43,7 @@ echo "== Tasks (fake Telegram)"
 rm -rf "$RUN"
 install -d -o assistant -g assistant "$RUN" "$RUN/tests"
 cp -r voice.ogg run_e2e.py run_learn.py fake_telegram.py turn_log "$RUN/tests/"
-mkdir -p "$RUN/home/plugins" "$RUN/work"
+mkdir -p "$RUN/home/plugins" "$RUN/work" "$RUN/owner"
 cp -r ../plugin/* turn_log "$RUN/home/plugins/"
 cp ../SOUL.md "$RUN/home/"
 sed 's/    - confirm_first/    - confirm_first\n    - turn_log/; s/  mode: manual/  mode: manual\n  destructive_slash_confirm: false/' ../config.yaml > "$RUN/home/config.yaml"
@@ -56,7 +56,8 @@ platforms:
 YAML
 printf 'TELEGRAM_BOT_TOKEN=777:TESTTOKEN\nTELEGRAM_ALLOWED_USERS=4242\nTELEGRAM_HOME_CHANNEL=4242\n' > "$RUN/home/.env"
 chown -R assistant:assistant "$RUN"
-runuser -u assistant -- env HOME=/var/lib/telegram-assistant HERMES_HOME="$RUN/home" TURN_LOG="$RUN/work/turns.log" \
+# A home folder of its own: what a test makes must not turn up for the real assistant. Only the speech model is shared.
+runuser -u assistant -- env HOME="$RUN/owner" HF_HOME=/var/lib/telegram-assistant/.cache/huggingface HERMES_HOME="$RUN/home" TURN_LOG="$RUN/work/turns.log" \
   AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable \
   VIRTUAL_ENV=/var/lib/telegram-assistant/tools SCRIPT="$script" PATH="/var/lib/telegram-assistant/tools/bin:$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
   cd "$HERMES_HOME/../work"
