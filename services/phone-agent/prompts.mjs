@@ -211,7 +211,7 @@ export function translationPrompt(job, lines) {
   return [
     {
       role: "system",
-      content: `Übersetze ein Telefonat zwischen einer künstlichen Intelligenz und ${job.callee} Zeile für Zeile in die Sprache ${name}, natürlich gesprochen, nichts weglassen, nichts hinzufügen. Der Text kommt aus einer Spracherkennung: Offensichtliche Hörfehler übersetzt du nach dem Sinn. Er wird vorgelesen: keine Abkürzungen, keine Sonderzeichen. Zahlen, Daten und Beträge bleiben genau gleich.
+      content: `Übersetze ein Telefonat zwischen einer künstlichen Intelligenz und ${job.callee} Zeile für Zeile in die Sprache ${name}, natürlich gesprochen, nichts weglassen, nichts hinzufügen. Der Text kommt aus einer Spracherkennung: Offensichtliche Hörfehler übersetzt du nach dem Sinn. Er wird vorgelesen: keine Abkürzungen, keine Sonderzeichen. Zahlen, Daten und Beträge bleiben genau gleich. Namen von Personen übersetzt du nie, auch wenn sie ein Wort bedeuten.
 ${spokenGerman(job)}
 JSON: lines mit genau ${lines.length} Einträgen, ohne Nummern und ohne Sprecher.`,
     },
