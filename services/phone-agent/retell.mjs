@@ -2,7 +2,7 @@
 import { pcmToWav } from "./audio.mjs";
 import { createTts } from "./backends.mjs";
 import { inScriptOf, language } from "./languages.mjs";
-import { TRANSLATION_SCHEMA, translationPrompt } from "./prompts.mjs";
+import { TRANSLATION_SCHEMA, proofreadPrompt, translationPrompt } from "./prompts.mjs";
 
 export const RETELL_RATE = 16_000;
 const LINES_AT_ONCE = 12;
@@ -17,7 +17,10 @@ export async function translate(job, transcript, llm) {
     };
     const { lines } = await llm.json(translationPrompt(job, part), TRANSLATION_SCHEMA, "translation", { problem: wrong, maxTokens: 6000 });
     if (wrong({ lines })) throw new Error(`translation: ${wrong({ lines })}`);
-    out.push(...part.map((line, i) => ({ who: line.who, text: lines[i].trim() })));
+    // A failed second look leaves the first translation as it is.
+    const better = await llm.json(proofreadPrompt(job, part, lines), TRANSLATION_SCHEMA, "translation", { problem: wrong, maxTokens: 6000 }).catch(() => null);
+    const said = better && !wrong(better) ? better.lines : lines;
+    out.push(...part.map((line, i) => ({ who: line.who, text: said[i].trim() })));
   }
   return out;
 }

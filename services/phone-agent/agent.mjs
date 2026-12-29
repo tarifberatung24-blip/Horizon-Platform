@@ -13,7 +13,7 @@ import { createLlm, createStt, createTts } from "./backends.mjs";
 import { loadConfig } from "./config.mjs";
 import { Conversation } from "./conversation.mjs";
 import { forCall, inScriptOf, language } from "./languages.mjs";
-import { PLAN_SCHEMA, REPORT_SCHEMA, planPrompt, reportPrompt } from "./prompts.mjs";
+import { PLAN_SCHEMA, REPORT_SCHEMA, REVIEW_SCHEMA, planPrompt, reportPrompt, reviewPrompt } from "./prompts.mjs";
 import { speakConversation, translate } from "./retell.mjs";
 
 export function checkJob(input, allowedNumbers) {
@@ -67,6 +67,23 @@ export class CallControl {
     this.cancelled = true;
     this.talk?.cancel();
   }
+}
+
+/** The report, then a second look that holds every statement against the talk. If that look fails, the first version stays. */
+export async function writeReport(job, plan, transcript, llm, log = () => {}) {
+  const wrongScript = (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`;
+  const draft = await llm.json(reportPrompt(job, plan, transcript), REPORT_SCHEMA, "report", { problem: wrongScript });
+  try {
+    const { report } = await llm.json(reviewPrompt(job, plan, transcript, draft), REVIEW_SCHEMA, "review", {
+      maxTokens: 4000,
+      problem: ({ report }) => REPORT_SCHEMA.required.some((k) => !(k in (report ?? {}))) ? "report is incomplete" : wrongScript(report),
+    });
+    if (REPORT_SCHEMA.required.every((k) => k in (report ?? {})) && !wrongScript(report)) return report;
+    log("error", "the second look at the report was unusable");
+  } catch (error) {
+    log("error", `the second look at the report failed: ${error.message}`);
+  }
+  return draft;
 }
 
 /** The talk in the user's language as a sound file. The report must never wait for it or fail with it. */
@@ -139,9 +156,7 @@ export async function runCall(input, config, log = () => {}, id = randomUUID(), 
   } else {
     await talk.consentCheck;
     log("event", "writing the report");
-    const result = await llm.json(reportPrompt(job, plan, talk.transcript), REPORT_SCHEMA, "report", {
-      problem: (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`,
-    });
+    const result = await writeReport(job, plan, talk.transcript, llm, log);
     const pcm = talk.recording();
     if (pcm) await writeFile(path.join(folder, "recording.wav"), pcmToWav(pcm), { mode: 0o600 });
     const retold = pcm ? await retell(job, talk.transcript, llm, config, folder, log) : null;

@@ -2,6 +2,7 @@
 // It proves nothing about how well the real model understands.
 import http from "node:http";
 
+const REPORT = { outcome: "solved", summary: "Тест", clarified: [], open: [], appointment: null };
 const REPLIES = [
   [/worum geht/i, "Danke. Ich möchte wissen, ob die Unterlagen vom 12. Dezember angekommen sind. Und was fehlt noch?"],
   [/mietvertrag/i, "Verstanden, der Mietvertrag fehlt. Bis wann und wie kann Frau Testova ihn einreichen?"],
@@ -35,7 +36,8 @@ const server = http.createServer(async (req, res) => {
     const value = {
       plan: { goal: "Test", questions: [], constraints: [], facts: [] },
       consent: { recording: refused ? "no" : allowed ? "yes" : "unclear" },
-      report: { outcome: "solved", summary: "Test", clarified: [], open: [], appointment: null },
+      report: REPORT,
+      review: { checks: [], report: REPORT },
     }[schema];
     res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(value) } }] }));
     return;

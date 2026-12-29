@@ -68,7 +68,7 @@ export function patienceMs(text) {
   return /[.!?]$/.test(t) ? 600 : 1100;
 }
 
-const BACKCHANNEL = /^(?:(?:ja|ok(?:ay)?|mhm+|hm+|aha|genau|gut|verstehe|alles klar|ach so|да|добре|ясно|разбирам|так|понятно|tak|dobrze|rozumiem|da|bine|înțeleg|yes|yeah|right|i see)[\s,.!…]*){1,2}$/iu;
+const BACKCHANNEL = /^(?:(?:ja|ok(?:ay)?|m+[-\s]?hm+|hm+|aha|genau|gut|verstehe|alles klar|ach so|да|добре|ясно|разбирам|так|понятно|tak|dobrze|rozumiem|da|bine|înțeleg|yes|yeah|right|i see)[\s,.!…]*){1,2}$/iu;
 
 const SHORT_BUT_MEANT = /halt|stop|nein|moment|wie bitte|was\b|стоп|не\b|нет|чакай|nie\b|nu\b|no\b|wait/iu;
 

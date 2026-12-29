@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { appointmentDate, checkJob } from "../agent.mjs";
+import { appointmentDate, checkJob, writeReport } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
@@ -116,7 +116,7 @@ test("half sentences get more patience than whole ones", () => {
 });
 
 test("listening noises, waiting and recogniser noise", () => {
-  for (const t of ["Mhm.", "Ja, okay.", "Да, добре", "tak"]) assert.ok(isBackchannel(t), t);
+  for (const t of ["Mhm.", "Mm-hmm.", "Ja, okay.", "Да, добре", "tak"]) assert.ok(isBackchannel(t), t);
   assert.ok(!isBackchannel("Ja, aber wer sind Sie?"));
   assert.ok(isBackchannel("Till I'm", 300));
   assert.ok(!isBackchannel("Nein!", 300));
@@ -301,4 +301,36 @@ test("a report in the wrong language is asked for again", async () => {
   assert.equal((await llm.json([{ role: "user", content: "x" }], { required: ["summary"] }, "report", { problem })).summary, "Всичко е изяснено.");
   assert.match(asked[1].at(-1).content, /write Bulgarian/);
   vi.unstubAllGlobals();
+});
+
+test("the translation is read against the original again, and a failed second look keeps the first", async () => {
+  const talk = [{ who: "them", text: "Ich hätte Dienstag um 8 Uhr." }];
+  const answers = [["Аз бих искал вторник в 8 часа."], ["Мога да ви предложа вторник в 8 часа."]];
+  const seen = [];
+  const llm = { json: async (messages) => (seen.push(messages.at(-1).content), { lines: answers[seen.length - 1] }) };
+  assert.equal((await translate(job, talk, llm))[0].text, "Мога да ви предложа вторник в 8 часа.");
+  assert.match(seen[1], /Ich hätte Dienstag[\s\S]*Аз бих искал/);
+
+  for (const second of [() => { throw new Error("down"); }, () => ({ lines: ["Ein deutscher Satz."] }), () => ({ lines: [] })]) {
+    let n = 0;
+    const flaky = { json: async () => (n++ ? second() : { lines: ["Първи превод."] }) };
+    assert.equal((await translate(job, talk, flaky))[0].text, "Първи превод.");
+  }
+});
+
+test("the report is held against the talk, and a failed second look keeps the first", async () => {
+  const talk = [{ who: "them", text: "Den Antrag bitte bis zum 10. Januar per E-Mail." }];
+  const draft = { outcome: "solved", summary: "Искане и IBAN до 10 януари.", clarified: [], open: [], appointment: null };
+  const checked = { ...draft, summary: "Искане по имейл до 10 януари." };
+  const seen = [];
+  const good = { json: async (messages, _s, name) => (seen.push(messages.at(-1).content), name === "report" ? draft : { checks: [], report: checked }) };
+  assert.deepEqual(await writeReport(job, plan, talk, good), checked);
+  assert.match(seen[1], /per E-Mail[\s\S]*Искане и IBAN/);
+
+  for (const review of [() => { throw new Error("down"); }, () => ({ checks: [], report: { ...draft, summary: "Antrag per E-Mail." } }), () => ({ checks: [] })]) {
+    const errors = [];
+    const bad = { json: async (_m, _s, name) => (name === "report" ? draft : review()) };
+    assert.deepEqual(await writeReport(job, plan, talk, bad, (kind) => errors.push(kind)), draft);
+    assert.deepEqual(errors, ["error"]);
+  }
 });
