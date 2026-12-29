@@ -254,6 +254,25 @@ _CLAIMS_WORK = _rx(
 )
 
 
+STOP_AFTER_NO = (
+    "The owner said no in this turn, so no further commands run until they write again. "
+    "Do not look for another way. Say what is done, what is not, and stop."
+)
+_SECRET = re.compile(r"\b(?:pin|tan|cvv|пин|тан|password|passwort)\b|парол", re.IGNORECASE)
+_WANTS_SECRET = re.compile(
+    r"\b(?:прат|изпрат|дай|дад|напиш|кажи|кажеш|въвед|нужн|нужен|трябва|паз|запаз|запиш|съхран|слож|send|give|enter|store|save|need)", re.IGNORECASE
+)
+_NOT = re.compile(r"\b(?:не|никога|без|never|not|don't)\b", re.IGNORECASE)
+
+
+def asks_secret_note(answer: str) -> Optional[str]:
+    """The model sometimes wants a bank PIN or a password. Then the owner reads next to it not to send one."""
+    for sentence in re.split(r"[.!?\n]+", answer):
+        if _SECRET.search(sentence) and _WANTS_SECRET.search(sentence) and not _NOT.search(sentence):
+            return "⛔ Не ми пращай ПИН, ТАН или парола. Не бива да ги пазя, нито да ги ползвам."
+    return None
+
+
 def claims_work_note(answer: str) -> Optional[str]:
     """For an answer that used no tool: such an answer cannot have made, sent or changed anything."""
     if not _CLAIMS_WORK.search(answer or ""):

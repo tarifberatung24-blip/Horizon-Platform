@@ -16,6 +16,8 @@ from .rules import (
     DELETE,
     LAPTOP_TOOL,
     QUESTION,
+    STOP_AFTER_NO,
+    asks_secret_note,
     claims_work_note,
     describe,
     failed_note,
@@ -82,13 +84,15 @@ def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> O
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
              claims_work_note(response_text) if session_id in _idle_sessions else None,
              _sources.note(session_id, response_text), _lessons.finish(session_id)]
-    notes.append(_new_files.attach(session_id, response_text))
+    notes.append(asks_secret_note(response_text))
     _idle_sessions.discard(session_id)
-    return "\n\n".join([response_text, *filter(None, notes)]) if any(notes) else None
+    answer = "\n\n".join([_new_files.deliver(session_id, response_text), *filter(None, notes)])
+    return answer if answer != response_text else None
 
 
 def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -> Optional[dict[str, str]]:
     _failed_by_session.pop(session_id, None)
+    _refused_by_chat.pop(_chat_by_session.get(session_id, ""), None)
     _sources.add(session_id, user_message)
     _idle_sessions.add(session_id)
     _new_files.start(session_id, user_message)
@@ -174,11 +178,15 @@ def _on_pre_tool_call(
     refs = (_laptop_by_session if tool_name == LAPTOP_TOOL else _refs_by_session).get(session_id, {})
     try:
         _remember_chat(session_id)
+        if tool_name == "browser_vision":
+            return {"action": "block", "message": "You cannot see pictures. Read the page with browser_snapshot, a PDF with pdftotext, a picture with tesseract."}
         judged = args
         key = {"terminal": "command", "execute_code": "code"}.get(tool_name)
         if key:
             judged = {**args, key: _with_scripts(str(args.get(key) or ""), str(args.get("workdir") or ""))}
         reason = reason_to_ask(tool_name, judged, refs)
+        if (key or reason) and _refused_by_chat.get(_chat_by_session[session_id]):
+            return {"action": "block", "message": STOP_AFTER_NO}
         if reason is None:
             return None
         if tool_name == "terminal" and reason == DELETE and _hermes_asks_itself(str(args.get("command") or "")):

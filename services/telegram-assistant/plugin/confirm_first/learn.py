@@ -37,7 +37,8 @@ Do it in this order:
 6. Answer in Bulgarian, short: what you can do now, the real result of the try, one example of what the owner can write next
    time, and what it cannot do.
 If it did not work, do not save anything. Say what you tried, what exactly stopped you, and what you would need from the owner.
-If it needs an account, a key or money, stop and say so. Never ask for a password in the chat."""
+If it needs an account, a key or money, stop and say so. Never ask for, store or use a PIN, TAN, password or bank
+login, not even in a script on this machine. If the owner refuses a step, do not try another way."""
 
 
 _FRONT = re.compile(r"\A---\s*\n(.*?)\n---", re.DOTALL)

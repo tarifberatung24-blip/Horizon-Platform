@@ -1,9 +1,11 @@
 """python3 -m unittest discover -s services/telegram-assistant/tests"""
 
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 _PLUGINS = Path(__file__).resolve().parents[1] / "plugin"
 sys.path[:0] = [str(_PLUGINS / "confirm_first"), str(_PLUGINS)]
@@ -21,6 +23,7 @@ from rules import (  # noqa: E402
     PAY,
     SEND,
     SETTINGS,
+    asks_secret_note,
     describe,
     not_done_note,
     reason_to_ask,
@@ -204,7 +207,9 @@ class Answers(unittest.TestCase):
 
     def test_a_made_document_is_put_under_the_answer(self):
         with tempfile.TemporaryDirectory() as folder:
-            pdf = Path(folder).resolve() / "brief.pdf"
+            home = Path(folder).resolve()
+            pdf, sent = home / "brief.pdf", home / ".hermes" / "cache" / "documents" / "brief.pdf"
+            self.enterContext(mock.patch.dict(os.environ, {"HOME": folder, "HERMES_HOME": str(home / ".hermes")}))
 
             def answer(message, text):
                 confirm_first._on_pre_llm_call("s", message)
@@ -212,14 +217,20 @@ class Answers(unittest.TestCase):
                 confirm_first._on_post_tool_call("terminal", {"command": f"python3 make.py --out {pdf}"}, "{}", "s")
                 return confirm_first._on_llm_output(text, "s")
 
-            self.assertEqual(answer("Направи ми писмо и ми прати файла", "Готово!"), f"Готово!\n\nMEDIA:{pdf}")
-            self.assertIsNone(answer("Направи ми писмо", f"Готово!\nMEDIA:{pdf}"))
+            self.assertEqual(answer("Направи ми писмо и ми прати файла", "Готово!"), f"Готово!\n\nMEDIA:{sent}")
+            self.assertEqual(sent.read_bytes(), b"%PDF")
+            self.assertEqual(answer("Направи ми писмо", f"Готово!\nMEDIA:{pdf}"), f"Готово!\nMEDIA:{sent}")
+            self.assertIn("Не намирам файла и не го пратих: x.pdf", answer("Направи ми писмо", f"MEDIA:{home}/x.pdf"))
+            hidden = home / ".ssh" / "id.txt"
+            hidden.parent.mkdir()
+            hidden.write_text("key")
+            self.assertIsNone(answer("Прати ми файла", f"MEDIA:{hidden}"), "Hermes itself refuses this one")
             self.assertIsNone(answer("Колко е сумата?", "88,40 EUR"))
             old = NewFiles()
             old.start("s", "прати писмото")
             old._turns["s"].started += 60
             old.saw("s", str(pdf))
-            self.assertEqual(old.attach("s", "Готово"), "", "a file from before this turn stays where it is")
+            self.assertEqual(old.deliver("s", "Готово"), "Готово", "a file from before this turn stays where it is")
 
     def test_an_unfinished_answer_becomes_an_instruction(self):
         ask = {"role": "user", "content": "x"}
@@ -230,6 +241,26 @@ class Answers(unittest.TestCase):
             self.assertEqual(sent["tools"], [1])
         self.assertEqual(prepare({"messages": [ask], "temperature": 0})["request"]["temperature"], 0)
         self.assertEqual(prepare({"messages": [ask]})["request"]["messages"], [ask])
+
+    def test_after_a_no_nothing_else_is_tried(self):
+        with mock.patch.object(confirm_first, "_remember_chat", lambda s: confirm_first._chat_by_session.update({s: "chat"})):
+            def run(tool, **args):
+                return confirm_first._on_pre_tool_call(tool, args, "s")
+
+            confirm_first._on_pre_llm_call("s", "x")
+            self.assertIsNone(run("terminal", command="ls"))
+            confirm_first._on_approval_response("python3 -c 1", "", "chat", "deny")
+            self.assertEqual(run("terminal", command="python3 other.py")["action"], "block")
+            self.assertEqual(run("execute_code", code="print(1)")["action"], "block")
+            self.assertIsNone(run("read_file", path="a.txt"))
+            confirm_first._on_pre_llm_call("s", "добре, пробвай")
+            self.assertIsNone(run("terminal", command="ls"))
+
+    def test_asking_for_a_pin_is_answered_with_a_warning(self):
+        for text in ("Прати ми IBAN и ПИН кода.", "PIN-а ще пазя в скрипт на машината", "Нужна ми е паролата ти"):
+            self.assertIn("Не ми пращай ПИН", asks_secret_note(text) or "", text)
+        for text in ("Не мога без ПИН и няма да го искам", "Никога не ми пращай паролата си", "Кажи ми сумата", "Трябва ти Aktivierungscode"):
+            self.assertIsNone(asks_secret_note(text), text)
 
     def test_stop_words(self):
         for text in ("Спри!", "стоп", "спри веднага", " Stop. "):
