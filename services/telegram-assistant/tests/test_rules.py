@@ -9,6 +9,8 @@ _PLUGINS = Path(__file__).resolve().parents[1] / "plugin"
 sys.path[:0] = [str(_PLUGINS / "confirm_first"), str(_PLUGINS)]
 
 import confirm_first  # noqa: E402
+from confirm_first.busy import is_stop  # noqa: E402
+from confirm_first.sources import Sources  # noqa: E402
 from learn import Lessons  # noqa: E402
 from rules import (  # noqa: E402
     DELETE,
@@ -156,6 +158,32 @@ class Rules(unittest.TestCase):
         self.assertIn("⚠️ Това върна грешка: `/a.txt` (no space)", answer('{"error": "no space"}'))
         self.assertIsNone(answer('{"error": "no space"}', '{"bytes_written": 3}'))
         self.assertIsNone(answer('{"bytes_written": 3}'))
+
+
+class Answers(unittest.TestCase):
+    def note(self, answer, *calls, asked=""):
+        sources = Sources()
+        sources.add("s", asked)
+        for call in calls:
+            sources.saw("s", *call)
+        return sources.note("s", answer)
+
+    def test_a_site_that_was_never_opened_is_named(self):
+        answer = "6 °C. Източник: https://wttr.in/Berlin."
+        found = '{"data": {"web": [{"url": "https://wttr.in/Berlin"}]}}'
+        self.assertIn("wttr.in", self.note(answer, ("web_search", "{}", found)))
+        self.assertIn("wttr.in", self.note(answer, ("terminal", "curl https://wttr.in/Berlin", '{"error": "denied"}')))
+        self.assertIn("wttr.in", self.note(answer, ("web_extract", "{}", '{"results": [{"url": "https://wttr.in/", "content": "", "error": "x"}]}')))
+        self.assertIsNone(self.note(answer, ("web_extract", "{}", '{"results": [{"url": "https://www.wttr.in/", "content": "6"}]}')))
+        self.assertIsNone(self.note(answer, ("terminal", "curl https://wttr.in/Berlin", '{"output": "6", "exit_code": 0}')))
+        self.assertIsNone(self.note(answer, asked="виж https://wttr.in"))
+        self.assertIsNone(self.note("Готово."))
+
+    def test_stop_words(self):
+        for text in ("Спри!", "стоп", "спри веднага", " Stop. "):
+            self.assertTrue(is_stop(text), text)
+        for text in ("Спри напомнянето за вода", "не спирай", None, ""):
+            self.assertFalse(is_stop(text), text)
 
 
 class Learning(unittest.TestCase):

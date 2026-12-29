@@ -56,6 +56,7 @@ mcp_servers:
 timezone: Europe/Berlin
 
 display:
-  # A message sent during a task joins it. The default would stop the task. /stop still stops at once.
+  # A message sent during a task joins it. The default would stop the task. busy.py tells the owner and handles "спри".
   busy_input_mode: steer
+  busy_ack_enabled: false
   language: en

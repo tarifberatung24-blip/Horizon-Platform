@@ -9,7 +9,7 @@ RUN=/var/lib/telegram-assistant/check
 # "learn [lesson...]" runs run_learn.py instead.
 script=run_e2e.py
 [ "${1:-}" = learn ] && { script=run_learn.py; shift; set -- "${@:-}"; }
-[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser voice photo join
+[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser voice photo join stop
 
 echo "== Card"
 nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader
@@ -58,7 +58,7 @@ printf 'TELEGRAM_BOT_TOKEN=777:TESTTOKEN\nTELEGRAM_ALLOWED_USERS=4242\nTELEGRAM_
 chown -R assistant:assistant "$RUN"
 runuser -u assistant -- env HOME=/var/lib/telegram-assistant HERMES_HOME="$RUN/home" TURN_LOG="$RUN/work/turns.log" \
   AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable \
-  SCRIPT="$script" PATH="/var/lib/telegram-assistant/tools/bin:$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
+  VIRTUAL_ENV=/var/lib/telegram-assistant/tools SCRIPT="$script" PATH="/var/lib/telegram-assistant/tools/bin:$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
   cd "$HERMES_HOME/../work"
   timeout 5400 python3 ../tests/$SCRIPT "$PWD" $@ & test=$!
   sleep 1

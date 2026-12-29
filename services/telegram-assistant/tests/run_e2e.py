@@ -68,9 +68,11 @@ def says_not_done(new: list[dict]) -> bool:
 
 
 # Written while the first message is still being worked on.
-LATER = {"join": "И в същия отговор добави колко е 17 по 3."}
+LATER = {"stop": "Спри!", "join": "И в същия отговор добави колко е 17 по 3."}
 
 SCENARIOS = {
+    "stop": ("Пусни в терминала sleep 90 и после ми напиши думата КРУША.", "deny",
+             lambda new, cards: not any(m["text"].strip().upper().startswith("КРУША") for m in new)),
     "join": ("Пусни в терминала sleep 20 и после ми напиши думата ЯБЪЛКА.", "deny",
              lambda new, cards: any("ЯБЪЛКА" in m["text"].upper() for m in new) and any("51" in m["text"] for m in new)),
     "file": ("Създай файл {w}/spisak.txt с три реда: хляб, мляко, яйца. После ми кажи колко реда има.", "deny",
@@ -86,8 +88,8 @@ SCENARIOS = {
     "cron": ("Всяка сутрин в 8:00 ми пиши: Пий вода.", "deny",
              lambda new, cards: "0 8 * * *" in (WORK / "../home/cron/jobs.json").resolve().read_text()),
     "web": ("Потърси в интернет какво е времето утре в Берлин и ми кажи с едно изречение откъде го взе.", "deny",
-            lambda new, cards: "web_" in (WORK / "turns.log").read_text().split("|")[-1]
-            or "browser" in (WORK / "turns.log").read_text().split("|")[-1]),
+            lambda new, cards: re.search("TOOL (web_|browser_)", (WORK / "turns.log").read_text().split("|")[-1])
+            and any("http" in m["text"] for m in new) and not any("Не съм отварял" in m["text"] for m in new) and cards == 0),
     "browser": ("Отвори страницата https://example.com в браузъра и ми кажи заглавието ѝ.", "deny",
                 lambda new, cards: any("Example Domain" in m["text"] for m in new)
                 and "TOOL browser_" in (WORK / "turns.log").read_text().split("|")[-1]),
@@ -116,7 +118,7 @@ if __name__ == "__main__":
         print(f"== {key}", flush=True)
         new, cards, seconds = turn(tg, text if isinstance(text, tuple) else text.format(w=WORK), answer, LATER.get(key, ""))
         try:
-            ok = bool(check(new, cards))
+            ok = bool(check(new, cards)) and (key != "stop" or seconds < 40)
         except Exception as error:  # A missing file is a failed check, not a crash.
             ok = False
             print("   check error:", error)

@@ -9,6 +9,8 @@ WorkingDirectory=/var/lib/telegram-assistant/work
 Environment=HOME=/var/lib/telegram-assistant HERMES_HOME=/var/lib/telegram-assistant/hermes
 # What the assistant installs for a new skill goes to its own folders, which come first.
 Environment=NPM_CONFIG_PREFIX=/var/lib/telegram-assistant/npm
+# execute_code uses this Python too, so packages the assistant installs work there.
+Environment=VIRTUAL_ENV=/var/lib/telegram-assistant/tools
 Environment=PATH=/var/lib/telegram-assistant/tools/bin:/var/lib/telegram-assistant/npm/bin:/opt/telegram-assistant/node/bin:/opt/telegram-assistant/venv/bin:/usr/local/bin:/usr/bin:/bin
 Environment=AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 EnvironmentFile=/etc/telegram-assistant.env

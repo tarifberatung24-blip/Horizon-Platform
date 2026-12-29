@@ -20,7 +20,8 @@ Do it in this order:
 1. Read your skill list. If a skill for this exists, load it with skill_view and improve it instead of making a second one.
 2. Research how it is really done: web_search, then open the best page itself. Look for a free way without an account.
    Prefer a public API or a Python package. You may install packages with `pip install NAME`; they stay installed.
-3. Make it work with a real example. Take the owner's example, or choose a realistic one. If a try fails, read the error
+3. Make it work with a real example. Use execute_code or a script file: `python3 -c` in the terminal stops to ask the owner.
+   Take the owner's example, or choose a realistic one. If a try fails, read the error
    and try another way, up to 5 different ways. Check the result itself (open the file, compare the number with the source).
 4. Only after it worked, save it with skill_manage action="create":
    - name: short, lowercase latin letters and hyphens.

@@ -146,7 +146,7 @@ fi
 install -d -o assistant -g assistant "$STATE/hermes" "$STATE/work"
 install -d "$STATE/hermes/plugins/confirm_first" "$STATE/hermes/plugins/page_reader"
 install -m 644 "$HERE/config.yaml" "$HERE/SOUL.md" "$STATE/hermes/"
-install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,__init__.py,learn.py,rules.py} "$STATE/hermes/plugins/confirm_first/"
+install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,*.py} "$STATE/hermes/plugins/confirm_first/"
 install -m 644 "$HERE"/plugin/page_reader/{plugin.yaml,__init__.py} "$STATE/hermes/plugins/page_reader/"
 # Its own Python, so "pip install" works while it learns and cannot break Hermes.
 [ -x "$STATE/tools/bin/python" ] || runuser -u assistant -- python3 -m venv "$STATE/tools"
