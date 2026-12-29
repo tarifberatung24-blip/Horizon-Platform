@@ -128,7 +128,16 @@ export function heardPart(text, fraction) {
 
 const word = (parts) => new RegExp(`(?<!\\p{L})(?:${parts})(?!\\p{L})`, "iu");
 const FIRST_PERSON = word("ich|wir|mein\\p{L}*|unser\\p{L}*");
-const PAYING = word("(?:be|ab|ein|zurück|zurückzu|zu)?(?:ge)?zahl(?:e|en|t|ung|ungen)|begleich\\p{L}*|überweis\\p{L}*|tilg\\p{L}*|schulden?|anbieten|biete|anzubieten");
-const ONLY_ASKING = word("ob|kein\\p{L}*|nicht");
-/** "Ich kann 60 Euro anbieten", "Ich möchte die Forderung begleichen": as if the agent were the one who owes. */
-export const speaksAsDebtor = (text) => FIRST_PERSON.test(text) && PAYING.test(text) && !ONLY_ASKING.test(text);
+const PAYS = word("(?:be|ab|an|ein|zurück|zurückzu|zu)?zahl(?:e|en)|zahlt|abzuzahlen|begleich\\p{L}*|überweis\\p{L}*|tilg\\p{L}*|schulden?|anbieten|biete[nt]?|anzubieten|leisten");
+/** "Ivan Primerov möchte …", "er wird …" */
+const CLIENT_WILL = /(?<!\p{L})(?:\p{Lu}\p{L}+|er|sie)\s+(?:möchte|will|wird|würde)(?!\p{L})/u;
+const AGREES = word("einverstanden|stimme|stimmen|nehme|nehmen|akzeptiere|akzeptieren");
+const INSTALMENT = word("Euro|Raten?|Ratenzahlung|Forderung");
+/** "Ich möchte wissen, wann Sie zahlen": about somebody else's paying. */
+const INDIRECT_QUESTION = /(?<!\p{L})(?:ob|wann|warum|weshalb|wieso|wie|wofür|was|welche\p{L}*)\s+(?!(?:ich|wir)(?!\p{L}))/iu;
+const PROMISES_NOTHING = word("versprechen|zusagen|verspreche|zusage");
+/** "Ich kann 60 Euro anbieten", "Er möchte die Forderung begleichen": the agent must not take on a debt for anyone. */
+export function speaksAsDebtor(text) {
+  if (INDIRECT_QUESTION.test(text) || PROMISES_NOTHING.test(text)) return false;
+  return (PAYS.test(text) && (FIRST_PERSON.test(text) || CLIENT_WILL.test(text))) || (AGREES.test(text) && INSTALMENT.test(text));
+}
