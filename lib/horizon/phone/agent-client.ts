@@ -13,6 +13,12 @@ function settings() {
   return url && token && gateEnabled(process.env.HORIZON_PHONE_CALLS_ENABLED) ? { url, token } : null
 }
 
+/** How long one look at a call may take before Horizon gives up on it. */
+export function readTimeoutMs(): number {
+  const configured = Number(process.env.PHONE_AGENT_READ_TIMEOUT_MS)
+  return Number.isFinite(configured) && configured > 0 ? configured : 5_000
+}
+
 export const isPhoneAvailable = () => settings() !== null
 
 export type PhoneJob = {
@@ -58,7 +64,7 @@ export async function sendPhoneJob(job: PhoneJob): Promise<StartResult> {
 export type CallState = { state: "waiting" | "calling" | "failed" | "unknown" } | { state: "done"; report: PhoneReport } | { state: "unreachable" }
 
 export async function readPhoneCall(callId: string): Promise<CallState> {
-  const response = await request(`/calls/${callId}`)
+  const response = await request(`/calls/${callId}`, {}, readTimeoutMs())
   if (response?.status === 404) return { state: "unknown" }
   if (!response?.ok) return { state: "unreachable" }
   const body = (await response.json().catch(() => null)) as { state?: unknown; report?: unknown } | null

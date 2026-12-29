@@ -5,12 +5,16 @@ import type { Locale } from "@/lib/i18n/dictionaries"
 import type { CallState, PhoneJob, StartResult } from "./agent-client"
 import {
   buildCallContext,
+  CALL_CAP_MS,
+  callCapExceeded,
+  callStartedAt,
   isAhead,
   matchCase,
   normalizePhoneNumber,
   openOffers,
   openPhoneCalls,
   PHONE_FINISHED,
+  PHONE_GAVE_UP,
   PHONE_REPORT_KEY,
   phoneReportKey,
   phoneReportView,
@@ -193,6 +197,21 @@ async function finish(repository: CaseEngineRepository, caseId: string, callId: 
   return saved.data?.metadata.mark === mark
 }
 
+/**
+ * The cap: a call that stayed open past 15 minutes is closed as failed, with the reason in the
+ * audit event. The age comes from the trail, so a restart cannot reset it.
+ */
+async function giveUp(repository: CaseEngineRepository, caseId: string, callId: string, startedAt: string): Promise<boolean> {
+  const mark = crypto.randomUUID()
+  const saved = await repository.appendAudit(
+    caseId,
+    PHONE_GAVE_UP,
+    { callId, reason: "cap_exceeded", capMs: CALL_CAP_MS, startedAt, mark },
+    { idempotencyKey: `phone-gave-up:${callId}` },
+  )
+  return saved.data?.metadata.mark === mark
+}
+
 const openCalls = async (repository: CaseEngineRepository, caseId: string) => openPhoneCalls((await repository.listAudit(caseId)).data ?? [])
 
 export type CallProgress =
@@ -230,6 +249,14 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   if (!open) {
     const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit)) ?? []).find((report) => report.callId === callId)
     return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
+  }
+
+  // The cap: past 15 minutes the call is closed as failed. The age comes from the audit trail,
+  // so a restart cannot reset it, and the reason lives in the event.
+  const startedAt = callStartedAt(audit, callId)
+  if (startedAt && callCapExceeded(startedAt)) {
+    await giveUp(repository, caseId, callId, startedAt)
+    return { state: "failed" }
   }
 
   const now = await agent.read(callId)

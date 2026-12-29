@@ -14,6 +14,8 @@ export type CallLanguage = (typeof CALL_LANGUAGES)[number]
 
 export const PHONE_REQUESTED = "phone_call_requested"
 export const PHONE_FINISHED = "phone_call_finished"
+/** A call that stayed open past its cap: closed as failed, with the reason in the event. */
+export const PHONE_GAVE_UP = "phone_call_gave_up"
 /** Marks the case message that carries a call's report; followed by the call id. */
 export const PHONE_REPORT_KEY = "phone-report:"
 
@@ -87,11 +89,24 @@ export function matchOffer(message: string, offers: readonly OfferedTime[]): Off
 
 /** Calls the person said yes to that have no result yet. */
 export function openPhoneCalls(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[]): (PendingCall & { locale: "bg" | "de" })[] {
-  const finished = new Set(audit.filter((event) => event.action === PHONE_FINISHED).map((event) => event.metadata.callId))
+  const finished = new Set(audit.filter((event) => event.action === PHONE_FINISHED || event.action === PHONE_GAVE_UP).map((event) => event.metadata.callId))
   return audit
     .filter((event) => event.action === PHONE_REQUESTED && typeof event.metadata.callId === "string" && !finished.has(event.metadata.callId))
     .map(({ metadata }) => ({ callId: String(metadata.callId), callee: String(metadata.callee ?? ""), locale: metadata.locale === "de" ? "de" : "bg" }))
 }
+
+/**
+ * When a call was created, from the audit trail alone — nothing lives in memory.
+ * A call that stayed open past the cap is closed as failed with the reason in the event.
+ */
+export const CALL_CAP_MS = 15 * 60_000
+
+export function callStartedAt(audit: readonly Pick<CaseAuditEvent, "action" | "metadata" | "createdAt">[], callId: string): string | null {
+  const started = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)
+  return started?.createdAt ?? null
+}
+
+export const callCapExceeded = (startedAt: string, now = new Date()): boolean => now.getTime() - new Date(startedAt).getTime() > CALL_CAP_MS
 
 export const phoneReportKey = (callId: string, sound: { recording: boolean; retold: boolean }) =>
   `${PHONE_REPORT_KEY}${callId}${sound.recording ? ":recorded" : ""}${sound.retold ? ":retold" : ""}`

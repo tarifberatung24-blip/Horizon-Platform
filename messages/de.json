@@ -1233,7 +1233,7 @@
       "waiting": "Der Anruf bei {callee} steht an.",
       "calling": "Ich spreche mit {callee}.",
       "unreachable": "Der Berater ist gerade nicht erreichbar. Ich versuche es weiter.",
-      "failed": "Das Gespräch mit {callee} ist abgebrochen, es gibt keinen Bericht.",
+      "failed": "Das Gespräch mit {callee} ist abgebrochen, es gibt keinen Bericht. Wir konnten keine Verbindung herstellen — versuche es erneut.",
       "unknown": "Der Anruf bei {callee} hat nicht begonnen."
     },
     "problems": {

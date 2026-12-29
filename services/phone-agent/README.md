@@ -25,7 +25,7 @@ in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server
 | `DELETE /calls/<id>/sound` | Horizon has stored the sound in the user's account: it is deleted here |
 
 `PHONE_AGENT_TOKEN` (24 characters or more) protects it; `PHONE_AGENT_HOST` and `PHONE_AGENT_PORT` (8090) place it.
-Horizon finds it through `PHONE_AGENT_URL` and `PHONE_AGENT_TOKEN`; in production `HORIZON_PHONE_CALLS_ENABLED` must be on too.
+Horizon finds it through `PHONE_AGENT_URL` and `PHONE_AGENT_TOKEN`; in production `HORIZON_PHONE_CALLS_ENABLED` must be on too. One look at a call gives up after `PHONE_AGENT_READ_TIMEOUT_MS` (default 5000).
 The Horizon side is `lib/horizon/phone`: any of the user's cases, one "yes", then the report goes into the case and an
 appointment becomes a reminder. Times the office only offered come back as `offers`: the user picks one in Horizon and a
 second call confirms it. The agent never agrees to a time by itself. Recordings move into the private Supabase bucket `call-recordings`.

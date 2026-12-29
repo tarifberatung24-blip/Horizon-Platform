@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import answers from "@/services/phone-agent/test/horizon-results.json"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
-import { readPhoneCall, type PhoneJob } from "./agent-client"
+import { readPhoneCall, readTimeoutMs, type PhoneJob } from "./agent-client"
 import { checkCall, listCalls, previewCall, startCall } from "./service"
 
 vi.mock("server-only", () => ({}))
@@ -112,5 +112,59 @@ describe("a call for any case", () => {
     const { pending, reports } = await listCalls(repo)
     expect(pending).toEqual([])
     expect(reports.map((view) => [view.caseId, view.callee])).toEqual(CASES.map((item) => [item.id, item.institution]).reverse())
+  })
+
+  it("gives up on a call past the cap and on a server that is down, without breaking the poll", async () => {
+    vi.stubEnv("PHONE_AGENT_URL", "http://agent.test")
+    vi.stubEnv("PHONE_AGENT_TOKEN", "test")
+    vi.stubEnv("HORIZON_PHONE_CALLS_ENABLED", "true")
+    vi.stubEnv("PHONE_AGENT_READ_TIMEOUT_MS", "50")
+    // The server is down: every read fails, and a hung read times out.
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))
+    }))
+    const repo = repository()
+    const agent = { send: async () => "started" as const, read: readPhoneCall }
+    const { numbers } = await previewCall(repo, { task: CASES[2].task })
+    await startCall(repo, agent, { callId: callIdOf(2), caseId: CASES[2].id, number: numbers[0], callee: CASES[2].institution, task: CASES[2].task, callLanguage: "de", locale: "bg", client: CASES[2].client })
+
+    // While the call is young, an unreachable server keeps it open and the poll goes on.
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "unreachable" })
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "unreachable" })
+
+    // Past the cap it is closed as failed, once, with the reason in the audit — no more reads.
+    const started = ((await repo.listAudit(CASES[2].id)).data ?? []).find((event) => event.action === "phone_call_requested")!
+    started.createdAt = new Date(Date.now() - 16 * 60_000).toISOString()
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "failed" })
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "failed" })
+    const gaveUp = ((await repo.listAudit(CASES[2].id)).data ?? []).filter((event) => event.action === "phone_call_gave_up")
+    expect(gaveUp).toHaveLength(1)
+    expect(gaveUp[0].metadata).toMatchObject({ callId: callIdOf(2), reason: "cap_exceeded" })
+    expect((await listCalls(repo)).pending).toEqual([])
+
+    // The timeout is configurable and defaults to 5 seconds.
+    vi.stubEnv("PHONE_AGENT_READ_TIMEOUT_MS", "")
+    expect(readTimeoutMs()).toBe(5_000)
+    vi.stubEnv("PHONE_AGENT_READ_TIMEOUT_MS", "1234")
+    expect(readTimeoutMs()).toBe(1234)
+  })
+
+  it("finishes the call when the server comes back before the cap", async () => {
+    vi.stubEnv("PHONE_AGENT_URL", "http://agent.test")
+    vi.stubEnv("PHONE_AGENT_TOKEN", "test")
+    vi.stubEnv("HORIZON_PHONE_CALLS_ENABLED", "true")
+    let down = true
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (down) throw new Error("server down")
+      return Response.json(answers.inkasso)
+    })
+    const repo = repository()
+    const agent = { send: async () => "started" as const, read: readPhoneCall }
+    const { numbers } = await previewCall(repo, { task: CASES[2].task })
+    await startCall(repo, agent, { callId: callIdOf(2), caseId: CASES[2].id, number: numbers[0], callee: CASES[2].institution, task: CASES[2].task, callLanguage: "de", locale: "bg", client: CASES[2].client })
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "unreachable" })
+    down = false
+    expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toMatchObject({ state: "done", filedNow: true })
+    expect((await listCalls(repo)).pending).toEqual([])
   })
 })

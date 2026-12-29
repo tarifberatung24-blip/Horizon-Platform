@@ -101,6 +101,27 @@ describe("a call from a case", () => {
     expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", reminderSaved: true })
   })
 
+  it("closes a call that stayed open past the cap, once, with the reason in the audit", async () => {
+    await startCall(base.repository, agent(), input)
+    const started = base.store.audit.find((event) => event.action === "phone_call_requested")!
+    started.createdAt = new Date(Date.now() - 16 * 60_000).toISOString()
+    const phone = agent({ state: "calling" })
+    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
+    expect(phone.read).not.toHaveBeenCalled()
+    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
+    const gaveUp = base.store.audit.filter((event) => event.action === "phone_call_gave_up")
+    expect(gaveUp).toHaveLength(1)
+    expect(gaveUp[0]).toMatchObject({ metadata: { callId: CALL, reason: "cap_exceeded", capMs: 15 * 60_000 } })
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(false)
+  })
+
+  it("finishes a call normally when the agent comes back before the cap", async () => {
+    await startCall(base.repository, agent(), input)
+    expect(await checkCall(base.repository, agent({ state: "calling" }), "c1", CALL)).toEqual({ state: "calling" })
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", filedNow: true })
+    expect(base.store.audit.some((event) => event.action === "phone_call_gave_up")).toBe(false)
+  })
+
   it("lists the person's calls across cases: open ones first as open, then as reports", async () => {
     await startCall(base.repository, agent(), input)
     expect(await listCalls(base.repository)).toEqual({ pending: [{ callId: CALL, callee: "Muster Inkasso GmbH", caseId: "c1" }], reports: [] })
