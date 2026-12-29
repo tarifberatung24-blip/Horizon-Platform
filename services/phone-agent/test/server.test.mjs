@@ -13,9 +13,9 @@ const job = { number: "100", client: "Мария Тестова", callee: "Jobce
 let server;
 afterEach(() => server?.close());
 
-async function start(call) {
+async function start(call, overrides = {}) {
   const dataDir = await mkdtemp(path.join(os.tmpdir(), "phone-"));
-  const config = { allowedNumbers: ["100"], dataDir, tts: (lang) => { if (lang !== "de") throw new Error("no voice"); } };
+  const config = { allowedNumbers: ["100"], dataDir, tts: (lang) => { if (lang !== "de") throw new Error("no voice"); }, ...overrides };
   server = createPhoneServer({ config, token, call: (j, c, l, id, control) => call({ job: j, id, dataDir, control }) });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const url = `http://127.0.0.1:${server.address().port}`;
@@ -54,6 +54,47 @@ test("calls wait for each other and a failed one does not block the line", async
   await until(async () => (await (await ask(`/calls/${B}`)).json()).state === "done");
   assert.equal((await (await ask(`/calls/${A}`)).json()).state, "failed");
   assert.equal((await ask(`/calls/${B}/recording`)).status, 404);
+});
+
+test("the cap counts waiting and calling together, and refuses a new call past it", async () => {
+  let release;
+  const ask = await start(async (c) => { if (c.id === A) { await new Promise((r) => (release = r)); await finish(c); } else await finish(c, null); }, { maxQueue: 2 });
+  await ask("/calls", { id: A, ...job });
+  await ask("/calls", { id: B, ...job });
+  // A is calling and B is waiting: the line is full at 2.
+  await until(async () => (await (await ask(`/calls/${B}`)).json()).state === "waiting");
+  const refused = await ask("/calls", { id: "33333333-3333-4333-8333-333333333333", ...job });
+  assert.equal(refused.status, 429);
+  assert.deepEqual(await refused.json(), { error: "line_busy" });
+  // Once the current call ends, a new one is taken again.
+  release();
+  await until(async () => (await (await ask(`/calls/${A}`)).json()).state === "done");
+  assert.equal((await ask("/calls", { id: "44444444-4444-4444-8444-444444444444", ...job })).status, 202);
+});
+
+test("the cap comes from PHONE_AGENT_MAX_QUEUE and defaults to 5 for one line", async () => {
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), "phone-"));
+  const config = { allowedNumbers: ["100"], dataDir, tts: (lang) => { if (lang !== "de") throw new Error("no voice"); } };
+  // Calls that never end: the line stays full until the test says so.
+  let release;
+  server = createPhoneServer({ config, token, call: async (j) => { await new Promise((r) => (release = r)); await finish({ id: j.id, dataDir }, null); } });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  const post = (id) => fetch(url + "/calls", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ id, ...job }) });
+  // Default cap: 5 calls at once.
+  for (let i = 0; i < 5; i++) assert.equal((await post(`${i}1111111-1111-4111-8111-111111111111`.padEnd(36, "0"))).status, 202);
+  assert.equal((await post("55555555-5555-4555-8555-555555555555")).status, 429);
+  release();
+  server.close();
+  // The environment changes the cap.
+  process.env.PHONE_AGENT_MAX_QUEUE = "1";
+  server = createPhoneServer({ config, token, call: async (j) => { await new Promise((r) => (release = r)); await finish({ id: j.id, dataDir }, null); } });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const url2 = `http://127.0.0.1:${server.address().port}`;
+  const post2 = (id) => fetch(url2 + "/calls", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ id, ...job }) });
+  assert.equal((await post2("66666666-6666-4666-8666-666666666666")).status, 202);
+  assert.equal((await post2("77777777-7777-4777-8777-777777777777")).status, 429);
+  delete process.env.PHONE_AGENT_MAX_QUEUE;
 });
 
 test("the user can call it off, and the sound is deleted once Horizon has it", async () => {

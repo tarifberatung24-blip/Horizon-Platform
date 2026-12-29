@@ -92,7 +92,7 @@ export type StartCallInput = {
 
 export type StartCallResult =
   | { status: "started"; caseId: string }
-  | { status: "invalid_number" | "case_not_found" | "not_saved" | "number_not_allowed" | "rejected" }
+  | { status: "invalid_number" | "case_not_found" | "not_saved" | "number_not_allowed" | "rejected" | "line_busy" }
 
 /** The person said yes: record it, then hand the job over. Nothing rings without the record. */
 export async function startCall(repository: CaseEngineRepository, agent: PhoneAgent, input: StartCallInput): Promise<StartCallResult> {
@@ -182,7 +182,7 @@ async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId:
     callLanguage,
     reportLanguage: locale,
   })
-  if (sent === "number_not_allowed" || sent === "rejected") {
+  if (sent === "number_not_allowed" || sent === "rejected" || sent === "line_busy") {
     await finish(repository, caseId, callId, sent)
     return { status: sent }
   }

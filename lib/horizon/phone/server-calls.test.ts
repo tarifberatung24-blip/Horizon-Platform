@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import answers from "@/services/phone-agent/test/horizon-results.json"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
-import { readPhoneCall, readTimeoutMs, type PhoneJob } from "./agent-client"
-import { checkCall, listCalls, previewCall, startCall } from "./service"
+import { readPhoneCall, readTimeoutMs, sendPhoneJob, type PhoneJob } from "./agent-client"
+import { checkCall, isOpenCall, listCalls, previewCall, startCall } from "./service"
 
 vi.mock("server-only", () => ({}))
 
@@ -149,12 +149,28 @@ describe("a call for any case", () => {
     expect(readTimeoutMs()).toBe(1234)
   })
 
+  it("turns a busy line into an honest message and leaves nothing pending", async () => {
+    vi.stubEnv("PHONE_AGENT_URL", "http://agent.test")
+    vi.stubEnv("PHONE_AGENT_TOKEN", "test")
+    vi.stubEnv("HORIZON_PHONE_CALLS_ENABLED", "true")
+    // The agent answers 429 line_busy: the line is full.
+    vi.stubGlobal("fetch", async () => Response.json({ error: "line_busy" }, { status: 429 }))
+    const repo = repository()
+    const agent = { send: sendPhoneJob, read: readPhoneCall }
+    const { numbers } = await previewCall(repo, { task: CASES[2].task })
+    expect(await startCall(repo, agent, { callId: callIdOf(2), caseId: CASES[2].id, number: numbers[0], callee: CASES[2].institution, task: CASES[2].task, callLanguage: "de", locale: "bg", client: CASES[2].client })).toEqual({ status: "line_busy" })
+    // The refused call is closed in the case: no pending call is left behind.
+    expect((await listCalls(repo)).pending).toEqual([])
+    expect(await isOpenCall(repo, CASES[2].id, callIdOf(2))).toBe(false)
+    expect(((await repo.listAudit(CASES[2].id)).data ?? []).map((event) => event.action)).toEqual(["phone_call_requested", "phone_call_finished"])
+  })
+
   it("finishes the call when the server comes back before the cap", async () => {
     vi.stubEnv("PHONE_AGENT_URL", "http://agent.test")
     vi.stubEnv("PHONE_AGENT_TOKEN", "test")
     vi.stubEnv("HORIZON_PHONE_CALLS_ENABLED", "true")
     let down = true
-    vi.stubGlobal("fetch", async (url: string) => {
+    vi.stubGlobal("fetch", async () => {
       if (down) throw new Error("server down")
       return Response.json(answers.inkasso)
     })

@@ -1244,6 +1244,7 @@
       "not_saved": "Der Anruf konnte nicht gespeichert werden. Versuche es noch einmal.",
       "number_not_allowed": "Diese Nummer ist noch nicht für Anrufe freigegeben.",
       "rejected": "Mit diesen Angaben oder in dieser Sprache ist kein Anruf möglich.",
+      "line_busy": "Die Leitung ist belegt — bitte versuch es gleich noch einmal.",
       "unavailable": "Der Telefonberater ist noch nicht gestartet.",
       "name_missing": "Trage deinen Namen im Profil ein. Die Stelle muss wissen, für wen ich anrufe.",
       "rate_limited": "Für heute ist die Zahl der Anrufe erreicht. Versuche es morgen wieder."

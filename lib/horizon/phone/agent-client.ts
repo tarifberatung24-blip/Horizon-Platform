@@ -51,13 +51,14 @@ async function request(path: string, init: RequestInit = {}, timeoutMs = 10_000)
   }
 }
 
-export type StartResult = "started" | "number_not_allowed" | "rejected" | "unreachable"
+export type StartResult = "started" | "number_not_allowed" | "rejected" | "line_busy" | "unreachable"
 
 /** Sending the same id again never rings twice, so an unclear answer may be retried. */
 export async function sendPhoneJob(job: PhoneJob): Promise<StartResult> {
   const response = await request("/calls", { method: "POST", body: JSON.stringify(job) })
   if (!response || response.status >= 500 || response.status === 401) return "unreachable"
   if (response.ok) return "started"
+  if (response.status === 429) return "line_busy"
   return response.status === 403 ? "number_not_allowed" : "rejected"
 }
 

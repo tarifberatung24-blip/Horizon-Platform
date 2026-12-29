@@ -15,7 +15,11 @@ import { loadConfig } from "./config.mjs";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FIELDS = ["number", "client", "callee", "task", "context", "callLanguage", "reportLanguage", "confirm"];
 const MAX_BODY = 64_000;
-const MAX_WAITING = 20;
+/** One line, one call at a time: waiting + calling together may not grow past this. */
+const maxQueue = (config) => {
+  const configured = Number(config.maxQueue ?? process.env.PHONE_AGENT_MAX_QUEUE);
+  return Number.isFinite(configured) && configured > 0 ? configured : 5;
+};
 const SOUNDS = { recording: "recording.wav", retold: "retold.wav" };
 
 const digest = (text) => createHash("sha256").update(text).digest();
@@ -74,7 +78,8 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
       return [error.code === "NUMBER_NOT_ALLOWED" ? 403 : 400, { code: error.code ?? "INVALID_JOB" }];
     }
     if (states.has(id)) return [200, { id, state: states.get(id) }];
-    if ([...states.values()].filter((s) => s === "waiting").length >= MAX_WAITING) return [503, { code: "BUSY" }];
+    // One line: the queue counts waiting and calling together, so it cannot grow without limit.
+    if ([...states.values()].filter((s) => s === "waiting" || s === "calling").length >= maxQueue(config)) return [429, { error: "line_busy" }];
     states.set(id, "waiting");
     const control = new CallControl();
     controls.set(id, control);

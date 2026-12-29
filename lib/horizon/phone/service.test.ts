@@ -101,6 +101,14 @@ describe("a call from a case", () => {
     expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", reminderSaved: true })
   })
 
+  it("closes a refused call when the line is busy, leaving nothing pending", async () => {
+    const phone = { ...agent(), send: vi.fn(async () => "line_busy" as const) }
+    expect(await startCall(base.repository, phone, input)).toEqual({ status: "line_busy" })
+    expect(base.store.audit.map((event) => event.action)).toEqual(["phone_call_requested", "phone_call_finished"])
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(false)
+    expect(await listCalls(base.repository)).toMatchObject({ pending: [] })
+  })
+
   it("closes a call that stayed open past the cap, once, with the reason in the audit", async () => {
     await startCall(base.repository, agent(), input)
     const started = base.store.audit.find((event) => event.action === "phone_call_requested")!
