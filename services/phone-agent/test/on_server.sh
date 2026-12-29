@@ -2,8 +2,9 @@
 # Checks an installed server with invented offices on a local phone line: voice speed, then whole calls. Nothing is dialled outside.
 #   sudo bash test/on_server.sh scripted    (scripted answers instead of the model, needs no key)
 #   sudo bash test/on_server.sh real        (the model from /etc/phone-agent.env)
+#   sudo bash test/on_server.sh horizon     (the same model, with the jobs Horizon makes from its cases)
 set -uo pipefail
-mode="${1:?scripted or real}"
+mode="${1:?scripted, real or horizon}"
 cd "$(dirname "$0")/.."
 work="$(mktemp -d /var/lib/phone-agent-check.XXXXXX)"
 set -a; . /etc/phone-agent.env; set +a
@@ -51,8 +52,8 @@ else
 fi
 bash test/line.sh "$work/line" || exit 1
 echo "== Calls ($mode)"
-node test/run.mjs "$work/calls" jobcenter inkasso arbeitsagentur
+if [ "$mode" = horizon ]; then node test/horizon-calls.mjs "$work/calls"; else node test/run.mjs "$work/calls" jobcenter inkasso arbeitsagentur; fi
 echo "exit $?, sound and logs in $work/calls"
 nvidia-smi --query-gpu=memory.used --format=csv,noheader
-[ "$mode" = real ] && systemctl start phone-agent
+[ "$mode" != scripted ] && systemctl start phone-agent
 exit 0

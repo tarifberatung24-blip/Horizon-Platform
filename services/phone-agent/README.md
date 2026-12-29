@@ -70,7 +70,7 @@ node agent.mjs job.json
 
 `bash install.sh` as root on Ubuntu 24.04 with an NVIDIA card and its driver installs everything above, `zonos` included, as
 services that listen on 127.0.0.1 only. `bash install.sh secrets` then asks for the OVH AI Endpoints key, checks it and starts
-`phone-agent`. `test/on_server.sh scripted` (or `real`) measures the voice and places three calls to invented offices there.
+`phone-agent`. `test/on_server.sh scripted` (or `real`, or `horizon` with jobs made from invented Horizon cases) measures the voice and places three calls to invented offices there.
 `test/replay.mjs` writes the report and the retelling again for three finished talks, without a call.
 
 German text goes through `german.mjs` before `zonos` speaks it: numbers, dates and amounts are written out as words.
