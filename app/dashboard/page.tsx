@@ -29,7 +29,7 @@ import { createCaseEngine } from "@/lib/horizon/case"
 import { createAgentRunService } from "@/lib/horizon/agent-runs"
 import { buildChatHistory, type HistoryLetter } from "@/lib/chat/history"
 import { isPhoneAvailable } from "@/lib/horizon/phone/agent-client"
-import { listCalls, previewCall } from "@/lib/horizon/phone/service"
+import { listCalls } from "@/lib/horizon/phone/service"
 import { openOffers, openPhoneCalls } from "@/lib/horizon/phone/job"
 import { LETTER_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
@@ -91,11 +91,8 @@ export default async function DashboardPage({
   // The phone consultant: a new call, the calls under way and the past conversations of every case.
   if (params.view === CALLS_VIEW) {
     const { repository } = await createCaseEngine()
-    const [preview, overview] = await Promise.all([
-      repository && isPhoneAvailable() ? previewCall(repository, { task: "" }) : null,
-      repository ? listCalls(repository) : { pending: [], reports: [] },
-    ])
-    return <CallsView preview={preview} overview={overview} />
+    const overview = repository ? await listCalls(repository) : { pending: [], reports: [] }
+    return <CallsView available={Boolean(repository) && isPhoneAvailable()} overview={overview} />
   }
 
   const householdId = await ensureHousehold(supabase)
