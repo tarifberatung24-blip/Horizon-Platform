@@ -7,6 +7,7 @@ or Horizon credentials.
 
 from __future__ import annotations
 
+import ast
 import re
 from typing import Any, Iterable, Mapping, Optional
 
@@ -45,7 +46,7 @@ _SHELL_SEND = _rx(
     r"|\b(?:npm|pnpm|yarn|twine)\s+(?:publish|upload)\b"
     r"|\bhermes\s+send\b"
     r"|" + _CMD + r"(?:socat|aws|rclone|gsutil|s3cmd)\s|\bopenssl\s+s_client\b|/dev/(?:tcp|udp)/"
-    r"|" + _CMD + r"(?:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@])"
+    r"|" + _CMD + r"(?:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@]|\S+\s*<)"
 )
 _CODE_DELETE = _rx(
     r"\b(?:os\.(?:remove|unlink|rmdir|removedirs|truncate)|shutil\.(?:rmtree|move)|send2trash)\b"
@@ -54,7 +55,7 @@ _CODE_DELETE = _rx(
 )
 _CODE_SEND = _rx(
     r"\bsmtplib\b|\bnodemailer\b|\bparamiko\b|\bftplib\b|\btelnetlib\b"
-    r"|\.(?:post|put|patch|delete)\s*\("
+    r"|(?:\.|->)(?:post|put|patch|delete)\s*\("
     r"|\.request\s*\(\s*['\"](?:POST|PUT|PATCH|DELETE)"
     r"|\bmethod\s*[=:]\s*['\"](?:POST|PUT|PATCH|DELETE)"
     r"|\burlopen\s*\([^)]*data\s*="
@@ -171,9 +172,33 @@ def _code_reason(text: str) -> Optional[str]:
         return SETTINGS
     if _CODE_DELETE.search(text) or _SHELL_DELETE.search(text):
         return DELETE
-    if _CODE_SEND.search(text) or _SHELL_SEND.search(text) or any(mentions_curl(part) and not only_reads(part) for part in text.split(PART)):
+    if _CODE_SEND.search(text) or _SHELL_SEND.search(text):
         return SEND
+    for part in text.split(PART):
+        if mentions_curl(part) and not only_reads(part) or _python_request_has_data(part):
+            return SEND
     return None
+
+
+def _python_request_has_data(code: str) -> bool:
+    """urllib sends as soon as a request gets data: Request(url, data=x), Request(url, x), urlopen(url, x)."""
+    if not re.search(r"\b(?:Request|urlopen)\b", code):
+        return False
+    try:
+        nodes = list(ast.walk(ast.parse(code)))
+    except (SyntaxError, ValueError, RecursionError):
+        return bool(re.search(r"\b(?:Request|urlopen)\s*\(.*\bdata\s*=", code, re.DOTALL))
+    for node in nodes:
+        if isinstance(node, ast.Attribute) and node.attr == "data" and isinstance(node.ctx, ast.Store):
+            return True  # request.data = x
+        if not isinstance(node, ast.Call) or getattr(node.func, "attr", getattr(node.func, "id", "")) not in {"Request", "urlopen"}:
+            continue
+        data = node.args[1:2] + [word.value for word in node.keywords if word.arg in {"data", None}]
+        if any(isinstance(value, ast.Starred) for value in node.args) or any(
+            not (isinstance(value, ast.Constant) and value.value is None) for value in data
+        ):
+            return True
+    return False
 
 
 def _click_reason(ref: str, refs: Mapping[str, str]) -> Optional[str]:

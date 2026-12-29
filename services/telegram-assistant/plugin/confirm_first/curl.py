@@ -9,6 +9,7 @@ _TOKEN = re.compile(
 )
 _PIECE = re.compile(r"""'[^']*'|"(?:\\.|[^"\\])*"|\\.|[^'"\\]+""", re.DOTALL)
 _REDIRECTS = {">", ">>", "<", ">&", "&>", "&>>", "<<<"}
+_ONE_WORD = "\0"  # Marks a word with a variable in double quotes: its text is open, but it stays one word.
 _PLAIN_NAME = re.compile(r"[\w./:+-]+")
 _SHORT = set("sSfLkiIvgNOJR#0146")
 _SHORT_WITH_VALUE = set("oHAmebcruw")
@@ -36,27 +37,34 @@ def _calls(text: str) -> list[list[str]] | None:
     calls: list[list[str]] = []
     call: list[str] | None = None
     before = ""
+    skip = reads_list = False
     for token in _TOKEN.finditer(text):
         raw = token.group()
         if token["space"]:
             if "\n" in raw:
-                call = None
+                call, reads_list = None, False
         elif token["operator"]:
             if "<" not in raw and ">" not in raw:
-                call = None
+                call, reads_list = None, False
             elif raw not in _REDIRECTS:
                 return None
+            else:
+                skip = True  # The next word is the file, not an option or its value.
         elif token["open"] or raw.startswith("#"):
             return None
         else:
             value, certain = _value(raw)
             if value is None:
                 return None
-            if call is not None:
-                if not certain:
+            if skip:
+                skip = False
+            elif call is not None:
+                if certain is None:
                     return None
-                call.append(value)
-            elif raw.rpartition("/")[2] == "curl":
+                call.append(value if certain else _ONE_WORD + value)
+            elif raw.rpartition("/")[2].startswith("curl"):
+                if reads_list:  # xargs adds options that are not in the text.
+                    return None
                 call = []
                 calls.append(call)
             elif "curl" in value:
@@ -65,23 +73,30 @@ def _calls(text: str) -> list[list[str]] | None:
                     if inner is None:
                         return None
                     calls += inner
-                elif not _PLAIN_NAME.fullmatch(value) or value.rpartition("/")[2] == "curl":
+                elif not _PLAIN_NAME.fullmatch(value) or value.rpartition("/")[2].startswith("curl"):
                     return None
+            reads_list = reads_list or value in {"xargs", "parallel"}
             before = value
     return calls
 
 
-def _value(raw: str) -> tuple[str | None, bool]:
-    """The word without its quotes, and whether the shell passes on exactly that. None when it can run a command itself."""
-    value, certain = "", True
+def _value(raw: str) -> tuple[str | None, bool | None]:
+    """The word without its quotes, and whether the shell passes on exactly that (True), one word with an open part
+    (False), or something else (None). The word itself is None when it can run a command."""
+    value: str = ""
+    certain: bool | None = True
     pieces = _PIECE.findall(raw)
     for piece, after in zip(pieces, [*pieces[1:], ""]):
         if piece[0] == "'":
             value += piece[1:-1]
             continue
         quoted = piece[0] == '"'
-        if piece[0] == "\\" or any(sign in piece for sign in ("\\", "$") + (() if quoted else ("{", "}", "~"))):
-            certain = False
+        if quoted and "\\" not in piece and "$" in piece and not re.search(r"\$@|\[@\]|\$\{@", piece):
+            certain = False if certain is not None else None
+        elif not quoted and piece.startswith("~/") and not value and not re.search(r"[${}]", piece):
+            certain = False if certain is not None else None
+        elif piece[0] == "\\" or any(sign in piece for sign in ("\\", "$") + (() if quoted else ("{", "}", "~"))):
+            certain = None
         if "`" in piece or "$(" in piece or not quoted and piece[-1] == "$":
             return None, False  # "$" before "(" or before a quote, or a backtick.
         value += re.sub(r"\\(.)", r"\1", piece[1:-1] if quoted else piece, flags=re.DOTALL)
@@ -91,17 +106,27 @@ def _value(raw: str) -> tuple[str | None, bool]:
 def _reads(words: list[str]) -> bool:
     rest = iter(words)
     for word in rest:
+        if word.startswith(_ONE_WORD):
+            word = word[1:]
+            if word[:1] in {"", "-", "$"}:  # It can turn out to be an option.
+                return False
         if word.startswith("--"):
             if word[2:] in _LONG_WITH_VALUE:
-                next(rest, None)
+                if _from_a_file(word[2:], next(rest, "")):
+                    return False
             elif word[2:] not in _LONG:
                 return False
         elif word.startswith("-") and word != "-":
             for position, letter in enumerate(word[1:], 2):
                 if letter in _SHORT_WITH_VALUE:
-                    if position == len(word):
-                        next(rest, None)
+                    if _from_a_file(letter, word[position:] or next(rest, "")):
+                        return False
                     break
                 if letter not in _SHORT:
                     return False
     return True
+
+
+def _from_a_file(option: str, value: str) -> bool:
+    """curl -H @FILE sends the lines of that file."""
+    return option in {"H", "header"} and value.removeprefix(_ONE_WORD)[:1] in {"@", "$"}

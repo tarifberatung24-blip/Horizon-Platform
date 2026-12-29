@@ -16,6 +16,12 @@ from typing import Any, Optional
 _REQUEST = re.compile(r"\b(?:научи\s+се|научете\s+се|научи\s+(?:го|това|ново)|ново\s+умение)\b", re.IGNORECASE)
 _TRIES = re.compile(r"^(?:terminal|execute_code|process|cronjob|web_|browser_|mcp__laptop__)")
 
+_WARN_AT, _STOP_AT = 30, 42  # A lesson that worked with the real model took 12 steps, one that failed took all 90.
+ENOUGH = (
+    "Not run: this lesson has taken too many steps. If a way already worked, save it now with skill_manage and answer. "
+    "If not, save nothing and tell the owner what you tried and what stopped you. Maybe the example asks for data that does not exist."
+)
+
 INSTRUCTIONS = """[The owner is teaching you a new skill. This is work to finish now, not a question to answer.]
 Do it in this order:
 1. Read your skill list. If a skill for this exists, load it with skill_view and improve it instead of making a second one.
@@ -23,7 +29,7 @@ Do it in this order:
    Prefer a public API or a Python package. You may install packages with `pip install NAME`; they stay installed.
 3. Make it work with a real example. Save Python with write_file and start it with `python3 FILE.py`: execute_code
    and inline Python in the terminal (`python3 -c`, `python3 <<EOF`) do not run.
-   Take the owner's example, or choose a realistic one. If a try fails, read the error
+   Take the owner's example, or choose a common one whose answer surely exists. If a try fails, read the error
    and try another way, up to 5 different ways. Check the result itself (open the file, compare the number with the source).
 4. Only after it worked, save it with skill_manage action="create":
    - name: short, lowercase latin letters and hyphens.
@@ -76,6 +82,7 @@ def use_skill_hint(names: list[str]) -> str:
 class _Lesson:
     saved: list[str] = field(default_factory=list)
     worked_after_save: bool = False
+    steps: int = 0
 
 
 class Lessons:
@@ -90,6 +97,16 @@ class Lessons:
             return None
         self._open[session_id] = _Lesson()
         return INSTRUCTIONS
+
+    def step(self, session_id: str, tool: str) -> Optional[str]:
+        """Counts the steps of a lesson. Returns why this one does not run, once the lesson takes too long."""
+        lesson = self._open.get(session_id)
+        if lesson is None:
+            return None
+        lesson.steps += 1
+        if lesson.steps == _WARN_AT:
+            return ENOUGH
+        return ENOUGH if lesson.steps > _STOP_AT and not tool.startswith("skill") else None
 
     def saw(self, session_id: str, tool: str, args: dict[str, Any], result: Any) -> None:
         lesson = self._open.get(session_id)

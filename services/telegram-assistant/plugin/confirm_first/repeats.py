@@ -24,6 +24,12 @@ class Repeats:
     def start(self, session_id: str) -> None:
         self._seen.pop(session_id, None)
 
+    def program_changed(self, session_id: str) -> None:
+        """After an edit the same program can do something else. A download of the same address cannot."""
+        seen = self._seen.get(session_id, {})
+        for key in [key for key in seen if re.search(r"\bpython|\.(?:py|sh|js)\b", key)]:
+            del seen[key]
+
     def saw(self, session_id: str, command: str, result: Any) -> None:
         if self.is_stuck(session_id, command):
             return

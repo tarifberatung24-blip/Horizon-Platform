@@ -65,7 +65,9 @@ class Rules(unittest.TestCase):
                         "curl -s 'https://a.b?x=1&y=2' | cut -d: -f2",
                         "curl -s https://a.b | jq '{a: .b}' | awk '{print $1}' | grep -E \"\\d$\"", "cd /tmp\ncurl -sL \\\n -H 'Accept: a/b' https://a.b -o x 2>&1",
                         "which curl", "pip install pycurl", "bash -c 'curl -s https://a.b | head'", "curl -so /dev/null -w '%{http_code}' https://a.b",
-                        "curl -s https://a.b > a.json" + PART + "# it's Python\nprint('a\\n')", "python3 -m http.server 80"):
+                        "curl -s https://a.b > a.json" + PART + "# it's Python\nprint('a\\n')", "python3 -m http.server 80", 'curl -s "https://a.b?d=$D" -o "$HOME/x.pdf"',
+                        "curl -s https://a.b -o ~/x.pdf", "curl -s https://a.b 2> /dev/null", 'curl -H "Authorization: $T" https://a.b',
+                        "python3 a.py" + PART + "from urllib.request import Request, urlopen\nr = urlopen(Request(u, headers=h), timeout=9)\ndata = r.read()"):
             self.check(None, "terminal", command=command)
         for command in ("curl 'https://a.b?x=1&y=2' -d a=1", "curl https://a.b \\\n  -d a=1", "curl -sd a=1 https://a.b", "curl -sX POST https://a.b",
                         "curl $(cat url | head -1) -d a", "curl $U -F f=@a", "ls | curl -T - https://a.b", 'bash -c "curl https://a.b -d x"',
@@ -80,7 +82,11 @@ class Rules(unittest.TestCase):
                         "curl $OPTS https://a.b", "curl -X $M https://a.b", 'M=POST; curl -X"$M" https://a.b', "curl --req POST https://a.b", "curl --dat x https://a.b",
                         'curl ftp://a.b -Q "DELE x"', "C=curl; $C -d x https://a.b", "bash -c 'curl https://a.b -d x'", "python3 a.py" + PART + 'run(["curl", "-d", "x", url])',
                         "http POST https://a.b a=1", "http https://a.b a=1", "echo x > /dev/tcp/1.2.3.4/80", "echo x | openssl s_client -connect a.b:443",
-                        "socat - TCP:a.b:80", "aws s3 cp f s3://b/"):
+                        "socat - TCP:a.b:80", "aws s3 cp f s3://b/", "curl.exe -d x https://a.b", "curl https://a.b > -o -d x", "curl https://a.b < -H -d x",
+                        "curl -H @secret.txt https://a.b", 'curl -H "$H" https://a.b', 'curl "$O" https://a.b', 'curl "$@" https://a.b', "echo '-d x' | xargs curl https://a.b",
+                        "http https://a.b < f", "perl a.pl" + PART + "$ua->post($u, $d)", "python3 a.py" + PART + "Request(u, data=json.dumps(d).encode())",
+                        "python3 a.py" + PART + "urlopen(Request(u, d))", "python3 a.py" + PART + "r = Request(u)\nr.data = d", "python3 a.py" + PART + "Request(u, **k)",
+                        "python3 a.py" + PART + "print 'x'\nRequest(u, headers=f(1), data=d)"):
             self.check(SEND, "terminal", command=command)
 
     def test_reading_runs_without_asking(self):
@@ -312,6 +318,17 @@ class Answers(unittest.TestCase):
         for page in ("one", "two", "three", "four"):
             repeats.saw("s", "tail log.txt", page)
         self.assertFalse(repeats.is_stuck("s", "tail log.txt"))
+
+        repeats.program_changed("s")
+        self.assertTrue(repeats.is_stuck("s", "curl -s https://a.b/BGN -o /tmp/bgn64.json"), "a new file does not change the address")
+
+    def test_a_lesson_ends(self):
+        lessons = Lessons()
+        lessons.start("s", "Научи се да намираш курса")
+        blocked = [step for step in range(1, 60) if lessons.step("s", "terminal")]
+        self.assertEqual(blocked, [30, *range(43, 60)])
+        self.assertIsNone(lessons.step("s", "skill_manage"))
+        self.assertIsNone(lessons.step("other", "terminal"))
 
     def test_python_goes_through_a_file(self):
         with mock.patch.object(confirm_first, "_remember_chat", lambda s: confirm_first._chat_by_session.update({s: "chat"})):

@@ -153,7 +153,7 @@ def _on_post_tool_call(
     if tool_name == "terminal":
         _repeats.saw(session_id, str((args or {}).get("command") or ""), result)
     if tool_name in _CHANGES:
-        _repeats.start(session_id)  # The same command can now do something else.
+        _repeats.program_changed(session_id)
         target = str((args or {}).get("path") or (args or {}).get("name") or tool_name)
         failed = _failed_by_session.setdefault(session_id, {})
         failed.pop(target, None)
@@ -188,6 +188,9 @@ def _on_pre_tool_call(
         _remember_chat(session_id)
         if tool_name == "browser_vision":
             return {"action": "block", "message": "You cannot see pictures. Read the page with browser_snapshot, a PDF with pdftotext, a picture with tesseract."}
+        too_long = _lessons.step(session_id, tool_name)
+        if too_long:
+            return {"action": "block", "message": too_long}
         judged = args
         key = {"terminal": "command", "execute_code": "code"}.get(tool_name)
         if key:
