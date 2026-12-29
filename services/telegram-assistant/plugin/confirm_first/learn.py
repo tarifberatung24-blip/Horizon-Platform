@@ -37,6 +37,8 @@ Do it in this order:
      words the owner would write when asking for it.
    - then: when to use it, the exact commands that worked, what the owner has to give each time, what failed and why,
      how to check the result, and how to send the file if there is one. Write the steps for any input, not only for this example.
+   - only facts you saw in a source or in a result, with the link of the source. What you did not check does not go in.
+   - no install step: packages you installed stay installed.
    - put a program longer than 10 lines in the skill with skill_manage action="write_file", file_path="scripts/NAME.py",
      and let it take its input as arguments.
 5. Run it once more the way the saved skill describes, with a different input.

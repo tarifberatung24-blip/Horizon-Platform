@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-_EXTENSIONS = "pdf|docx|xlsx|pptx|odt|ods|csv|ics|zip|epub"
-_PICTURES = "png|jpg|jpeg|webp|gif|svg|txt|mp3|ogg|wav|mp4"
-_MEDIA = re.compile(rf"MEDIA:\s*[`'\"]?((?:~/|/)[^\n`'\"]+?\.(?:{_EXTENSIONS}|{_PICTURES}))\b[`'\"]?", re.IGNORECASE)
+_EXTENSIONS = "pdf|docx|xlsx|pptx|odt|ods|ics|epub"  # Not csv and zip: those are mostly downloaded data.
+_OTHERS = "csv|zip|png|jpg|jpeg|webp|gif|svg|txt|mp3|ogg|wav|mp4"
+_MEDIA = re.compile(rf"MEDIA:\s*[`'\"]?((?:~/|/)[^\n`'\"]+?\.(?:{_EXTENSIONS}|{_OTHERS}))\b[`'\"]?", re.IGNORECASE)
 _PATH = re.compile(rf"[^\s'\"`<>|()\[\]{{}},;=]+\.(?:{_EXTENSIONS})\b", re.IGNORECASE)
 _WANTS_FILE = re.compile(r"прат|изпрат|файл|направ|създа|генерир|подготв|напиши|pdf|писмо|документ|таблиц|научи", re.IGNORECASE)
 _MAX_FILES = 3
