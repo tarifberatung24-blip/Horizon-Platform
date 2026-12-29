@@ -76,6 +76,13 @@ export function unsaidNumbers(text, transcript) {
   return numbers(text).filter((n) => n > 12 && !said.has(n) && !(n > 2000 && n < 2100));
 }
 
+/** A quotation mark inside a text can end it early: the rest of the report is lost and field names land in the lists. */
+export function cutShort(report) {
+  const texts = [report.summary, ...report.clarified, ...report.open];
+  const cut = texts.some((t) => (t.match(/„/g) ?? []).length > (t.match(/[“”]/g) ?? []).length || REPORT_SCHEMA.required.includes(t.trim()) || !/[\p{L}\d]/u.test(t));
+  return cut && "a quotation mark ended a text too early. Write every text whole and without any quotation marks";
+}
+
 /** The report, then a second look that holds every statement against the talk. If that look fails, the first version stays. */
 export async function writeReport(job, plan, transcript, llm, log = () => {}) {
   const wrongScript = (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`;
@@ -84,15 +91,15 @@ export async function writeReport(job, plan, transcript, llm, log = () => {}) {
     const found = r.clarified.flatMap((c) => unsaidNumbers(c, transcript));
     return found.length > 0 && `clarified names ${found.join(", ")}, which nobody said on the phone. Keep the answer, leave out the number`;
   };
-  const draft = await llm.json(reportPrompt(job, plan, transcript), REPORT_SCHEMA, "report", { problem: wrongScript });
+  const draft = await llm.json(reportPrompt(job, plan, transcript), REPORT_SCHEMA, "report", { problem: (r) => incomplete(r) || wrongScript(r) || cutShort(r) });
   let report = draft;
   try {
     const review = await llm.json(reviewPrompt(job, plan, transcript, draft), REVIEW_SCHEMA, "review", {
       maxTokens: 16_000,
       think: true,
-      problem: ({ report }) => incomplete(report) || wrongScript(report) || unsaid(report),
+      problem: ({ report }) => incomplete(report) || wrongScript(report) || cutShort(report) || unsaid(report),
     });
-    const unusable = incomplete(review.report) || wrongScript(review.report);
+    const unusable = incomplete(review.report) || wrongScript(review.report) || cutShort(review.report);
     if (unusable) throw new Error(unusable);
     report = review.report;
   } catch (error) {

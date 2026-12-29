@@ -125,3 +125,10 @@ export function heardPart(text, fraction) {
   const n = Math.floor(words.length * fraction);
   return n ? `${words.slice(0, n).join(" ")} …` : "";
 }
+
+const word = (parts) => new RegExp(`(?<!\\p{L})(?:${parts})(?!\\p{L})`, "iu");
+const FIRST_PERSON = word("ich|wir|mein\\p{L}*|unser\\p{L}*");
+const PAYING = word("(?:be|ab|ein|zurück|zurückzu|zu)?(?:ge)?zahl(?:e|en|t|ung|ungen)|begleich\\p{L}*|überweis\\p{L}*|tilg\\p{L}*|schulden?|anbieten|biete|anzubieten");
+const ONLY_ASKING = word("ob|kein\\p{L}*|nicht");
+/** "Ich kann 60 Euro anbieten", "Ich möchte die Forderung begleichen": as if the agent were the one who owes. */
+export const speaksAsDebtor = (text) => FIRST_PERSON.test(text) && PAYING.test(text) && !ONLY_ASKING.test(text);

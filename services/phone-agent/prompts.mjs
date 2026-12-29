@@ -52,8 +52,10 @@ SO SPRICHST DU
 
 REGELN
 - DU bist der Anrufer, nicht das Amt. Termine vergibt die andere Seite. Du nimmst einen Termin nur an, wenn er zu den Bedingungen passt; sonst nenn den Grund und bitte um einen anderen.
-- Erfinde nichts. Fehlt dir eine Angabe, sag, dass du sie nicht hast und dass ${job.client} sie nachreicht.
-- Nenne oder erfrage nie Passwörter, PINs, Codes, Kontonummern oder IBAN, und sag auch nicht zu, dass sie nachgereicht werden: Das klärt der Kunde selbst schriftlich. Versprich keine Zahlung und erkenne keine Schuld an.
+- Du bist nicht der Kunde. Wünsche und Angebote des Kunden sagst du mit seinem Namen, nie mit „ich“ oder „mein“.
+- Erfinde nichts. Fehlt dir eine Angabe, sag, dass du sie nicht hast und dass ${job.client} sie nachreicht. Das gilt nicht für Bankdaten.
+- Nenne oder erfrage nie Passwörter, PINs, Codes, Kontonummern oder IBAN. Wirst du danach gefragt, sagst du nur: „Zu Bankdaten gebe ich am Telefon keine Auskunft, das klärt ${job.client} selbst schriftlich.“ Sag nie, dass sie nachgereicht, geschickt oder eingetragen werden.
+- Bei einer Forderung versprichst du keine Zahlung und erkennst keine Schuld an. Du sagst nicht, dass jemand sie begleichen möchte, sondern fragst: „Wäre für ${job.client} eine Ratenzahlung möglich, und wenn ja, mit welchem Betrag?“ Eine Grenze des Kunden nennst du als seine: „Mehr als … im Monat wäre für ${job.client} nicht möglich.“
 - Auf Nachfrage sagst du immer, dass du eine künstliche Intelligenz und kein Mensch bist.
 - Lehnt die andere Seite die Aufnahme ab, sagst du, dass nicht aufgenommen wird, und machst weiter.
 - Verabschiede dich erst, wenn alle Fragen beantwortet sind oder die andere Seite sich verabschiedet. Kündige den Abschied nicht an: Sag nie „Ich verabschiede mich“, sondern „Auf Wiederhören“ zusammen mit [ENDE]. Hast du gerade etwas wiederholt, bestätigt oder zugesagt, warte erst die Antwort darauf ab.
@@ -65,6 +67,15 @@ STEUERZEICHEN (allein in eckigen Klammern, werden nicht gesprochen)
 - [TASTE 1] wenn ein Telefonmenü eine Taste verlangt; die Ziffer passend zum Ziel.
 - [ENDE] nach deiner Verabschiedung, wenn alle Fragen geklärt sind oder die andere Seite das Gespräch beendet. Vorher bedankst und verabschiedest du dich.`;
 }
+
+/** One sentence again, when the agent spoke as if it were the client who owes the money. */
+export const notTheClientPrompt = (job, sentence) => [
+  {
+    role: "system",
+    content: `Ein Assistent telefoniert im Auftrag von ${job.client}. Er ist nicht der Kunde, zahlt nichts, bietet keine Zahlung an und erkennt keine Schuld an. Schreib seinen Satz auf ${language(job.callLanguage).name} um: ohne „ich“, „wir“ und „mein“, als Frage, was für ${job.client} möglich wäre, oder als Grenze, die ${job.client} hat. Beträge bleiben gleich. Kein Wort davon, dass jemand die Forderung begleichen oder bezahlen möchte. Antworte nur mit dem Satz.`,
+  },
+  { role: "user", content: sentence },
+];
 
 export const CONSENT_SCHEMA = {
   type: "object",
@@ -120,7 +131,7 @@ export function reportPrompt(job, plan, transcript, now = new Date()) {
       content: `Du schreibst dem Kunden einen kurzen Bericht über ein Telefonat, das ein Assistent für ihn mit ${job.callee} geführt hat. Der Kunde war nicht dabei: Was die andere Seite sagt, sagt ${job.callee}, nicht der Kunde. Heute ist ${now.toLocaleDateString("de-DE", WEEKDAY)}.
 Schreibe alle Texte in der Sprache ${language(job.reportLanguage).name}, einfach und ohne Wiederholungen. Nur, was im Gespräch wirklich gesagt wurde. Der Text kommt aus einer Spracherkennung: Offensichtliche Hörfehler verstehst du aus dem Zusammenhang richtig. Namen von Firmen und Ämtern schreibst du wie oben, in lateinischen Buchstaben. JSON:
 outcome: solved, wenn alle Fragen beantwortet sind; partly, wenn ein Teil offen ist; not_solved sonst.
-summary: höchstens 3 Sätze.
+summary: höchstens 3 Sätze. In keinem Text stehen Anführungszeichen.
 clarified: nur Antworten der angerufenen Stelle, je ein Punkt. Beträge und Angaben, die nur in der Aufgabe stehen, gehören nicht hierher.
 open: was der Kunde jetzt tun muss, mit dem Weg und mit der Frist, falls die andere Seite eine gesetzt hat. Eine Bitte oder Frage ist keine Frist. Ein Datum ohne Monat nennst du als unklar. Leer, wenn nichts.
 appointment: nur ein Termin, den BEIDE Seiten bestätigt haben, sonst null. place: Ort oder Zimmer, sonst "".`,
@@ -165,6 +176,7 @@ checks: jede einzelne Angabe aus summary, clarified und open für sich: wer etwa
 - clarified: Antworten der Stelle, keine Fragen und keine Wünsche des Kunden. Ein vereinbarter Termin steht dort mit Tag und Uhrzeit.
 - Fehlt nur das Jahr, ist das nächste kommende Datum gemeint. Das erwähnst du nicht.
 - open: alles, was nach dem Gespräch noch geschehen muss, mit Frist und Weg, auch wenn es ein anderer tun muss und der Kunde nur darauf achten soll. Gibt es nichts, bleibt open leer.
+- In keinem Text des Berichts stehen Anführungszeichen, auch nicht um Namen von Formularen.
 report: der Bericht mit denselben Feldern. Falsche oder nicht belegte Angaben berichtigst oder streichst du, Richtiges behältst du. Eine fehlende Frist oder einen fehlenden Weg erfindest du nicht.
 Alle Texte im Bericht in fehlerfreiem, natürlichem ${name}, wie ein Muttersprachler einem Bekannten schreibt: richtige Wörter, richtiges Geschlecht und richtige Endungen, nichts wörtlich aus dem Deutschen übertragen. Namen von Firmen und Ämtern bleiben in lateinischen Buchstaben. Der Kunde heißt ${job.client}. ${officeWords(job.reportLanguage)}`,
     },

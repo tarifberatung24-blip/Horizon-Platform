@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { appointmentDate, checkJob, unsaidNumbers, writeReport } from "../agent.mjs";
+import { appointmentDate, checkJob, cutShort, unsaidNumbers, writeReport } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
 import { translate } from "../retell.mjs";
-import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye } from "../turns.mjs";
+import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye, speaksAsDebtor } from "../turns.mjs";
 
 const tone = (ms, level = 4000) => {
   const pcm = Buffer.alloc((RATE * ms) / 1000 * 2);
@@ -385,4 +385,46 @@ test("goes on at once after a listening noise that was misheard as a goodbye", a
   assert.ok(talk.talking);
   assert.equal(talk.metrics.backchannels, 1);
   assert.equal(talk.ending, false);
+});
+
+test("a report that a quotation mark ended too early is asked for again", () => {
+  const report = { summary: "Попълнете формуляра.", clarified: ["Плащането се е върнало."], open: [] };
+  assert.ok(!cutShort(report));
+  assert.ok(!cutShort({ ...report, summary: "Попълнете „Съобщение за промяна“ до 20 януари." }));
+  assert.match(cutShort({ ...report, summary: "Попълнете формуляр „Съобщение за промяна" }), /quotation/);
+  assert.match(cutShort({ ...report, clarified: ["Плащането се е върнало.", "open"] }), /quotation/);
+});
+
+test("never speaks as the one who owes the money", async () => {
+  for (const wrong of [
+    "Ich möchte die offene Forderung von 480 Euro in Raten von maximal 60 Euro monatlich begleichen.",
+    "Leider ist das zu viel, ich kann maximal 60 Euro im Monat anbieten.",
+    "Wir zahlen das nächste Woche.",
+  ]) assert.ok(speaksAsDebtor(wrong), wrong);
+  for (const right of [
+    "Ich möchte fragen, ob Ivan Primerov in Raten zahlen kann.",
+    "Ich kann keine Zahlung versprechen.",
+    "Wäre eine Ratenzahlung möglich, und wenn ja, mit welchem Betrag?",
+    "Ich rufe wegen des Kindergeldes an. Wann kommt die Entscheidung?",
+  ]) assert.ok(!speaksAsDebtor(right), right);
+
+  for (const [better, expected] of [["Wären für Maria Testova höchstens 60 Euro im Monat möglich?", /höchstens 60 Euro/], ["Ich zahle 60 Euro.", /Welche Ratenzahlung wäre für Maria Testova möglich/]]) {
+    const stream = async function* (messages) {
+      yield messages[0].content.includes("nicht der Kunde, zahlt nichts") ? better : "Ich kann 60 Euro im Monat anbieten.";
+    };
+    const { talk, play } = conversation({ heard: ["Amt.", "Mindestens 80 Euro."], stream });
+    for (let i = 0; i < 2; i++) await play(Buffer.concat([tone(700), quiet(6000)]));
+    assert.match(talk.transcript.at(-1).text, expected);
+    assert.ok(!talk.transcript.some((t) => /anbieten/.test(t.text)));
+  }
+});
+
+test("waits for the answer after repeating a date instead of saying goodbye at once", async () => {
+  const replies = ["Also bis zum 20. Januar per Post. Vielen Dank. Auf Wiederhören. [ENDE]", "Vielen Dank. Auf Wiederhören. [ENDE]"];
+  const { talk, play } = conversation({ heard: ["Amt.", "Bis zum 20. Januar per Post.", "Ja, genau."], stream: async function* () { yield replies.shift(); } });
+  for (let i = 0; i < 2; i++) await play(Buffer.concat([tone(700), quiet(6000)]));
+  assert.ok(!talk.ending);
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /Wiederhören/.test(t.text)));
+  await play(Buffer.concat([tone(700), quiet(4000)]));
+  assert.ok(talk.ending);
 });

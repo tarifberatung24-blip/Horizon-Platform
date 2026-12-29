@@ -2,8 +2,8 @@
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
 import { withoutGuessedYear } from "./german.mjs";
 import { forCall, language } from "./languages.mjs";
-import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
-import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isBareGoodbye, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
+import { CONSENT_SCHEMA, callPrompt, consentPrompt, notTheClientPrompt } from "./prompts.mjs";
+import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isBareGoodbye, isGoodbye, isHoldRequest, patienceMs, saysGoodbye, speaksAsDebtor } from "./turns.mjs";
 
 const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
 const SHORT_SOUND_MS = 600; // "mhm" while we talk: decided sooner, so that we go on without a gap
@@ -300,6 +300,15 @@ export class Conversation {
     return [this.job.task, this.job.context, this.plan.goal, ...this.plan.questions, ...this.plan.constraints, ...this.plan.facts, ...heard].join("\n");
   }
 
+  /** The agent must never take on a debt: such a sentence is put another way before it is spoken. */
+  async forTheClient(sentence, signal) {
+    let better = "";
+    for await (const piece of this.llm.stream(notTheClientPrompt(this.job, sentence), signal)) better += piece;
+    better = better.replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+    this.log("event", `not spoken: "${sentence}"`);
+    return better && !speaksAsDebtor(better) ? better : `Welche Ratenzahlung wäre für ${this.job.client} möglich?`;
+  }
+
   async answer(endedAt, farewell = false) {
     const turn = ++this.turn;
     const controller = new AbortController();
@@ -308,6 +317,7 @@ export class Conversation {
     const messages = [this.system, ...toMessages(this.transcript)];
     let answers = endedAt;
     let spoke = false;
+    let confirming = false; // this answer repeats a number or asks something: the other side must be able to answer
     let said = "";
     let buffer = "";
 
@@ -321,11 +331,15 @@ export class Conversation {
         this.holding = true;
         spoke = true;
       }
-      if (/\[ENDE\]/i.test(raw) && turn === this.turn) this.ending = true;
+      const tooEarly = confirming && !farewell;
+      if (/\[ENDE\]/i.test(raw) && !tooEarly && turn === this.turn) this.ending = true;
       const plain = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
       const spoken = forCall(plain, this.job.callLanguage);
-      const text = this.job.callLanguage === "de" ? withoutGuessedYear(spoken, this.knownDates()) : spoken;
+      let text = this.job.callLanguage === "de" ? withoutGuessedYear(spoken, this.knownDates()) : spoken;
       if (!/[\p{L}\d]/u.test(text)) return;
+      if (tooEarly && isGoodbye(text)) return;
+      if (this.job.callLanguage === "de" && speaksAsDebtor(text)) text = await this.forTheClient(text, signal);
+      confirming ||= /[\d?]/.test(text);
       if (isGoodbye(text) && turn === this.turn) this.ending = true;
       await this.speak(text, { turn, signal, answers });
       answers = 0;
