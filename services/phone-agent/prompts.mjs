@@ -160,8 +160,11 @@ export function reviewPrompt(job, plan, transcript, report) {
 checks: jede einzelne Angabe aus summary, clarified und open für sich: wer etwas tun soll, was genau, auf welchem Weg, bis wann, jeder Betrag. quote: die wörtliche Stelle aus dem GESPRÄCH, die sie belegt, sonst "". correct: true nur, wenn die Stelle genau das sagt.
 - Eine Frist und ein Weg gelten nur für das, wofür die andere Seite sie genannt hat, nicht für andere Dinge, die danach besprochen wurden.
 - Was nur der ASSISTENT gesagt hat, hat ${job.callee} nicht bestätigt.
+- quote muss jede Zahl und jeden Betrag der Angabe enthalten, sonst ist correct false.
+- Hat ${job.callee} nach etwas gefragt und es nicht bekommen, steht im Bericht, dass danach gefragt wurde und dass es offen blieb, nicht mehr.
+- open: alles, was nach dem Gespräch noch geschehen muss, mit Frist und Weg, auch wenn es ein anderer tun muss und der Kunde nur darauf achten soll. Gibt es nichts, bleibt open leer.
 report: der Bericht mit denselben Feldern. Falsche oder nicht belegte Angaben berichtigst oder streichst du, Richtiges behältst du. Blieb etwas ohne Weg oder Frist, sagst du das so.
-Alle Texte im Bericht in fehlerfreiem, natürlichem ${name}, wie ein Muttersprachler einem Bekannten schreibt: richtige Wörter, richtiges Geschlecht und richtige Endungen, nichts wörtlich aus dem Deutschen übertragen. Namen von Firmen und Ämtern bleiben in lateinischen Buchstaben.`,
+Alle Texte im Bericht in fehlerfreiem, natürlichem ${name}, wie ein Muttersprachler einem Bekannten schreibt: richtige Wörter, richtiges Geschlecht und richtige Endungen, nichts wörtlich aus dem Deutschen übertragen. Namen von Firmen und Ämtern bleiben in lateinischen Buchstaben. Der Kunde heißt ${job.client}.`,
     },
     { role: "user", content: `Fragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}\n\nBERICHT\n${JSON.stringify(report)}` },
   ];
@@ -178,6 +181,13 @@ export const TRANSLATION_SCHEMA = {
   properties: { lines: { type: "array", items: { type: "string" } } },
 };
 
+/** What literal translations of German phone calls get wrong. */
+const spokenGerman = (job) => `Wer spricht, steht vor jeder Zeile.
+- Nennt ${job.callee} mit „Ich hätte“ oder „Ich habe“ einen Termin, ist das ein Angebot an den Kunden: „Ich hätte Dienstag“ bedeutet „Ich kann Ihnen Dienstag anbieten“, nicht „Ich möchte Dienstag“.
+- „eingehen“, „eingegangen“, „da sein“ bedeuten bei Unterlagen: bei der Stelle ankommen, erhalten werden.
+- „in der Muttersprache“ meint die Muttersprache des Kunden.
+- Der Kunde heißt ${job.client}. Alle Namen von Personen, Firmen und Orten bleiben vollständig und werden in jeder Zeile gleich geschrieben. Sie werden nie übersetzt, auch wenn sie ein Wort bedeuten, höchstens in die andere Schrift übertragen.`;
+
 /** The conversation, word for word, in the user's language: it is spoken to them afterwards. */
 export function translationPrompt(job, lines) {
   const { name } = language(job.reportLanguage);
@@ -185,7 +195,8 @@ export function translationPrompt(job, lines) {
     {
       role: "system",
       content: `Übersetze ein Telefonat zwischen einer künstlichen Intelligenz und ${job.callee} Zeile für Zeile in die Sprache ${name}, natürlich gesprochen, nichts weglassen, nichts hinzufügen. Der Text kommt aus einer Spracherkennung: Offensichtliche Hörfehler übersetzt du nach dem Sinn. Er wird vorgelesen: keine Abkürzungen, keine Sonderzeichen. Zahlen, Daten und Beträge bleiben genau gleich.
-Wer spricht, steht vor jeder Zeile. „Ich hätte“ oder „Ich habe“ mit einem Termin heißt, dass ${job.callee} diesen Termin anbietet. „eingehen“ und „da sein“ heißen bei Unterlagen: ankommen, erhalten werden. JSON: lines mit genau ${lines.length} Einträgen, ohne Nummern und ohne Sprecher.`,
+${spokenGerman(job)}
+JSON: lines mit genau ${lines.length} Einträgen, ohne Nummern und ohne Sprecher.`,
     },
     { role: "user", content: lines.map((line, i) => `${i + 1}. ${line.who === "agent" ? "KI" : job.callee}: ${line.text}`).join("\n") },
   ];
@@ -197,7 +208,8 @@ export function proofreadPrompt(job, lines, draft) {
   return [
     {
       role: "system",
-      content: `Du bist Muttersprachler für die Sprache ${name} und verbesserst die Übersetzung eines Telefonats zwischen einer künstlichen Intelligenz und ${job.callee}. Vergleiche jede Zeile mit dem Original: Stimmt der Sinn, gibt es jedes Wort wirklich, stimmen Geschlecht und Endungen, würde man das am Telefon so sagen? Berichtige, was falsch oder wörtlich aus dem Deutschen übertragen ist, und lass den Rest unverändert. Zahlen, Daten, Beträge und Namen bleiben gleich. JSON: lines mit genau ${lines.length} Einträgen, nur die ${name}-Texte, ohne Nummern und ohne Sprecher.`,
+      content: `Du bist Muttersprachler für die Sprache ${name} und verbesserst die Übersetzung eines Telefonats zwischen einer künstlichen Intelligenz und ${job.callee}. Vergleiche jede Zeile mit dem Original: Stimmt der Sinn, gibt es jedes Wort wirklich, stimmen Geschlecht und Endungen, würde man das am Telefon so sagen? Berichtige, was falsch oder wörtlich aus dem Deutschen übertragen ist, und lass den Rest unverändert. ${spokenGerman(job)}
+Zahlen, Daten, Beträge und Namen bleiben gleich. JSON: lines mit genau ${lines.length} Einträgen, nur die ${name}-Texte, ohne Nummern und ohne Sprecher.`,
     },
     { role: "user", content: lines.map((line, i) => `${i + 1}. ${line.who === "agent" ? "KI" : job.callee}\nOriginal: ${line.text}\nÜbersetzung: ${draft[i]}`).join("\n") },
   ];

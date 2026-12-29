@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { appointmentDate, checkJob, writeReport } from "../agent.mjs";
+import { appointmentDate, checkJob, unsaidNumbers, writeReport } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
@@ -333,4 +333,28 @@ test("the report is held against the talk, and a failed second look keeps the fi
     assert.deepEqual(await writeReport(job, plan, talk, bad, (kind) => errors.push(kind)), draft);
     assert.deepEqual(errors, ["error"]);
   }
+});
+
+test("a number nobody said is not reported as an answer of the office", async () => {
+  const talk = [{ who: "them", text: "Raten von 60 Euro, Antrag bis zum 10. Januar, Zimmer 214, um 10.30 Uhr." }];
+  assert.deepEqual(unsaidNumbers("60 евро до 10.01.2027, стая 214, 10:30", talk), []);
+  assert.deepEqual(unsaidNumbers("Дълг от 480 евро", talk), [480]);
+  const report = { outcome: "solved", summary: "Готово.", clarified: ["Дълг от 480 евро.", "Вноски от 60 евро."], open: [], appointment: null };
+  const problems = [];
+  const llm = { json: async (_m, _s, name, { problem }) => (name === "report" ? report : (problems.push(problem({ report })), { checks: [], report })) };
+  assert.deepEqual((await writeReport(job, plan, talk, llm)).clarified, ["Вноски от 60 евро."]);
+  assert.match(problems[0], /480/);
+});
+
+test("the model thinks only where nobody waits on the line", async () => {
+  const bodies = [];
+  vi.stubGlobal("fetch", async (_url, { body }) => {
+    bodies.push(JSON.parse(body));
+    return Response.json({ choices: [{ message: { content: '<think>{"a"}</think>{"ok":1}' } }] });
+  });
+  const llm = createLlm({ url: "http://test", model: "m", extra: { reasoning_effort: "none", seed: 1 } });
+  assert.deepEqual(await llm.json([], { required: ["ok"] }, "x", { think: true }), { ok: 1 });
+  await llm.json([], { required: ["ok"] }, "x");
+  assert.deepEqual(bodies.map((b) => [b.reasoning_effort, b.seed]), [[undefined, 1], ["none", 1]]);
+  vi.unstubAllGlobals();
 });

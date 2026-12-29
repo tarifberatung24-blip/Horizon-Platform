@@ -84,12 +84,12 @@ function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {
 
 /** Chat model over the OpenAI-compatible call: stream() for talking, json() for the plan, consent and report. */
 export function createLlm({ url, key, model, extra = {} }) {
-  const post = async (body, signal) =>
+  const post = async (body, signal, think) =>
     ok(
       await fetch(`${url}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", ...auth(key) },
-        body: JSON.stringify({ model, ...extra, ...body }),
+        body: JSON.stringify({ model, ...extra, ...(think && { reasoning_effort: undefined }), ...body }),
         signal,
       }),
       "language model",
@@ -112,15 +112,19 @@ export function createLlm({ url, key, model, extra = {} }) {
         }
       }
     },
-    /** `problem` returns why a well-formed answer is still wrong; the model then gets one more try. */
-    async json(messages, schema, name, { signal = AbortSignal.timeout(180_000), maxTokens = 1200, problem: check = () => null } = {}) {
+    /**
+     * `problem` returns why a well-formed answer is still wrong; the model then gets one more try.
+     * `think`: after the call nobody waits on the line, so the model may reason first.
+     */
+    async json(messages, schema, name, { signal = AbortSignal.timeout(180_000), maxTokens = 1200, think = false, problem: check = () => null } = {}) {
       let problem;
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await post(
           { messages: problem ? [...messages, { role: "user", content: `Noch einmal, der letzte Versuch war falsch: ${problem}` }] : messages, temperature: 0, max_tokens: maxTokens, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } },
           signal,
+          think,
         );
-        const text = (await res.json()).choices?.[0]?.message?.content ?? "";
+        const text = (await res.json()).choices?.[0]?.message?.content?.split("</think>").at(-1) ?? "";
         try {
           const value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
           const missing = schema.required.filter((k) => !(k in value));

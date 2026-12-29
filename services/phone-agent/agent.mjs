@@ -69,21 +69,36 @@ export class CallControl {
   }
 }
 
+/** Numbers in a text that nobody said on the phone. Months may be written as numbers and years added. */
+export function unsaidNumbers(text, transcript) {
+  const numbers = (t) => (t.match(/\d+/g) ?? []).map(Number);
+  const said = new Set(numbers(transcript.map((t) => t.text).join(" ")));
+  return numbers(text).filter((n) => n > 12 && !said.has(n) && !(n > 2000 && n < 2100));
+}
+
 /** The report, then a second look that holds every statement against the talk. If that look fails, the first version stays. */
 export async function writeReport(job, plan, transcript, llm, log = () => {}) {
   const wrongScript = (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`;
+  const incomplete = (r) => REPORT_SCHEMA.required.some((k) => !(k in (r ?? {}))) && "report is incomplete";
+  const unsaid = (r) => {
+    const found = r.clarified.flatMap((c) => unsaidNumbers(c, transcript));
+    return found.length > 0 && `clarified names ${found.join(", ")}, which nobody said on the phone. Keep the answer, leave out the number`;
+  };
   const draft = await llm.json(reportPrompt(job, plan, transcript), REPORT_SCHEMA, "report", { problem: wrongScript });
+  let report = draft;
   try {
-    const { report } = await llm.json(reviewPrompt(job, plan, transcript, draft), REVIEW_SCHEMA, "review", {
-      maxTokens: 4000,
-      problem: ({ report }) => REPORT_SCHEMA.required.some((k) => !(k in (report ?? {}))) ? "report is incomplete" : wrongScript(report),
+    const review = await llm.json(reviewPrompt(job, plan, transcript, draft), REVIEW_SCHEMA, "review", {
+      maxTokens: 16_000,
+      think: true,
+      problem: ({ report }) => incomplete(report) || wrongScript(report) || unsaid(report),
     });
-    if (REPORT_SCHEMA.required.every((k) => k in (report ?? {})) && !wrongScript(report)) return report;
-    log("error", "the second look at the report was unusable");
+    const unusable = incomplete(review.report) || wrongScript(review.report);
+    if (unusable) throw new Error(unusable);
+    report = review.report;
   } catch (error) {
     log("error", `the second look at the report failed: ${error.message}`);
   }
-  return draft;
+  return { ...report, clarified: report.clarified.filter((c) => !unsaidNumbers(c, transcript).length) };
 }
 
 /** The talk in the user's language as a sound file. The report must never wait for it or fail with it. */
