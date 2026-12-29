@@ -410,6 +410,9 @@ test("never speaks as the one who owes the money", async () => {
     "Einverstanden, 60 Euro im Monat.",
     "Ivan Primerov möchte die Forderung in Raten begleichen.",
     "Ivan Primerov wird 60 Euro zahlen.",
+    "Ich zahle 60 Euro im Monat, wie besprochen.",
+    "Wie vereinbart zahlen wir 60 Euro.",
+    "Herr Primerov zahlt 60 Euro im Monat.",
   ]) assert.ok(speaksAsDebtor(wrong), wrong);
   for (const right of [
     "Ich möchte fragen, ob Ivan Primerov in Raten zahlen kann.",
