@@ -2,9 +2,13 @@
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
 import { forCall, language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
-import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
+import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
 
 const QUICK_PAUSE_MS = 400; // pause after which we already transcribe, to answer without delay
+const SHORT_SOUND_MS = 600; // "mhm" while we talk: decided sooner, so that we go on without a gap
+const SHORT_SOUND_PAUSE_MS = 240;
+const FAREWELL_WAIT_MS = 4000; // after our goodbye the other side gets this long for theirs
+const HANG_UP_MS = 1500;
 const GREETING_WAIT_MS = 4000;
 const SILENCE_MS = 9000;
 const HOLD_SILENCE_MS = 120_000;
@@ -26,6 +30,7 @@ export class Conversation {
     this.queue = []; // sentences waiting to be spoken: {text, frames, pos}; `open` while the voice is still making it
     this.paused = false;
     this.ending = false;
+    this.theyLeft = false; // the other side has said goodbye
     this.quietMs = 0; // nobody has spoken for this long
     this.holding = false;
     this.nudges = 0;
@@ -137,8 +142,10 @@ export class Conversation {
     if (this.detector.speaking) {
       const silence = this.detector.silenceMs;
       if (event === "speech" && this.pending) this.cancelTranscription();
-      if (silence >= QUICK_PAUSE_MS && !this.pending) this.transcribe();
-      if (this.pending?.text !== undefined && silence >= patienceMs(this.pending.text)) this.endOfTurn();
+      const short = this.interrupted && this.detector.loudMs < SHORT_SOUND_MS;
+      if (silence >= (short ? SHORT_SOUND_PAUSE_MS : QUICK_PAUSE_MS) && !this.pending) this.transcribe();
+      if (short && this.pending?.text && isBackchannel(this.pending.text, this.detector.loudMs)) this.endOfTurn();
+      else if (this.pending?.text !== undefined && silence >= patienceMs(this.pending.text)) this.endOfTurn();
       else if (this.detector.audio.length * FRAME_MS > MAX_UTTERANCE_MS && this.pending?.text !== undefined) this.endOfTurn();
       return;
     }
@@ -166,7 +173,8 @@ export class Conversation {
 
   tickEnding() {
     this.quietMs += FRAME_MS;
-    if (this.quietMs >= 1500) this.finish(this.cancelled ? "cancelled" : "completed");
+    const wait = this.theyLeft || this.closing ? HANG_UP_MS : FAREWELL_WAIT_MS;
+    if (this.quietMs >= wait) this.finish(this.cancelled ? "cancelled" : "completed");
   }
 
   transcribe() {
@@ -221,8 +229,16 @@ export class Conversation {
       if (failed || seconds > 1.5) this.say(this.lang.repeat);
       return;
     }
+    const last = this.transcript.at(-1);
+    const weLeft = last?.who === "agent" && isGoodbye(last.whole);
+    this.theyLeft = saysGoodbye(text);
     this.remember("them", text);
     this.checkConsent(text);
+    // Both have said goodbye: nothing more to say.
+    if (weLeft && endsWithGoodbye(text)) {
+      this.ending = true;
+      return;
+    }
     if (!this.started) return this.open(endedAt);
     if (isHoldRequest(text)) {
       this.holding = true;

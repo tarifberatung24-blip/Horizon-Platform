@@ -23,7 +23,7 @@ Gib JSON in der Sprache ${language(job.callLanguage).name} zurück:
 goal: das Ziel des Anrufs in einem Satz.
 questions: nur die Fragen, die der Angerufene beantworten soll. Keine Bedingungen.
 constraints: Bedingungen des Kunden, z. B. wann er Zeit hat oder was er nicht will.
-facts: Angaben, die beim Anruf genannt werden dürfen (Name, Datum, Aktenzeichen). Nichts erfinden, nichts weglassen.`,
+facts: Angaben, die beim Anruf genannt werden dürfen (Name, Datum, Aktenzeichen). Nichts erfinden, nichts weglassen. Die Nummer eines Falls, einer Akte oder eines Schreibens heißt auf Deutsch „Aktenzeichen“, nicht „Dokumentennummer“.`,
     },
     { role: "user", content: `Kunde: ${job.client}\nAngerufen wird: ${job.callee}\nAufgabe: ${job.task}\nUnterlagen aus dem Fall:\n${job.context || "keine"}` },
   ];
@@ -187,6 +187,7 @@ export const TRANSLATION_SCHEMA = {
 const spokenGerman = (job) => `Wer spricht, steht vor jeder Zeile.
 - Nennt ${job.callee} mit „Ich hätte“ oder „Ich habe“ einen Termin, ist das ein Angebot an den Kunden: „Ich hätte Dienstag“ bedeutet „Ich kann Ihnen Dienstag anbieten“, nicht „Ich möchte Dienstag“.
 - „eingehen“, „eingegangen“, „da sein“ bedeuten bei Unterlagen: bei der Stelle ankommen, erhalten werden.
+- Bricht eine Zeile mit „…“ ab, bricht auch die Übersetzung dort ab. Du ergänzt nichts, auch wenn es später gesagt wird.
 - „in der Muttersprache“ meint die Muttersprache des Kunden.
 - Der Kunde heißt ${job.client}. Alle Namen von Personen, Firmen und Orten bleiben vollständig und werden in jeder Zeile gleich geschrieben. Sie werden nie übersetzt, auch wenn sie ein Wort bedeuten, höchstens in die andere Schrift übertragen.
 ${officeWords(job.reportLanguage)}`;

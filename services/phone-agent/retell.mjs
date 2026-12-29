@@ -7,6 +7,13 @@ import { TRANSLATION_SCHEMA, proofreadPrompt, translationPrompt } from "./prompt
 export const RETELL_RATE = 16_000;
 const LINES_AT_ONCE = 12;
 
+/** The model sometimes leaves out the last sign, and the voice needs it: a question must sound like one. */
+function closed(text, original) {
+  const sign = original.trim().match(/[?…]$/)?.[0];
+  if (sign) return text.replace(/[\s.,;!?…]*$/u, sign);
+  return text.replace(/[\p{L}\p{N}]$/u, "$&.");
+}
+
 export async function translate(job, transcript, llm, log = () => {}) {
   const out = [];
   for (let from = 0; from < transcript.length; from += LINES_AT_ONCE) {
@@ -20,7 +27,7 @@ export async function translate(job, transcript, llm, log = () => {}) {
     // A failed second look leaves the first translation as it is.
     const better = await llm.json(proofreadPrompt(job, part, lines), TRANSLATION_SCHEMA, "translation", { problem: wrong, maxTokens: 16_000, think: true }).catch((error) => log("error", `the second look at the retelling failed: ${error.message}`));
     const said = better && !wrong(better) ? better.lines : lines;
-    out.push(...part.map((line, i) => ({ who: line.who, text: said[i].trim().replace(/[\p{L}\p{N}]$/u, "$&.") })));
+    out.push(...part.map((line, i) => ({ who: line.who, text: closed(said[i].trim(), line.text) })));
   }
   return out;
 }

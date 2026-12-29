@@ -7,7 +7,7 @@ import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
 import { translate } from "../retell.mjs";
-import { SpeechDetector, cleanTranscript, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye } from "../turns.mjs";
+import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye } from "../turns.mjs";
 
 const tone = (ms, level = 4000) => {
   const pcm = Buffer.alloc((RATE * ms) / 1000 * 2);
@@ -211,7 +211,7 @@ test("a yes before the question is not shown to the consent check", async () => 
 
 test("hangs up after its goodbye even without the end mark", async () => {
   const { talk, play } = conversation({ heard: ["Amt.", "Nein, das war alles."], reply: "Vielen Dank. Auf Wiederhören." });
-  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(6000)]));
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(8500)]));
   assert.equal(await Promise.race([talk.done, "still on the line"]), "completed");
   assert.ok(!talk.transcript.some((t) => /sind Sie noch da/.test(t.text)));
 });
@@ -359,4 +359,30 @@ test("the model thinks only where nobody waits on the line", async () => {
   await llm.json([], { required: ["ok"] }, "x");
   assert.deepEqual(bodies.map((b) => [b.reasoning_effort, b.seed]), [["low", 1], ["none", 1]]);
   vi.unstubAllGlobals();
+});
+
+test("a translated line ends the way the original does", async () => {
+  const talk = ["Wer sind Sie?", "Ich rufe im …", "Bis Freitag", "Gut."].map((text) => ({ who: "them", text }));
+  const llm = { json: async () => ({ lines: ["Кой сте вие.", "Обаждам се от...", "До петък", "Добре."] }) };
+  assert.deepEqual((await translate(job, talk, llm)).map((l) => l.text), ["Кой сте вие?", "Обаждам се от…", "До петък.", "Добре."]);
+});
+
+test("after our goodbye the other side can say theirs before we hang up", async () => {
+  const heard = ["Amt.", "Der Termin ist eingetragen.", "Nein, das war alles. Auf Wiederhören."];
+  const { talk, play } = conversation({ heard, reply: "Vielen Dank. Auf Wiederhören. [ENDE]" });
+  await play(Buffer.concat([tone(600), quiet(5000), tone(700), quiet(5500)]));
+  assert.equal(await Promise.race([talk.done, "still on the line"]), "still on the line");
+  await play(Buffer.concat([tone(900), quiet(2800)]));
+  assert.equal(await Promise.race([talk.done, "still on the line"]), "completed");
+  assert.match(talk.transcript.at(-1).text, /^Nein, das war alles/);
+  assert.ok(endsWithGoodbye("Auf Wiederhören, Frau Testova."));
+  assert.ok(!endsWithGoodbye("Tschüss, ach nein, bringen Sie noch den Ausweis mit."));
+});
+
+test("goes on at once after a listening noise that was misheard as a goodbye", async () => {
+  const { talk, play } = conversation({ heard: ["Amt, guten Tag.", "Hm? Und tschüss."] });
+  await play(Buffer.concat([tone(600), quiet(1000), tone(500), quiet(400)]));
+  assert.ok(talk.talking);
+  assert.equal(talk.metrics.backchannels, 1);
+  assert.equal(talk.ending, false);
 });

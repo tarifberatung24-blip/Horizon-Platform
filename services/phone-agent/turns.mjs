@@ -70,6 +70,9 @@ export function patienceMs(text) {
 
 const BACKCHANNEL = /^(?:(?:ja|ok(?:ay)?|m+[-\s]?hm+|hm+|aha|genau|gut|verstehe|alles klar|ach so|да|добре|ясно|разбирам|так|понятно|tak|dobrze|rozumiem|da|bine|înțeleg|yes|yeah|right|i see)[\s,.!…]*){1,2}$/iu;
 
+/** "Mhm" also comes back as "Hm? Und tschüss." */
+const MHM_MISHEARD = /^h?m+\P{L}+(?:und )?tschüss\P{L}*$/iu;
+
 const SHORT_BUT_MEANT = /halt|stop|nein|moment|wie bitte|was\b|стоп|не\b|нет|чакай|nie\b|nu\b|no\b|wait/iu;
 
 /**
@@ -78,7 +81,7 @@ const SHORT_BUT_MEANT = /halt|stop|nein|moment|wie bitte|was\b|стоп|не\b|�
  */
 export function isBackchannel(text, loudMs = Infinity) {
   const t = text.trim();
-  return BACKCHANNEL.test(t) || (loudMs < 450 && !SHORT_BUT_MEANT.test(t));
+  return BACKCHANNEL.test(t) || MHM_MISHEARD.test(t) || (loudMs < 450 && !SHORT_BUT_MEANT.test(t));
 }
 
 const HOLD = /\b(?:moment|augenblick|sekunde|minute|bleiben sie (?:bitte )?(?:dran|am apparat)|ich (?:schaue|gucke|sehe) (?:mal |kurz )?nach|warten sie)|момент|секунда|изчакайте|подождите|минут|chwil|moment|proszę czekać|clipă|așteptați|hold on|one second|just a second/iu;
@@ -96,6 +99,13 @@ export const isGoodbye = (text) => GOODBYE.test(text);
 /** "Auf Wiederhören" at the end of a sentence comes back from the recogniser as "auf jeder höheren" or "verfeder hören". */
 const GOODBYE_MISHEARD = /eder\s?hö(?:ren|heren)\P{L}*$/iu;
 export const saysGoodbye = (text) => isGoodbye(text) || GOODBYE_MISHEARD.test(text);
+
+/** A farewell with nothing after it that still needs an answer. */
+export function endsWithGoodbye(text) {
+  if (!saysGoodbye(text) || text.includes("?")) return false;
+  const after = isGoodbye(text) ? text.split(GOODBYE).at(-1) : "";
+  return (after.match(/[\p{L}\d]+/gu) ?? []).length <= 3;
+}
 
 /** Speech recognisers write these for music, noise or silence. */
 export function cleanTranscript(text) {
