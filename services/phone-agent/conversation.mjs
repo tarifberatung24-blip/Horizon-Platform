@@ -45,6 +45,8 @@ export class Conversation {
     this.elapsedMs = 0;
     this.maxCallMs = maxCallMs;
     this.done = new Promise((resolve) => (this.finish = resolve));
+    // Rewrites of debtor sentences run beside the talk: a slow model must not stall the turn-taking.
+    this.rewrites = new Map(); // sentence -> { turn, promise }
   }
 
   get introduced() {
@@ -311,6 +313,32 @@ export class Conversation {
     return better && !speaksAsDebtor(better) ? better : `Welche Ratenzahlung wäre für ${this.job.client} möglich?`;
   }
 
+  /**
+   * Starts the rewrite beside the talk and returns a promise for the spoken sentence.
+   * Only the newest rewrite counts: when a newer one starts, the older result is dropped and never overtakes the talk.
+   * A slow model delays nothing; an error or timeout falls back to the safe question, and the talk goes on.
+   */
+  rewriteDebtor(sentence, turn, signal) {
+    const promise = this.forTheClient(sentence, signal)
+      .catch((error) => {
+        this.log("error", `debtor rewrite failed, said the safe question: ${error.message}`);
+        return `Welche Ratenzahlung wäre für ${this.job.client} möglich?`;
+      })
+      .then((better) => {
+        // A newer rewrite has started meanwhile: its result is the one that counts.
+        if (this.rewrites.get(sentence)?.turn !== turn || this.rewrites.get(sentence)?.promise !== promise) {
+          this.log("event", `rewrite of "${sentence}" arrived after a newer one: dropped`);
+          return null;
+        }
+        return better;
+      })
+      .finally(() => {
+        if (this.rewrites.get(sentence)?.promise === promise) this.rewrites.delete(sentence);
+      });
+    this.rewrites.set(sentence, { turn, promise });
+    return promise;
+  }
+
   async answer(endedAt, farewell = false) {
     const turn = ++this.turn;
     const controller = new AbortController();
@@ -340,7 +368,17 @@ export class Conversation {
       let text = this.job.callLanguage === "de" ? withoutGuessedYear(spoken, this.knownDates()) : spoken;
       if (!/[\p{L}\d]/u.test(text)) return;
       if (tooEarly && isGoodbye(text)) return;
-      if (this.job.callLanguage === "de" && speaksAsDebtor(text)) text = await this.forTheClient(text, signal);
+      if (this.job.callLanguage === "de" && speaksAsDebtor(text)) {
+        // The rewrite runs beside the talk: the turn-taking goes on while the model works.
+        const rewrite = this.rewriteDebtor(text, turn, signal);
+        const better = await rewrite;
+        // The result is applied when it is ready, without breaking the order of the conversation.
+        if (turn !== this.turn || this.ending || this.closing || better === null) {
+          this.log("event", `rewrite of "${text}" arrived after the talk moved on: not spoken`);
+          return;
+        }
+        text = better;
+      }
       confirming ||= /[\d?]/.test(text);
       if (isGoodbye(text) && turn === this.turn) this.ending = true;
       await this.speak(text, { turn, signal, answers });

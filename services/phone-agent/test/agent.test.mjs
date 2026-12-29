@@ -464,6 +464,106 @@ test("never speaks as the one who owes the money", async () => {
   }
 });
 
+test("a slow debtor rewrite does not stall the talk: the next sentences go on while the model works", async () => {
+  let releaseRewrite;
+  const stream = async function* (messages) {
+    const prompt = messages[0].content;
+    if (prompt.includes("nicht der Kunde, zahlt nichts")) {
+      await new Promise((r) => (releaseRewrite = r)); // the model is slow: 3 s
+      yield "Wären für Maria Testova höchstens 60 Euro im Monat möglich?";
+      return;
+    }
+    if (messages.at(-1).content === "Mindestens 80 Euro.") yield "Ich kann 60 Euro im Monat anbieten.";
+    else yield "Verstanden, danke für die Auskunft.";
+  };
+  const { talk, play } = conversation({ heard: ["Amt.", "Mindestens 80 Euro."], stream });
+  await play(Buffer.concat([tone(700), quiet(6000)])); // the office speaks: the debtor sentence starts the rewrite
+  await tick();
+  // The talk goes on while the rewrite is still running: the next turn is answered without waiting.
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  assert.ok(talk.transcript.some((t) => t.who === "them" && /80 Euro/.test(t.text)));
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /höchstens 60/.test(t.text)));
+  releaseRewrite();
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  // The result is applied when it is ready, in the order of the conversation.
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /höchstens 60/.test(t.text)));
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /anbieten/.test(t.text)));
+});
+
+test("an error or timeout from the debtor rewrite does not stop the call", async () => {
+  const stream = async function* (messages) {
+    if (messages[0].content.includes("nicht der Kunde, zahlt nichts")) throw new Error("llm timeout");
+    if (messages.at(-1).content === "Mindestens 80 Euro.") yield "Ich kann 60 Euro im Monat anbieten.";
+    else yield "Alles ist geklärt. Auf Wiederhören. [ENDE]";
+  };
+  const { talk, play } = conversation({ heard: ["Amt.", "Mindestens 80 Euro.", "Alles ist geklärt. Auf Wiederhören. [ENDE]"], stream });
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  // The fallback question was spoken and the call went on to its end.
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /Welche Ratenzahlung wäre für Maria Testova möglich/.test(t.text)));
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /Wiederhören/.test(t.text)));
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /anbieten/.test(t.text)));
+});
+
+test("a debtor rewrite that arrives after the call closed is not spoken", async () => {
+  let releaseRewrite;
+  const stream = async function* (messages) {
+    const prompt = messages[0].content;
+    if (prompt.includes("nicht der Kunde, zahlt nichts")) {
+      await new Promise((r) => (releaseRewrite = r));
+      yield "Wären für Maria Testova höchstens 60 Euro im Monat möglich?";
+      return;
+    }
+    if (messages.at(-1).content === "Mindestens 80 Euro.") yield "Ich kann 60 Euro im Monat anbieten.";
+    else yield "Alles ist geklärt. Auf Wiederhören. [ENDE]";
+  };
+  const { talk, play } = conversation({ heard: ["Amt.", "Mindestens 80 Euro.", "Alles ist geklärt. Auf Wiederhören. [ENDE]"], stream });
+  await play(Buffer.concat([tone(700), quiet(6000)])); // the office answers
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)])); // the debtor sentence starts the rewrite
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)])); // the call ends: goodbye and [ENDE]
+  assert.ok(talk.ending || talk.closing);
+  releaseRewrite();
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  // The late result did not make the agent speak again.
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /höchstens 60/.test(t.text)));
+});
+
+test("of two debtor rewrites only the newest is applied", async () => {
+  let releaseFirst;
+  let count = 0;
+  const stream = async function* (messages) {
+    const prompt = messages[0].content;
+    if (prompt.includes("nicht der Kunde, zahlt nichts")) {
+      count++;
+      if (count === 1) {
+        await new Promise((r) => (releaseFirst = r)); // the first rewrite is slow
+        yield "Ich zahle 60 Euro im Monat."; // an old result that must not overtake
+        return;
+      }
+      yield "Wären für Maria Testova höchstens 60 Euro im Monat möglich?";
+      return;
+    }
+    if (messages.at(-1).content === "Mindestens 80 Euro.") yield "Ich kann 60 Euro im Monat anbieten.";
+    else yield "Ich biete 60 Euro monatlich an, mehr geht nicht.";
+  };
+  const { talk, play } = conversation({ heard: ["Amt.", "Mindestens 80 Euro.", "Nein, mehr nicht."], stream });
+  await play(Buffer.concat([tone(700), quiet(6000)])); // first debtor sentence: slow rewrite starts
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)])); // second debtor sentence: newer rewrite starts
+  await tick();
+  releaseFirst();
+  await tick();
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  // Only the newest result is spoken; the older one did not overtake the conversation.
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /höchstens 60/.test(t.text)));
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /Ich zahle 60 Euro im Monat/.test(t.text)));
+});
+
 test("waits for the answer after repeating a date instead of saying goodbye at once", async () => {
   const replies = ["Also bis zum 20. Januar per Post. Vielen Dank. Auf Wiederhören. [ENDE]", "Vielen Dank. Auf Wiederhören. [ENDE]"];
   const { talk, play } = conversation({ heard: ["Amt.", "Bis zum 20. Januar per Post.", "Ja, genau."], stream: async function* () { yield replies.shift(); } });
