@@ -99,7 +99,7 @@ export default async function GuideTopicPage({ params }: Props) {
             </p>
             <div className="mt-5">
               <Button asChild>
-                <Link href={`/${locale}/documents`}>
+                <Link href={`/${locale}/brief`}>
                   {isBg ? "Качи писмото си" : "Schreiben hochladen"}
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>

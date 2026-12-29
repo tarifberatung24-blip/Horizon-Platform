@@ -23,4 +23,4 @@ Source review recorded **2026-12-23**. This is a dated research snapshot, not le
 - Mahn- and Inkasso fee amounts (the copy gives none).
 - Whether the 4-day rule applies to a given electronic notification (ELSTER data retrieval, § 122a AO); the copy tells the reader to count from the date in the notification.
 - The name of the SGB II benefit after the 2026 reform; the guide says "Jobcenter" and avoids a benefit name, not "Bürgergeld".
-- The upload button links to `/documents` until the registration-free upload page exists.
+- The upload button links to `/brief`; while the public upload is switched off (and for signed-in readers) `/brief` leads to the dashboard chat.
