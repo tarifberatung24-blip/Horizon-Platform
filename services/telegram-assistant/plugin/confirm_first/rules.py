@@ -15,7 +15,7 @@ SEND = "изпращане навън"
 PAY = "плащане или потвърждаване в сайт"
 QUESTION = "Да го направя ли? Това е "
 SETTINGS = "промяна на собствените му настройки"
-LAPTOP = "действие на лаптопа, което може да изпрати, плати, потвърди или изтрие нещо"
+LAPTOP = "действие на лаптопа, което може да изпрати, плати, потвърди, презапише или изтрие нещо"
 LAPTOP_TOOL = "mcp__laptop__computer"
 
 
@@ -75,6 +75,12 @@ def refs_from_snapshot(text: str) -> dict[str, str]:
 
 # On the laptop a dialog's plain "Yes" can be the step that deletes or sends.
 _DIALOG_YES = _rx(r"\b(?:ok|yes|ja|да|weiter|continue|fortfahren|продължи|напред|next|run|ausführen|изпълни|install\w*|инсталир\w*)\b")
+# Saving can put changed or emptied content over the owner's file.
+_SAVE_WORDS = _rx(
+    r"speicher|überschreib|ersetz|ausschneiden|leeren|verwerfen|запаз|запиш|запис|замен|презапи|изчист|изреж|"
+    r"\b(?:save|overwrite|replace|cut|clear|discard|empty)\b"
+)
+_LAPTOP_FILLED = re.compile(r'\bvalue="(?!")')
 _LAPTOP_ROW = re.compile(r"^\s*- \[(\d+)\] (.*)$", re.MULTILINE)
 _LAPTOP_VIEW = re.compile(r"Current view (\d+)")
 _CLICKS = ("click", "double_click")
@@ -94,16 +100,33 @@ def _laptop_target(view: Any, target: Mapping[str, Any], refs: Mapping[str, str]
     return line if line and re.search(r'"[^"]*\w[^"]*"', line) else None
 
 
+def _laptop_field_is_free(view: Any, target: Mapping[str, Any], refs: Mapping[str, str]) -> bool:
+    """True when filling this field loses nothing: the view shows it, and it is empty or a dropdown."""
+    if target.get("name"):
+        lines = [line for line in refs.values() if f'"{target["name"]}"' in line]
+    else:
+        lines = [line for line in (refs.get(f"{view}:{target.get('row')}"),) if line]
+    return bool(lines) and all(line.startswith("combo box") or not _LAPTOP_FILLED.search(line) for line in lines)
+
+
+def _laptop_label_asks(label: str) -> bool:
+    return any(words.search(label) for words in (_COMMIT_WORDS, _DIALOG_YES, _SAVE_WORDS))
+
+
 def _laptop_step_asks(view: Any, step: Mapping[str, Any], refs: Mapping[str, str]) -> bool:
     for kind in _CLICKS:
         if kind in step:
             label = _laptop_target(view, step[kind] or {}, refs)
-            return label is None or bool(_COMMIT_WORDS.search(label) or _DIALOG_YES.search(label))
+            return label is None or _laptop_label_asks(label)
     if "menu" in step:
-        return bool(_COMMIT_WORDS.search(" ".join(map(str, step["menu"] or []))))
+        return _laptop_label_asks(" ".join(map(str, step["menu"] or [])))
     if "key" in step:
-        return step["key"] in {"enter", "space", "delete"}
+        return step["key"] in {"enter", "space", "delete", "backspace"}
+    if "shortcut" in step:
+        return step["shortcut"] not in {"find", "undo"}
     if "drag" in step:
+        return True
+    if "set" in step and not _laptop_field_is_free(view, step["set"] or {}, refs):
         return True
     text = step.get("insert") or (step.get("type") or {}).get("value") or (step.get("set") or {}).get("value") or ""
     return "\n" in str(text) or "\r" in str(text)

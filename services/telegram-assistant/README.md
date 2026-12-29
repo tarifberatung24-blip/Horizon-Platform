@@ -22,12 +22,19 @@ The owner writes or says what to learn. `learn.py` adds the way to do it (resear
 saved skill once more) and puts a line under the answer with what was really saved. Skills are Hermes' own, in
 `hermes/skills`; packages it installs go to its own Python in `/var/lib/telegram-assistant/tools`.
 
+## Reading pages and letters
+
+`plugin/page_reader` makes Hermes' `web_extract` read pages and PDF files on this server, without a key or an outside
+service; it never opens private addresses. The model cannot see pictures, so photos of letters go through tesseract.
+
 ## The owner's laptop
 
 `laptop/assistant-laptop.ps1` runs on Windows with normal user rights and opens an SSH connection to the server; nothing
 listens on the laptop. Its key can only start `link.py` (no shell, no ports). `relay.py` gives Hermes two tools, `apps` and
 `computer`, that reach [cua-driver](https://github.com/trycua/cua) on the laptop through that connection. The model gets
 the texts and buttons of a window, not a picture.
+Saving, replacing text that is already there, sending, paying and deleting on it ask first. The driver is downloaded from
+its release and refused unless its sha256 is the one in the script.
 
 1. Laptop: `assistant-laptop.ps1 -Install -Server laptop-link@HOST -HostKey "ssh-ed25519 ..."`. It prints a public key.
 2. Server: `sudo bash /opt/telegram-assistant/src/server/install.sh laptop "ssh-ed25519 ..."`.

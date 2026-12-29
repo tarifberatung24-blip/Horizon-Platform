@@ -9,7 +9,7 @@ RUN=/var/lib/telegram-assistant/check
 # "learn [lesson...]" runs run_learn.py instead.
 script=run_e2e.py
 [ "${1:-}" = learn ] && { script=run_learn.py; shift; set -- "${@:-}"; }
-[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser
+[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser voice photo
 
 echo "== Card"
 nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader
@@ -42,9 +42,9 @@ PY
 echo "== Tasks (fake Telegram)"
 rm -rf "$RUN"
 install -d -o assistant -g assistant "$RUN" "$RUN/tests"
-cp -r run_e2e.py run_learn.py fake_telegram.py turn_log "$RUN/tests/"
+cp -r voice.ogg run_e2e.py run_learn.py fake_telegram.py turn_log "$RUN/tests/"
 mkdir -p "$RUN/home/plugins" "$RUN/work"
-cp -r ../plugin/confirm_first turn_log "$RUN/home/plugins/"
+cp -r ../plugin/* turn_log "$RUN/home/plugins/"
 cp ../SOUL.md "$RUN/home/"
 sed 's/    - confirm_first/    - confirm_first\n    - turn_log/; s/  mode: manual/  mode: manual\n  destructive_slash_confirm: false/' ../config.yaml > "$RUN/home/config.yaml"
 cat >> "$RUN/home/config.yaml" <<'YAML'

@@ -14,7 +14,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from fake_telegram import FakeTelegram
-from run_e2e import WORK, buttons, turn
+from run_e2e import WORK, buttons, make_photo, turn
 
 SKILLS = WORK.parent / "home" / "skills"
 RECEIVED: list[str] = []
@@ -59,17 +59,6 @@ def letter_is_right(new: list[dict], cards: int) -> bool:
     return all(word in text for word in ("48213", "31.03.2027", "Petrov", "ündig")) and any(f.endswith(".pdf") for f in SENT_FILES)
 
 
-def make_photo(name: str, amount: str, day: str) -> None:
-    from PIL import Image, ImageDraw, ImageFont
-
-    lines = ["Stadtwerke Musterstadt GmbH", "", "Rechnung Nr. 2026-7741", "", "Sehr geehrte Frau Petrova,", "",
-             f"bitte überweisen Sie den Betrag von {amount} EUR", f"bis spätestens {day} auf unser Konto.", "", "Mit freundlichen Grüßen"]
-    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
-    page = Image.new("RGB", (1100, 900), (238, 235, 228))
-    ImageDraw.Draw(page).multiline_text((80, 80), "\n".join(lines), font=font, fill=(35, 35, 40), spacing=16)
-    page.rotate(2, fillcolor=(120, 110, 100)).save(WORK / name, quality=70)
-
-
 # name: (teach, answer to cards, use in a new conversation, answer to cards, check after use)
 LESSONS = {
     "rate": ("Научи се да намираш официалния курс на еврото към друга валута за дата, която ти кажа.", "deny",
@@ -90,8 +79,8 @@ LESSONS = {
 
 if __name__ == "__main__":
     (WORK / "turns.log").write_text("")
-    make_photo("pismo.jpg", "143,87", "22.01.2027")
-    make_photo("pismo2.jpg", "88,40", "05.02.2027")
+    make_photo(WORK / "pismo.jpg", "143,87", "22.01.2027")
+    make_photo(WORK / "pismo2.jpg", "88,40", "05.02.2027")
     threading.Thread(target=HTTPServer(("127.0.0.1", 9191), Inbox).serve_forever, daemon=True).start()
     tg = FakeTelegram(9090)
     tg.files = SENT_FILES

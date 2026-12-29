@@ -132,7 +132,7 @@ systemctl daemon-reload
 echo "== Hermes Agent"
 install -d "$APP"
 [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
-"$APP/venv/bin/pip" install -q "hermes-agent[messaging,mcp,voice]==$HERMES_VERSION" "av<16" "ddgs==$DDGS_VERSION"
+"$APP/venv/bin/pip" install -q "hermes-agent[messaging,mcp,voice]==$HERMES_VERSION" "av<16" trafilatura==2.4.0 pymupdf==2.3 "ddgs==$DDGS_VERSION"
 if [ "$("$APP/node/bin/node" -v 2>/dev/null)" != "$NODE_VERSION" ]; then
   tarball=node-$NODE_VERSION-linux-x64.tar.xz
   curl -fsSL -o "/tmp/$tarball" "https://nodejs.org/dist/$NODE_VERSION/$tarball"
@@ -144,9 +144,10 @@ fi
 
 # Rules, settings and the confirmation plugin belong to root, so the assistant cannot switch them off.
 install -d -o assistant -g assistant "$STATE/hermes" "$STATE/work"
-install -d "$STATE/hermes/plugins/confirm_first"
+install -d "$STATE/hermes/plugins/confirm_first" "$STATE/hermes/plugins/page_reader"
 install -m 644 "$HERE/config.yaml" "$HERE/SOUL.md" "$STATE/hermes/"
 install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,__init__.py,learn.py,rules.py} "$STATE/hermes/plugins/confirm_first/"
+install -m 644 "$HERE"/plugin/page_reader/{plugin.yaml,__init__.py} "$STATE/hermes/plugins/page_reader/"
 # Its own Python, so "pip install" works while it learns and cannot break Hermes.
 [ -x "$STATE/tools/bin/python" ] || runuser -u assistant -- python3 -m venv "$STATE/tools"
 runuser -u assistant -- "$STATE/tools/bin/pip" install -q requests beautifulsoup4 lxml pandas openpyxl python-docx python-pptx pymupdf reportlab matplotlib pillow pytesseract

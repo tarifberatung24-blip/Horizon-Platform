@@ -10,6 +10,7 @@ model:
 plugins:
   enabled:
     - confirm_first
+    - page_reader
 
 # "manual": a person answers every flagged command, never the model itself.
 approvals:
@@ -29,6 +30,7 @@ stt:
 
 web:
   search_backend: ddgs
+  extract_backend: page_reader
 
 platform_toolsets:
   telegram:

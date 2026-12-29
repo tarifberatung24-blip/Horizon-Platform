@@ -1,0 +1,6 @@
+name: page_reader
+version: "1.0.0"
+description: "Reads web pages and PDF files on this server, without an outside service or a key."
+author: "HORIZON"
+provides_web_providers:
+  - page_reader

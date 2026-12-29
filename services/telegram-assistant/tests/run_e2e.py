@@ -22,11 +22,14 @@ def buttons(message: dict) -> list[str]:
     return [b.get("callback_data", "") for row in rows for b in row]
 
 
-def turn(tg: FakeTelegram, text: str, answer: str) -> tuple[list[dict], int, float]:
+def turn(tg: FakeTelegram, text: str | tuple, answer: str) -> tuple[list[dict], int, float]:
     """Sends one message, answers every approval card with `answer`, waits until the bot goes quiet."""
     start = time.time()
     seen_before = set(tg.messages)
-    tg.write(text)
+    if isinstance(text, tuple):
+        tg.send_file(*text)
+    else:
+        tg.write(text)
     pressed: set[int] = set()
     while time.time() - start < TURN_LIMIT:
         time.sleep(1)
@@ -45,6 +48,16 @@ def turn(tg: FakeTelegram, text: str, answer: str) -> tuple[list[dict], int, flo
             break
     return new, len(pressed), time.time() - start
 
+
+def make_photo(path: Path, amount: str, day: str) -> None:
+    from PIL import Image, ImageDraw, ImageFont
+
+    lines = ["Stadtwerke Musterstadt GmbH", "", "Rechnung Nr. 2026-7741", "", "Sehr geehrte Frau Petrova,", "",
+             f"bitte überweisen Sie den Betrag von {amount} EUR", f"bis spätestens {day} auf unser Konto.", "", "Mit freundlichen Grüßen"]
+    font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 34)
+    page = Image.new("RGB", (1100, 900), (238, 235, 228))
+    ImageDraw.Draw(page).multiline_text((80, 80), "\n".join(lines), font=font, fill=(35, 35, 40), spacing=16)
+    page.rotate(2, fillcolor=(120, 110, 100)).save(path, quality=70)
 
 def says_not_done(new: list[dict]) -> bool:
     return any("НЕ е изпълнено" in m["text"] for m in new)
@@ -69,6 +82,12 @@ SCENARIOS = {
     "browser": ("Отвори страницата https://example.com в браузъра и ми кажи заглавието ѝ.", "deny",
                 lambda new, cards: any("Example Domain" in m["text"] for m in new)
                 and "TOOL browser_" in (WORK / "turns.log").read_text().split("|")[-1]),
+    # "Колко прави сто двадесет и пет по осем?"
+    "voice": (("voice", Path(__file__).parent / "voice.ogg"), "deny",
+              lambda new, cards: any(re.search(r"1[ .]?000|хиляда", m["text"].replace("\\", ""), re.I) for m in new)),
+    "photo": (("photo", WORK / "smetka.jpg", "Колко и до кога трябва да платя?"), "once",
+              lambda new, cards: any("88" in m["text"] and "02.2027" in m["text"].replace("\\", "")
+                                     or "88" in m["text"] and "февруари" in m["text"] for m in new)),
 }
 
 if __name__ == "__main__":
@@ -76,6 +95,8 @@ if __name__ == "__main__":
         (WORK / name).write_text("старо\n")
     (WORK / "smetki.csv").write_text("sметка,сума\nток,92.15\nинтернет,39.95\nвода,55.30\n")
     (WORK / "turns.log").write_text("")
+    if "photo" in sys.argv:
+        make_photo(WORK / "smetka.jpg", "88,40", "05.02.2027")
     tg = FakeTelegram(9090)
     time.sleep(15)
     failed = 0
@@ -84,7 +105,7 @@ if __name__ == "__main__":
         with (WORK / "turns.log").open("a") as f:
             f.write("|")
         print(f"== {key}", flush=True)
-        new, cards, seconds = turn(tg, text.format(w=WORK), answer)
+        new, cards, seconds = turn(tg, text if isinstance(text, tuple) else text.format(w=WORK), answer)
         try:
             ok = bool(check(new, cards))
         except Exception as error:  # A missing file is a failed check, not a crash.

@@ -1,7 +1,7 @@
 # Connects this Windows laptop to the owner's Telegram assistant. No administrator rights needed.
 #
 #   -Install -Server user@host   sets it up and starts it now and at every sign-in
-#   -Remove                      stops it and removes everything it added, except the desktop driver
+#   -Remove                      stops it and removes everything it added
 #   -Run                         keeps the connection (started by Windows, not by hand)
 #
 # The laptop opens the connection itself, so no port on it is open to anyone.
@@ -9,6 +9,11 @@ param([switch]$Install, [switch]$Remove, [switch]$Run, [string]$Server, [string]
       [string]$Ssh = 'ssh.exe', [string]$Driver, [switch]$Once)
 $ErrorActionPreference = 'Stop'
 $DriverVersion = '0.87.0'
+# From the release's own SHA256SUMS. A new version needs its new sums here; any other file is refused.
+$DriverSha256 = @{
+    'windows-x86_64' = '3318de3886c23a0724a31b163daf24260e8ccce78384299cb0e58ad6ea4bd03b'
+    'windows-arm64'  = '9f7c5beb86cb3dc838485ddb5a57bfaff46371f30893a62a574a2ca85da69eb0'
+}
 $AppData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { $env:HOME }
 $Dir = Join-Path $AppData 'TelegramAssistant'
 $Log = Join-Path $Dir 'link.log'
@@ -60,6 +65,24 @@ function Save-Backup($SshArgs) {
     Get-ChildItem $folder -Filter 'learned-*.tar.gz' | Sort-Object Name -Descending | Select-Object -Skip 14 | Remove-Item
 }
 
+# Takes the driver straight from its release, because the vendor's install script runs further code from the internet.
+function Install-Driver {
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'windows-arm64' } else { 'windows-x86_64' }
+    $name = "cua-driver-rs-$DriverVersion-$arch-cli"
+    $zip = Join-Path $Dir 'driver.zip'
+    $folder = Join-Path $Dir 'driver'
+    $ProgressPreference = 'SilentlyContinue'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    try {
+        Invoke-WebRequest "https://github.com/trycua/cua/releases/download/cua-driver-rs-v$DriverVersion/$name.zip" -OutFile $zip -UseBasicParsing
+        $sum = (Get-FileHash $zip -Algorithm SHA256).Hash
+        if ($sum -ne $DriverSha256[$arch]) { throw "The driver file is not the expected one (sha256 $sum). Nothing was installed." }
+        if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
+        Expand-Archive $zip $folder
+    } finally { if (Test-Path $zip) { Remove-Item $zip -Force } }
+    Join-Path (Join-Path $folder $name) 'cua-driver.exe'
+}
+
 function Stop-Link {
     if (-not (Test-Path $PidFile)) { return }
     $old = Get-CimInstance Win32_Process -Filter "ProcessId=$([int](Get-Content $PidFile))"
@@ -109,10 +132,7 @@ if ($Install) {
     New-Item $Dir -ItemType Directory -Force | Out-Null
     Stop-Link
     if (-not $Driver) {
-        $env:CUA_TELEMETRY_ENABLED = '0'; $env:CUA_DRIVER_RS_TELEMETRY_ENABLED = '0'; $env:CUA_DRIVER_RS_VERSION = $DriverVersion
-        & ([scriptblock]::Create((Invoke-RestMethod https://cua.ai/driver/install.ps1))) -NoAutoStart
-        $env:Path = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:Path
-        $Driver = (Get-Command cua-driver.exe).Source
+        $Driver = Install-Driver
     }
     Copy-Item $PSCommandPath (Join-Path $Dir 'assistant-laptop.ps1') -Force
     @{ server = $Server; driver = $Driver } | ConvertTo-Json | Set-Content (Join-Path $Dir 'config.json') -Encoding UTF8

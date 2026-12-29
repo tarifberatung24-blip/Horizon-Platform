@@ -36,6 +36,10 @@ LAPTOP_VIEW = """Current view 7 · window 5
   - [2] button "Datei anfügen"
   - [3] button ""
   - [4] button "Ja"
+  - [5] text "" value="Vertrag, Seite 1"
+  - [6] combo box "Sprache" value="Deutsch"
+  - [7] text "Betreff" [actions=[]]
+  - [8] button "Speichern"
 """
 
 
@@ -83,12 +87,15 @@ class Rules(unittest.TestCase):
             return reason_to_ask(LAPTOP_TOOL, {"view": view, "actions": list(actions)}, rows) == LAPTOP
 
         for free in ({"click": {"row": 2}}, {"set": {"row": 0, "value": "a@b.de"}}, {"click": {"name": "Datei anfügen"}},
-                     {"key": "tab"}, {"shortcut": "save"}, {"right_click": {"point": [1, 2]}}, {"menu": ["Datei", "Neu"]}):
+                     {"key": "tab"}, {"shortcut": "find"}, {"shortcut": "undo"}, {"insert": "x"}, {"right_click": {"point": [1, 2]}},
+                     {"set": {"row": 6, "value": "Englisch"}}, {"set": {"name": "Betreff", "value": "x"}}, {"menu": ["Datei", "Neu"]}):
             self.assertFalse(asks(free), free)
         for risky in ({"click": {"row": 1}}, {"click": {"name": "Senden"}}, {"click": {"row": 3}}, {"click": {"row": 4}},
                       {"click": {"row": 99}}, {"click": {"point": [5, 5]}}, {"key": "enter"}, {"key": "delete"},
                       {"insert": "del x\n"}, {"type": {"row": 0, "value": "x\r"}}, {"menu": ["Datei", "Löschen"]},
-                      {"drag": [1, 2, 3, 4]}):
+                      {"drag": [1, 2, 3, 4]}, {"shortcut": "save"}, {"shortcut": "select_all"}, {"key": "backspace"},
+                      {"set": {"row": 5, "value": ""}}, {"set": {"row": 99, "value": "x"}}, {"set": {"name": "Unbekannt", "value": "x"}},
+                      {"click": {"row": 8}}, {"menu": ["Datei", "Speichern unter..."]}, {"menu": ["File", "Save"]}):
             self.assertTrue(asks({"key": "tab"}, risky), risky)
         self.assertTrue(asks({"click": {"row": 2}}, view=6), "an old view's rows are not trusted")
         self.assertIsNone(reason_to_ask(LAPTOP_TOOL, {}, rows))

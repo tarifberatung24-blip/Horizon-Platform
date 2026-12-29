@@ -11,6 +11,7 @@ import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs
 
 OWNER = {"id": 4242, "is_bot": False, "first_name": "Owner", "username": "owner"}
@@ -24,6 +25,7 @@ class FakeTelegram:
         self.updates: list[dict] = []
         self.messages: dict[int, dict] = {}
         self.files: list[str] = []  # Names of the files the bot sent to the chat.
+        self.uploads: dict[str, bytes] = {}  # Files the owner sent to the bot.
         self._next_id = 1
         self._changed = threading.Condition()
         fake = self
@@ -33,7 +35,14 @@ class FakeTelegram:
                 pass
 
             def do_GET(self) -> None:
-                self._reply({})
+                upload = fake.uploads.get(self.path.rsplit("/", 1)[-1])
+                if upload is None:
+                    self._reply({})
+                    return
+                self.send_response(200)
+                self.send_header("content-length", str(len(upload)))
+                self.end_headers()
+                self.wfile.write(upload)
 
             def do_POST(self) -> None:
                 raw = self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace")
@@ -88,6 +97,9 @@ class FakeTelegram:
             if data.get("files"):
                 self.files += data["files"]
                 return {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": BOT}
+            if method == "getFile":
+                name = data["file_id"]
+                return {"file_id": name, "file_unique_id": name, "file_size": len(self.uploads[name]), "file_path": f"files/{name}"}
             if method == "getWebhookInfo":
                 return {"url": "", "has_custom_certificate": False, "pending_update_count": 0}
             if method in {"getMyCommands", "getForumTopicIconStickers"}:
@@ -103,6 +115,14 @@ class FakeTelegram:
         entity = [{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}] if text.startswith("/") else []
         self._push({"message": {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": OWNER,
                                 "text": text, "entities": entity}})
+
+    def send_file(self, kind: str, path: Path, caption: str = "") -> None:
+        """kind is "voice" or "photo"."""
+        self.uploads[path.name] = path.read_bytes()
+        file = {"file_id": path.name, "file_unique_id": path.name, "file_size": path.stat().st_size}
+        content = {"voice": {**file, "duration": 5, "mime_type": "audio/ogg"}, "photo": [{**file, "width": 1100, "height": 900}]}[kind]
+        self._push({"message": {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": OWNER,
+                                kind: content, **({"caption": caption} if caption else {})}})
 
     def press(self, message: dict, data: str) -> None:
         clean = {k: v for k, v in message.items() if k != "at"}
