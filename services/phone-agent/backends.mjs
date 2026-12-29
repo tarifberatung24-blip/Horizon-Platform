@@ -47,13 +47,17 @@ export function createTts({ kind, url, key, voice, lang, languageCode, bufferMs,
 /** Languages the voice server names differently from us. */
 const ZONOS_LANGUAGES = { en: "en_us", fr: "fr_fr", pt: "pt_br", zh: "cmn" };
 
+/** This voice sometimes goes on babbling after the words, above all after very short sentences. */
+const SHORT_TEXT = 40;
+const longestMs = (text) => (text.length < SHORT_TEXT ? 700 + text.length * 110 : 2000 + text.length * 160);
+
 /** `voice` is the id the server lists under /v2/speakers. `stream()` gives the sound while it is made. */
 function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {
   // Without a language the server reads numbers, dates and amounts in English.
   if (!lang) throw new Error("the zonos voice needs a language");
   const language = ZONOS_LANGUAGES[lang] ?? lang;
-  async function* sound(written, signal) {
-    const text = lang === "de" ? sayGerman(written) : written;
+  const spoken = (written) => (lang === "de" ? sayGerman(written) : written);
+  async function* sound(text, signal) {
     const res = await ok(
       await fetch(`${url}/v2/generate`, {
         method: "POST",
@@ -74,12 +78,37 @@ function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {
     }
     yield convert();
   }
+  /** Ends the sound where the sentence must be over. Returns whether it ended by itself. */
+  async function* limited(text, signal) {
+    let left = Math.round((longestMs(text) * rate) / 1000) * 2;
+    for await (const piece of rate === RATE ? trimSilenceLive(sound(text, signal)) : sound(text, signal)) {
+      yield piece.subarray(0, left);
+      left -= piece.length;
+      if (left < 0) return false;
+    }
+    return true;
+  }
+  async function* stream(written, signal) {
+    const text = spoken(written);
+    if (text.length >= SHORT_TEXT) return yield* limited(text, signal);
+    // A short sentence is made in a moment: listen to its length first and make it again if it babbles.
+    let pcm;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const pieces = [];
+      const pieceByPiece = limited(text, signal);
+      let step = await pieceByPiece.next();
+      for (; !step.done; step = await pieceByPiece.next()) pieces.push(step.value);
+      pcm = Buffer.concat(pieces);
+      if (step.value && pcm.length) break;
+    }
+    yield pcm;
+  }
   const whole = async (text, signal) => {
     const parts = [];
-    for await (const piece of rate === RATE ? trimSilenceLive(sound(text, signal)) : sound(text, signal)) parts.push(piece);
+    for await (const piece of stream(text, signal)) parts.push(piece);
     return Buffer.concat(parts);
   };
-  return Object.assign(whole, { stream: (text, signal) => trimSilenceLive(sound(text, signal)), bufferMs });
+  return Object.assign(whole, { stream, bufferMs });
 }
 
 /** Without some chance in the choice of words this kind of model can think in circles until its tokens are used up. */

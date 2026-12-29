@@ -19,7 +19,7 @@ it.each([
 it("tells the zonos voice the language, and writes German numbers out", async () => {
   const sent = [];
   const real = globalThis.fetch;
-  globalThis.fetch = async (_url, { body }) => (sent.push(JSON.parse(body)), new Response(new Uint8Array(8)));
+  globalThis.fetch = async (_url, { body }) => (sent.push(JSON.parse(body)), new Response(loud(500)));
   try {
     for (const lang of ["de", "en", "bg"]) await createTts({ kind: "zonos", url: "http://voice", voice: "v", lang })("Zimmer 214");
   } finally {
@@ -27,4 +27,26 @@ it("tells the zonos voice the language, and writes German numbers out", async ()
   }
   expect(sent.map(({ language, text }) => [language, text])).toEqual([["de", "Zimmer zweihundertvierzehn"], ["en_us", "Zimmer 214"], ["bg", "Zimmer 214"]]);
   expect(() => createTts({ kind: "zonos", url: "http://voice", voice: "v" })).toThrow(/language/);
+});
+
+/** What the voice server sends: 32 bit samples, 44,100 a second. */
+function loud(ms) {
+  return new Uint8Array(Float32Array.from({ length: Math.round(44.1 * ms) }, (_, i) => 0.3 * Math.sin(i / 20)).buffer);
+}
+
+it("makes a short sentence again when the voice babbles after it, and never lets it run on", async () => {
+  const real = globalThis.fetch;
+  const voice = createTts({ kind: "zonos", url: "http://voice", voice: "v", lang: "de" });
+  const seconds = async (...lengths) => {
+    let asked = 0;
+    globalThis.fetch = async () => new Response(loud(lengths[Math.min(asked++, lengths.length - 1)]));
+    return [Math.round((await voice("Auf Wiederhören.")).length / 1600) / 10, asked];
+  };
+  try {
+    expect(await seconds(1100)).toEqual([1.1, 1]);
+    expect(await seconds(8000, 1100)).toEqual([1.1, 2]);
+    expect(await seconds(8000)).toEqual([2.5, 3]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
