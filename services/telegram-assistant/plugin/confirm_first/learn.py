@@ -16,6 +16,7 @@ from typing import Any, Optional
 _REQUEST = re.compile(r"\b(?:научи\s+се|научете\s+се|научи\s+(?:го|това|ново)|ново\s+умение)\b", re.IGNORECASE)
 _TRIES = re.compile(r"^(?:terminal|execute_code|process|cronjob|web_|browser_|mcp__laptop__)")
 
+_MAX_OPEN = 50
 _WARN_AT, _STOP_AT = 30, 42  # A lesson that worked with the real model took 12 steps, one that failed took all 90.
 ENOUGH = (
     "Not run: this lesson has taken too many steps. If a way already worked, save it now with skill_manage and answer. "
@@ -35,8 +36,8 @@ def _skill_text(tool: str, args: dict[str, Any]) -> str:
     return str(args.get("content") or args.get("new_string") or "")
 
 
-# Chinese, Japanese or Korean letters, or Latin and Cyrillic letters inside one word: slips of this model.
-_ODD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+|\w*(?:[а-я][a-z]|[a-z][а-я])\w*", re.IGNORECASE)
+# Chinese, Japanese or Korean letters, letters that Russian has and Bulgarian not, or Latin and Cyrillic letters inside one word: slips of this model.
+_ODD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+|\w*(?:[а-я][a-z]|[a-z][а-я]|[ыэё])\w*", re.IGNORECASE)
 
 
 def programs_outside(tool: str, args: dict[str, Any]) -> Optional[str]:
@@ -125,6 +126,7 @@ def use_skill_hint(names: list[str]) -> str:
 
 @dataclass
 class _Lesson:
+    taught: bool = True  # False: the owner asked for something else, but a skill can be saved then too.
     saved: list[str] = field(default_factory=list)
     worked_after_save: bool = False
     steps: int = 0
@@ -138,16 +140,17 @@ class Lessons:
         self._open: dict[str, _Lesson] = {}
 
     def start(self, session_id: str, message: Any) -> Optional[str]:
+        taught = bool(_REQUEST.search(str(message or "")[:400]))
         self._open.pop(session_id, None)
-        if not _REQUEST.search(str(message or "")[:400]):
-            return None
-        self._open[session_id] = _Lesson()
-        return INSTRUCTIONS
+        self._open[session_id] = _Lesson(taught)
+        while len(self._open) > _MAX_OPEN:
+            self._open.pop(next(iter(self._open)))
+        return INSTRUCTIONS if taught else None
 
     def step(self, session_id: str, tool: str) -> Optional[str]:
         """Counts the steps of a lesson. Returns why this one does not run, once the lesson takes too long."""
         lesson = self._open.get(session_id)
-        if lesson is None:
+        if lesson is None or not lesson.taught:
             return None
         lesson.steps += 1
         if lesson.steps == _WARN_AT:
@@ -185,7 +188,7 @@ class Lessons:
         if lesson is None:
             return None
         if not lesson.saved:
-            return "⚠️ Не съм запазил ново умение."
+            return "⚠️ Не съм запазил ново умение." if lesson.taught else None
         names = ", ".join(f"`{name}`" for name in lesson.saved)
         missing = missing_programs(lesson.saved, folder) if folder else []
         if missing:

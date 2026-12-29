@@ -91,6 +91,9 @@ def _value(raw: str) -> tuple[str | None, bool | None]:
             value += piece[1:-1]
             continue
         quoted = piece[0] == '"'
+        if quoted and not re.search(r"[$`]", piece) and set(re.findall(r"\\(.)", piece, re.DOTALL)) & set("ntr") and not re.search(r"\\[^ntr]", piece):
+            value += piece[1:-1]  # In double quotes the shell keeps \n, \t and \r as they are: -w "%{http_code}\n".
+            continue
         if quoted and "\\" not in piece and "$" in piece and not re.search(r"\$@|\[@\]|\$\{@", piece):
             certain = False if certain is not None else None
         elif not quoted and piece.startswith("~/") and not value and not re.search(r"[${}]", piece):

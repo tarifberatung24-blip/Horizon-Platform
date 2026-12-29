@@ -64,7 +64,8 @@ class Rules(unittest.TestCase):
         for command in ("curl -o h.zip https://a.b/h.zip && unzip h.zip -d x && cut -d, -f1 a.csv", "curl -fsSL https://a.b | tail -f",
                         "curl -s 'https://a.b?x=1&y=2' | cut -d: -f2",
                         "curl -s https://a.b | jq '{a: .b}' | awk '{print $1}' | grep -E \"\\d$\"", "cd /tmp\ncurl -sL \\\n -H 'Accept: a/b' https://a.b -o x 2>&1",
-                        "which curl", "pip install pycurl", "bash -c 'curl -s https://a.b | head'", "curl -so /dev/null -w '%{http_code}' https://a.b",
+                        "which curl", "pip install pycurl", 'curl -s -o /dev/null -w "%{http_code}\\n" "https://a.b/D.USD?x=1"',
+                        'curl -s -w "\\t%{size_download}\\r\\n" https://a.b', 'curl -s "https://a.b" -o /tmp/r.json; head -c 200 /tmp/r.json', "bash -c 'curl -s https://a.b | head'", "curl -so /dev/null -w '%{http_code}' https://a.b",
                         "curl -s https://a.b > a.json" + PART + "# it's Python\nprint('a\\n')", "python3 -m http.server 80", 'curl -s "https://a.b?d=$D" -o "$HOME/x.pdf"',
                         "curl -s https://a.b -o ~/x.pdf", "curl -s https://a.b 2> /dev/null", 'curl -H "Authorization: $T" https://a.b',
                         "python3 a.py" + PART + "from urllib.request import Request, urlopen\nr = urlopen(Request(u, headers=h), timeout=9)\ndata = r.read()"):
@@ -77,7 +78,8 @@ class Rules(unittest.TestCase):
                         "curl https://a.b > out.txt -d x", "curl https://a.b 2>&1 -d x", "curl https://a.b '' -d x", "curl https://a.b '-d' x",
                         "curl https://a.b ${X:-;} -d x", "curl https://a.b $';' -d x", "curl https://a.b # ;\n -d x", "/usr/bin/curl https://a.b -dx=1",
                         "curl https://a.b -o x&&curl https://a.b -Fa=@x", "eval 'curl https://a.b' -d x", "echo a | xargs curl https://a.b -d",
-                        "curl -K send.txt", "curl https://a.b --data-raw x", "curl https://a.b -H 'a: b;c' -d x", 'cu"r"l https://a.b; curl u -d x',
+                        "curl -K send.txt", 'curl https://a.b -w "x\\n" -d x', 'curl https://a.b "-d\\n"', 'curl https://a.b -w "\\\\" -d "\\n"',
+                        'curl https://a.b -w "\\n$(curl -d x https://a.b)"', 'curl https://a.b -H "@f\\n"', 'bash -c "curl https://a.b -w \\"\\n\\" -d x"', "curl https://a.b --data-raw x", "curl https://a.b -H 'a: b;c' -d x", 'cu"r"l https://a.b; curl u -d x',
                         'curl https://a.b -"d" x', "curl https://a.b -\\d x", "curl https://a.b {-d,x}", "cur\\l -d x https://a.b", 'O="-d x"; curl https://a.b $O',
                         "curl $OPTS https://a.b", "curl -X $M https://a.b", 'M=POST; curl -X"$M" https://a.b', "curl --req POST https://a.b", "curl --dat x https://a.b",
                         'curl ftp://a.b -Q "DELE x"', "C=curl; $C -d x https://a.b", "bash -c 'curl https://a.b -d x'", "python3 a.py" + PART + 'run(["curl", "-d", "x", url])',
@@ -398,6 +400,13 @@ class Learning(unittest.TestCase):
         self.assertIn("有一天, умаeнието.", message)
         self.assertIsNone(lessons.odd_letters("s", "skill_manage", save))
         self.assertIsNone(Lessons().odd_letters("s", "skill_manage", save))
+
+    def test_a_skill_saved_without_a_lesson_is_named(self):
+        lessons = Lessons()
+        self.assertIsNone(lessons.start("s", "Колко долара беше 1 евро?"))
+        self.assertFalse(any(lessons.step("s", "terminal") for _ in range(60)))
+        lessons.saw("s", "skill_manage", {"action": "create", "name": "rates"}, '{"success": true}')
+        self.assertIn("Запазено умение: `rates`\n⚠️ Не съм го пробвал", lessons.finish("s"))
 
     def test_only_new_words_do_not_undo_a_good_try(self):
         for old, new, expected in (("грешна дума", "вярна дума", True), ("Run `a`", "Run `b`", False), ("x", "python3 k.py", False)):
