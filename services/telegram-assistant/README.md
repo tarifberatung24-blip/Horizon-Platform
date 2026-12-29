@@ -5,15 +5,36 @@ The owner's personal assistant. It is separate from HORIZON: no HORIZON data, ke
 - **Agent:** [Hermes Agent](https://github.com/NousResearch/hermes-agent) 0.19.0, commanded from Telegram.
 - **Model:** Qwen4 35B Heretic (IQ3_XXS), served by [colibrì](https://github.com/JustVugg/colibri) 2.5.0 on the same server, localhost only.
   It is built on the server with CUDA 12.9 and driver branch 580, because the ready-made package does not run on a Tesla V100S.
-- **Ours:** `config.yaml`, `SOUL.md` (how it behaves) and `plugin/confirm_first`.
+- **Ours:** `config.yaml`, `SOUL.md` (how it behaves), `plugin/confirm_first` and `laptop/`.
 
 ## Confirmation before sending, paying or deleting
 
 The model refuses nothing, so `confirm_first` shows buttons in Telegram before such an action runs. After a
 refusal it adds a line that the action was NOT done, whatever the model writes.
 
-It is a filter over tool calls, not a sandbox: code that hides its intent can get past it. The real limit is
-what the server can reach, so do not put mail, bank or HORIZON credentials on it.
+It also reads the programs a command starts (`python3 skills/x/scripts/send.py`), so a learned skill cannot send unseen.
+It is a filter over tool calls, not a sandbox: code that hides its intent can get past it, so do not put mail, bank or
+HORIZON credentials on the server. On the laptop the owner may be signed in to such things; there the filter is the only limit.
+
+## "Научи се да ..."
+
+The owner writes or says what to learn. `learn.py` adds the way to do it (research, try, save only what worked, try the
+saved skill once more) and puts a line under the answer with what was really saved. Skills are Hermes' own, in
+`hermes/skills`; packages it installs go to its own Python in `/var/lib/telegram-assistant/tools`.
+
+## The owner's laptop
+
+`laptop/assistant-laptop.ps1` runs on Windows with normal user rights and opens an SSH connection to the server; nothing
+listens on the laptop. Its key can only start `link.py` (no shell, no ports). `relay.py` gives Hermes two tools, `apps` and
+`computer`, that reach [cua-driver](https://github.com/trycua/cua) on the laptop through that connection. The model gets
+the texts and buttons of a window, not a picture.
+
+1. Laptop: `assistant-laptop.ps1 -Install -Server laptop-link@HOST -HostKey "ssh-ed25519 ..."`. It prints a public key.
+2. Server: `sudo bash /opt/telegram-assistant/src/server/install.sh laptop "ssh-ed25519 ..."`.
+3. Off switch: `assistant-laptop.ps1 -Remove`.
+
+Once a day the laptop also fetches skills, memory and reminders into `%LOCALAPPDATA%\TelegramAssistant\backup`, so a lost
+server does not lose them.
 
 ## Install on a server (Ubuntu 24.04, NVIDIA card with 16 GB or more, 45 GB RAM)
 
@@ -23,6 +44,8 @@ what the server can reach, so do not put mail, bank or HORIZON credentials on it
 2. Create a bot with [@BotFather](https://t.me/BotFather). Get your numeric ID from [@userinfobot](https://t.me/userinfobot).
 3. On the server: `sudo bash /opt/telegram-assistant/src/server/install.sh secrets`. It asks for both and starts the
    assistant. Only that Telegram ID can use it. Never write the token in a chat or in this repository.
+
+Update without touching the model or the driver: unpack a new bundle, then `install.sh update`.
 
 Stop and start: `systemctl stop|start telegram-assistant colibri-model`. OVH keeps charging the full price for a
 stopped server; only shelving ends it. The assistant cannot be reached while the server is off.
@@ -34,3 +57,4 @@ Check that the model runs on the card and not on the processor (it falls back wi
 
 - Rules: `python3 -m unittest discover -s services/telegram-assistant/tests`
 - Whole path with a real Hermes and model, but a fake Telegram: `tests/run_e2e.py` (see its docstring).
+- Learning, each skill used again in a new conversation: `sudo bash tests/on_server.sh learn`

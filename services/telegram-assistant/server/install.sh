@@ -163,6 +163,27 @@ systemd-tmpfiles --create /etc/tmpfiles.d/laptop-link.conf
 printf 'Match User laptop-link\n  AuthorizedKeysFile /etc/ssh/laptop-link.keys\n  AuthenticationMethods publickey\n  ClientAliveInterval 15\n  ClientAliveCountMax 3\nMatch all\n' > /etc/ssh/sshd_config.d/60-laptop-link.conf
 sshd -t && systemctl reload ssh
 
+# Every hour: skills, memory and reminders, for the laptop to fetch. No conversations and no secrets.
+cat > /etc/systemd/system/assistant-backup.service <<UNIT
+[Unit]
+Description=Copy of what the assistant learned
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'cd $STATE/hermes && tar -cz --ignore-failed-read -f /var/lib/laptop-link/.new \$(ls -d skills memories cron 2>/dev/null) && chown laptop-link: /var/lib/laptop-link/.new && chmod 600 /var/lib/laptop-link/.new && mv /var/lib/laptop-link/.new /var/lib/laptop-link/learned.tar.gz'
+UNIT
+cat > /etc/systemd/system/assistant-backup.timer <<UNIT
+[Unit]
+Description=Copy of what the assistant learned, every hour
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now assistant-backup.timer
+systemctl start assistant-backup || echo "Backup failed: journalctl -u assistant-backup" >&2
+
 echo "== Browser"
 # Google's own package: Chrome for Testing answers 403 on OVH servers in Frankfurt.
 curl -fsSL -o /usr/share/keyrings/google-chrome.asc https://dl.google.com/linux/linux_signing_key.pub

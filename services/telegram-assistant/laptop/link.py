@@ -3,18 +3,23 @@
 The laptop connects its desktop driver to this program's stdin and stdout. The assistant reaches it
 through a socket that only its own user can open. One assistant connection per laptop connection: when
 it ends, this ends too and the laptop reconnects with a fresh driver.
+
+"backup" is the only other thing the key can ask for: the daily copy of what the assistant learned.
 """
 
 from __future__ import annotations
 
 import os
 import select
+import shutil
 import signal
 import socket
 import sys
 from pathlib import Path
 
 SOCKET = Path(os.environ.get("LAPTOP_SOCKET", "/run/laptop-link/laptop.sock"))
+
+BACKUP = Path(os.environ.get("LAPTOP_BACKUP", "/var/lib/laptop-link/learned.tar.gz"))
 
 
 def _stop_previous(pid_file: Path) -> None:
@@ -29,6 +34,10 @@ def _stop_previous(pid_file: Path) -> None:
 
 
 def main() -> None:
+    if os.environ.get("SSH_ORIGINAL_COMMAND") == "backup":
+        with BACKUP.open("rb") as backup:
+            shutil.copyfileobj(backup, sys.stdout.buffer)
+        return
     _stop_previous(SOCKET.with_suffix(".pid"))
     SOCKET.unlink(missing_ok=True)
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

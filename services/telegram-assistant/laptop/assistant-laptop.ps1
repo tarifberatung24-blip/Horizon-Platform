@@ -44,6 +44,22 @@ function Connect-Once($Link, $Tool) {
     }
 }
 
+# Once a day: what the assistant learned and remembers, so a lost server does not lose it. Keeps 14 copies.
+function Save-Backup($SshArgs) {
+    $folder = Join-Path $Dir 'backup'
+    $file = Join-Path $folder "learned-$(Get-Date -Format yyyy-MM-dd).tar.gz"
+    if (Test-Path $file) { return }
+    New-Item $folder -ItemType Directory -Force | Out-Null
+    $link = Start-Piped $Ssh "$SshArgs backup"
+    $link.StandardInput.Close()
+    $out = [IO.File]::Create("$file.part")
+    try { $link.StandardOutput.BaseStream.CopyTo($out) } finally { $out.Dispose() }
+    $link.WaitForExit()
+    if ($link.ExitCode -ne 0 -or (Get-Item "$file.part").Length -eq 0) { throw "backup failed, code $($link.ExitCode)" }
+    Move-Item "$file.part" $file -Force
+    Get-ChildItem $folder -Filter 'learned-*.tar.gz' | Sort-Object Name -Descending | Select-Object -Skip 14 | Remove-Item
+}
+
 function Stop-Link {
     if (-not (Test-Path $PidFile)) { return }
     $old = Get-CimInstance Win32_Process -Filter "ProcessId=$([int](Get-Content $PidFile))"
@@ -61,6 +77,7 @@ if ($Run) {
         (Join-Path $Dir 'key'), (Join-Path $Dir 'known_hosts'), $config.server
     $wait = 2
     while ($true) {
+        try { Save-Backup $sshArgs } catch { Write-Log "backup: $($_.Exception.Message)" }
         $link = $null; $tool = $null; $started = Get-Date
         try {
             $link = Start-Piped $Ssh $sshArgs
