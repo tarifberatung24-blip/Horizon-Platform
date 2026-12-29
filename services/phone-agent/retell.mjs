@@ -20,7 +20,7 @@ export async function translate(job, transcript, llm, log = () => {}) {
     // A failed second look leaves the first translation as it is.
     const better = await llm.json(proofreadPrompt(job, part, lines), TRANSLATION_SCHEMA, "translation", { problem: wrong, maxTokens: 16_000, think: true }).catch((error) => log("error", `the second look at the retelling failed: ${error.message}`));
     const said = better && !wrong(better) ? better.lines : lines;
-    out.push(...part.map((line, i) => ({ who: line.who, text: said[i].trim() })));
+    out.push(...part.map((line, i) => ({ who: line.who, text: said[i].trim().replace(/[\p{L}\p{N}]$/u, "$&.") })));
   }
   return out;
 }

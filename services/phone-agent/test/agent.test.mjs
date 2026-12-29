@@ -305,10 +305,12 @@ test("a report in the wrong language is asked for again", async () => {
 
 test("the translation is read against the original again, and a failed second look keeps the first", async () => {
   const talk = [{ who: "them", text: "Ich hätte Dienstag um 8 Uhr." }];
-  const answers = [["Аз бих искал вторник в 8 часа."], ["Мога да ви предложа вторник в 8 часа."]];
+  const answers = [["Аз бих искал вторник в 8 часа."], ["Мога да ви предложа вторник в 8 часа"]];
   const seen = [];
-  const llm = { json: async (messages) => (seen.push(messages.at(-1).content), { lines: answers[seen.length - 1] }) };
+  const prompts = [];
+  const llm = { json: async (messages) => (prompts.push(messages[0].content), seen.push(messages.at(-1).content), { lines: answers[seen.length - 1] }) };
   assert.equal((await translate(job, talk, llm))[0].text, "Мога да ви предложа вторник в 8 часа.");
+  assert.match(prompts[0], /номер на преписката/);
   assert.match(seen[1], /Ich hätte Dienstag[\s\S]*Аз бих искал/);
 
   for (const second of [() => { throw new Error("down"); }, () => ({ lines: ["Ein deutscher Satz."] }), () => ({ lines: [] })]) {

@@ -1,4 +1,4 @@
-import { language } from "./languages.mjs";
+import { language, officeWords } from "./languages.mjs";
 
 const WEEKDAY = { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" };
 
@@ -161,10 +161,12 @@ checks: jede einzelne Angabe aus summary, clarified und open für sich: wer etwa
 - Eine Frist und ein Weg gelten nur für das, wofür die andere Seite sie genannt hat, nicht für andere Dinge, die danach besprochen wurden.
 - Was nur der ASSISTENT gesagt hat, hat ${job.callee} nicht bestätigt.
 - quote muss jede Zahl und jeden Betrag der Angabe enthalten, sonst ist correct false.
-- Hat ${job.callee} nach etwas gefragt und es nicht bekommen, steht im Bericht, dass danach gefragt wurde und dass es offen blieb, nicht mehr.
+- Hat ${job.callee} nach etwas gefragt und es nicht bekommen, steht im Bericht, dass danach gefragt wurde und dass es offen blieb, nicht mehr. Das ist keine Pflicht des Kunden, also kein „muss“.
+- clarified: Antworten der Stelle, keine Fragen und keine Wünsche des Kunden. Ein vereinbarter Termin steht dort mit Tag und Uhrzeit.
+- Fehlt nur das Jahr, ist das nächste kommende Datum gemeint. Das erwähnst du nicht.
 - open: alles, was nach dem Gespräch noch geschehen muss, mit Frist und Weg, auch wenn es ein anderer tun muss und der Kunde nur darauf achten soll. Gibt es nichts, bleibt open leer.
-report: der Bericht mit denselben Feldern. Falsche oder nicht belegte Angaben berichtigst oder streichst du, Richtiges behältst du. Blieb etwas ohne Weg oder Frist, sagst du das so.
-Alle Texte im Bericht in fehlerfreiem, natürlichem ${name}, wie ein Muttersprachler einem Bekannten schreibt: richtige Wörter, richtiges Geschlecht und richtige Endungen, nichts wörtlich aus dem Deutschen übertragen. Namen von Firmen und Ämtern bleiben in lateinischen Buchstaben. Der Kunde heißt ${job.client}.`,
+report: der Bericht mit denselben Feldern. Falsche oder nicht belegte Angaben berichtigst oder streichst du, Richtiges behältst du. Eine fehlende Frist oder einen fehlenden Weg erfindest du nicht.
+Alle Texte im Bericht in fehlerfreiem, natürlichem ${name}, wie ein Muttersprachler einem Bekannten schreibt: richtige Wörter, richtiges Geschlecht und richtige Endungen, nichts wörtlich aus dem Deutschen übertragen. Namen von Firmen und Ämtern bleiben in lateinischen Buchstaben. Der Kunde heißt ${job.client}. ${officeWords(job.reportLanguage)}`,
     },
     { role: "user", content: `Fragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}\n\nBERICHT\n${JSON.stringify(report)}` },
   ];
@@ -186,7 +188,8 @@ const spokenGerman = (job) => `Wer spricht, steht vor jeder Zeile.
 - Nennt ${job.callee} mit „Ich hätte“ oder „Ich habe“ einen Termin, ist das ein Angebot an den Kunden: „Ich hätte Dienstag“ bedeutet „Ich kann Ihnen Dienstag anbieten“, nicht „Ich möchte Dienstag“.
 - „eingehen“, „eingegangen“, „da sein“ bedeuten bei Unterlagen: bei der Stelle ankommen, erhalten werden.
 - „in der Muttersprache“ meint die Muttersprache des Kunden.
-- Der Kunde heißt ${job.client}. Alle Namen von Personen, Firmen und Orten bleiben vollständig und werden in jeder Zeile gleich geschrieben. Sie werden nie übersetzt, auch wenn sie ein Wort bedeuten, höchstens in die andere Schrift übertragen.`;
+- Der Kunde heißt ${job.client}. Alle Namen von Personen, Firmen und Orten bleiben vollständig und werden in jeder Zeile gleich geschrieben. Sie werden nie übersetzt, auch wenn sie ein Wort bedeuten, höchstens in die andere Schrift übertragen.
+${officeWords(job.reportLanguage)}`;
 
 /** The conversation, word for word, in the user's language: it is spoken to them afterwards. */
 export function translationPrompt(job, lines) {
