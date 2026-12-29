@@ -23,7 +23,7 @@ export function loadConfig(env = process.env) {
     /** Only these numbers can be called. Empty means none, so a wrong setup cannot ring a real office. */
     allowedNumbers: (env.ALLOWED_NUMBERS ?? "").split(",").map((n) => n.trim()).filter(Boolean),
     stt: { url: need("STT_URL"), key: env.STT_KEY, model: env.STT_MODEL, extra: json(env.STT_EXTRA) },
-    llm: { url: need("LLM_URL"), key: env.LLM_KEY, model: env.LLM_MODEL, extra: json(env.LLM_EXTRA) },
+    llm: { url: need("LLM_URL"), key: env.LLM_KEY, model: env.LLM_MODEL, extra: json(env.LLM_EXTRA), thinking: env.LLM_THINKING },
     tts: (lang) => {
       const voice = voiceFor(lang, "TTS");
       if (!voice) throw new Error(`no voice is set up for language "${lang}"`);

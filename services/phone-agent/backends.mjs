@@ -82,14 +82,17 @@ function zonos({ url, key, voice, lang, bufferMs = 300, rate }) {
   return Object.assign(whole, { stream: (text, signal) => trimSilenceLive(sound(text, signal)), bufferMs });
 }
 
+/** Without some chance in the choice of words this kind of model can think in circles until its tokens are used up. */
+const THINK = (effort) => ({ reasoning_effort: effort, temperature: 0.6, top_p: 0.95 });
+
 /** Chat model over the OpenAI-compatible call: stream() for talking, json() for the plan, consent and report. */
-export function createLlm({ url, key, model, extra = {} }) {
+export function createLlm({ url, key, model, extra = {}, thinking = "low" }) {
   const post = async (body, signal, think) =>
     ok(
       await fetch(`${url}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", ...auth(key) },
-        body: JSON.stringify({ model, ...extra, ...(think && { reasoning_effort: undefined }), ...body }),
+        body: JSON.stringify({ model, ...extra, ...body, ...(think && THINK(thinking)) }),
         signal,
       }),
       "language model",
@@ -124,14 +127,15 @@ export function createLlm({ url, key, model, extra = {} }) {
           signal,
           think,
         );
-        const text = (await res.json()).choices?.[0]?.message?.content?.split("</think>").at(-1) ?? "";
+        const reply = await res.json();
+        const text = reply.choices?.[0]?.message?.content?.split("</think>").at(-1) ?? "";
         try {
           const value = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
           const missing = schema.required.filter((k) => !(k in value));
           problem = missing.length ? `missing ${missing.join(", ")}` : check(value);
           if (!problem || (!missing.length && attempt)) return value; // a flawed report is better than none
         } catch (error) {
-          problem = error.message;
+          problem = `${error.message} (ended by ${reply.choices?.[0]?.finish_reason} after ${reply.usage?.completion_tokens} tokens)`;
         }
       }
       throw new Error(`language model returned no valid ${name}: ${problem}`);

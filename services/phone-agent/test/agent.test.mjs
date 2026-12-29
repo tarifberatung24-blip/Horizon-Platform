@@ -355,6 +355,6 @@ test("the model thinks only where nobody waits on the line", async () => {
   const llm = createLlm({ url: "http://test", model: "m", extra: { reasoning_effort: "none", seed: 1 } });
   assert.deepEqual(await llm.json([], { required: ["ok"] }, "x", { think: true }), { ok: 1 });
   await llm.json([], { required: ["ok"] }, "x");
-  assert.deepEqual(bodies.map((b) => [b.reasoning_effort, b.seed]), [[undefined, 1], ["none", 1]]);
+  assert.deepEqual(bodies.map((b) => [b.reasoning_effort, b.seed]), [["low", 1], ["none", 1]]);
   vi.unstubAllGlobals();
 });

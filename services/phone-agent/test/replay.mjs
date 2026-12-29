@@ -82,7 +82,7 @@ for (let round = 1; round <= Number(process.argv[2] ?? 1); round++) {
       for (const c of first[1]?.checks ?? []) console.log(`CHECK ${c.correct ? "ok " : "NO "} ${c.statement} <- "${c.quote}"`);
       console.log(`FINAL ${JSON.stringify(report, null, 1)}`);
       const t1 = Date.now();
-      const lines = await translate(job, talk, llm);
+      const lines = await translate(job, talk, llm, (kind, text) => console.log(`${kind}: ${text}`));
       console.log(`retelling after ${Date.now() - t1} ms`);
       lines.forEach((line, i) => console.log(`${line.who}: ${talk[i].text}\n   -> ${line.text}`));
     } catch (error) {

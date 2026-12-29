@@ -107,7 +107,7 @@ async function retell(job, transcript, llm, config, folder, log) {
   if (!voices) return null;
   try {
     log("event", `retelling the talk (${job.reportLanguage})`);
-    const lines = await translate(job, transcript, llm);
+    const lines = await translate(job, transcript, llm, log);
     await writeFile(path.join(folder, "retold.wav"), await speakConversation(lines, voices), { mode: 0o600 });
     return lines;
   } catch (error) {

@@ -48,7 +48,7 @@ appointment becomes a reminder. Recordings move into the private Supabase bucket
 
 ## Settings (environment)
 
-`STT_URL`, `STT_KEY`, `STT_MODEL`, `STT_EXTRA` · `LLM_URL`, `LLM_KEY`, `LLM_MODEL`, `LLM_EXTRA` ·
+`STT_URL`, `STT_KEY`, `STT_MODEL`, `STT_EXTRA` · `LLM_URL`, `LLM_KEY`, `LLM_MODEL`, `LLM_EXTRA`, `LLM_THINKING` (`low`, `medium` or `high`, for the checks after the call) ·
 `TTS_URL`, `TTS_KIND` (`piper`, `ovh` or `zonos`), `TTS_KEY`, `TTS_VOICE`, `TTS_CODE`, `TTS_BUFFER_MS`, each also per language, e.g.
 `TTS_URL_RU` · `TTS_OTHER_URL_<LANG>`: the second voice when a call is retold; without `TTS_URL_<LANG>` that language is not retold ·
 `ALLOWED_NUMBERS`, `DIAL_TEMPLATE`, `ASTERISK_SPOOL`, `AGENT_DATA_DIR`, `MAX_CALL_MINUTES`.
