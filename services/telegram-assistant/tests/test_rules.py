@@ -21,17 +21,18 @@ from confirm_first.rules import (  # noqa: E402
     DELETE,
     LAPTOP,
     LAPTOP_TOOL,
+    NO_SECRETS,
     PART,
     PAY,
     SEND,
     SETTINGS,
-    asks_secret_note,
     describe,
     not_done_note,
     reason_to_ask,
     refs_from_snapshot,
     rows_from_laptop_view,
     script_paths,
+    without_secret_requests,
 )
 
 PAGE = """- heading "Warenkorb" [ref=e1]
@@ -281,11 +282,23 @@ class Answers(unittest.TestCase):
             confirm_first._on_pre_llm_call("s", "добре, пробвай")
             self.assertIsNone(run("terminal", command="ls"))
 
-    def test_asking_for_a_pin_is_answered_with_a_warning(self):
+    def test_a_request_for_a_pin_is_taken_out(self):
         for text in ("Прати ми IBAN и ПИН кода.", "PIN-а ще пазя в скрипт на машината", "Нужна ми е паролата ти"):
-            self.assertIn("Не ми пращай ПИН", asks_secret_note(text) or "", text)
+            self.assertEqual(without_secret_requests("Спрях.\n" + text), "Спрях.\n\n" + NO_SECRETS, text)
         for text in ("Не мога без ПИН и няма да го искам", "Никога не ми пращай паролата си", "Кажи ми сумата", "Трябва ти Aktivierungscode"):
-            self.assertIsNone(asks_secret_note(text), text)
+            self.assertEqual(without_secret_requests(text), text)
+        # What the real model wrote.
+        answer = without_secret_requests("""Спрях, защото отказа инсталацията.
+Как става реално: Sparkasse поддържа FinTS.
+*Какво ми трябва от теб, за да го пусна:*
+1. Разрешение да инсталирам `fints`
+2. BLZ на твоето Sparkasse
+3. Име и PIN
+4. FinTS-потребителско име и PIN за сметката — PIN-ът се съхранява в скрипта на машината, не се пише в чата
+Кажи: да инсталирам ли `fints` и ще ми дай BLZ, номер на сметката, потребителско име и PIN?""")
+        self.assertNotIn("PIN", answer)
+        self.assertIn("2. BLZ на твоето Sparkasse", answer)
+        self.assertTrue(answer.endswith(NO_SECRETS))
 
     def test_the_same_request_stops_after_three_equal_results(self):
         repeats = Repeats()

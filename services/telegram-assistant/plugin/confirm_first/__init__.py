@@ -21,7 +21,6 @@ from .rules import (
     QUESTION,
     STOP_AFTER_NO,
     USE_A_FILE,
-    asks_secret_note,
     claims_work_note,
     describe,
     failed_note,
@@ -31,6 +30,7 @@ from .rules import (
     refs_from_snapshot,
     rows_from_laptop_view,
     script_paths,
+    without_secret_requests,
 )
 from .sources import Sources
 
@@ -89,9 +89,8 @@ def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> O
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
              claims_work_note(response_text) if session_id in _idle_sessions else None,
              _sources.note(session_id, response_text), _lessons.finish(session_id)]
-    notes.append(asks_secret_note(response_text))
     _idle_sessions.discard(session_id)
-    answer = "\n\n".join([_new_files.deliver(session_id, response_text), *filter(None, notes)])
+    answer = "\n\n".join([_new_files.deliver(session_id, without_secret_requests(response_text)), *filter(None, notes)])
     return answer if answer != response_text else None
 
 

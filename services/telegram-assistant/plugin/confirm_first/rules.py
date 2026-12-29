@@ -276,12 +276,31 @@ _WANTS_SECRET = re.compile(
 _NOT = re.compile(r"\b(?:не|никога|без|never|not|don't)\b", re.IGNORECASE)
 
 
-def asks_secret_note(answer: str) -> Optional[str]:
-    """The model sometimes wants a bank PIN or a password. Then the owner reads next to it not to send one."""
-    for sentence in re.split(r"[.!?\n]+", answer):
-        if _SECRET.search(sentence) and _WANTS_SECRET.search(sentence) and not _NOT.search(sentence):
-            return "⛔ Не ми пращай ПИН, ТАН или парола. Не бива да ги пазя, нито да ги ползвам."
-    return None
+NO_SECRETS = "⛔ Не ми пращай ПИН, ТАН или парола. Не бива да ги пазя, нито да ги ползвам."
+_LIST_ITEM = re.compile(r"\s*(?:[-*•–]|\d+[.)])\s")
+
+
+def _asks_for_secret(line: str) -> bool:
+    if not (_SECRET.search(line) and _WANTS_SECRET.search(line)):
+        return False
+    # "The PIN is kept in a script, it is not typed here" still wants the PIN, so each clause counts alone.
+    return not _NOT.search(line) or any(
+        _SECRET.search(part) and _WANTS_SECRET.search(part) and not _NOT.search(part) for part in re.split(r"[.!?,;:—]+", line)
+    )
+
+
+def without_secret_requests(answer: str) -> str:
+    """The model sometimes wants a bank PIN or a password. Those lines are taken out and replaced by one clear line."""
+    kept, wanted_list = [], False
+    lines = answer.split("\n")
+    for line in lines:
+        item = bool(_LIST_ITEM.match(line))
+        if _asks_for_secret(line) or wanted_list and item and _SECRET.search(line):
+            continue
+        kept.append(line)
+        if line.strip() and not item:  # "What I need from you:" makes the list under it a request.
+            wanted_list = line.rstrip(" *_").endswith(":") and bool(_WANTS_SECRET.search(line)) and not _NOT.search(line)
+    return answer if len(kept) == len(lines) else "\n".join(kept).rstrip() + "\n\n" + NO_SECRETS
 
 
 def claims_work_note(answer: str) -> Optional[str]:
