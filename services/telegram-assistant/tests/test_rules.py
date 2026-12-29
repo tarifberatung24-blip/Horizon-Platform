@@ -10,6 +10,8 @@ sys.path[:0] = [str(_PLUGINS / "confirm_first"), str(_PLUGINS)]
 
 import confirm_first  # noqa: E402
 from confirm_first.busy import is_stop  # noqa: E402
+from confirm_first.files import NewFiles  # noqa: E402
+from confirm_first.model_request import prepare  # noqa: E402
 from confirm_first.sources import Sources  # noqa: E402
 from learn import Lessons, fitting_skills  # noqa: E402
 from rules import (  # noqa: E402
@@ -199,6 +201,35 @@ class Answers(unittest.TestCase):
             self.assertEqual(find("Направи ми писмо за прекратяване на договора с McFit"), ["kuendigung-pdf"])
             self.assertEqual(find("Какъв беше курсът на еврото вчера?"), ["ecb-rate"])
             self.assertEqual(find("Какво време е утре в Берлин?"), [])
+
+    def test_a_made_document_is_put_under_the_answer(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pdf = Path(folder).resolve() / "brief.pdf"
+
+            def answer(message, text):
+                confirm_first._on_pre_llm_call("s", message)
+                pdf.write_bytes(b"%PDF")
+                confirm_first._on_post_tool_call("terminal", {"command": f"python3 make.py --out {pdf}"}, "{}", "s")
+                return confirm_first._on_llm_output(text, "s")
+
+            self.assertEqual(answer("Направи ми писмо и ми прати файла", "Готово!"), f"Готово!\n\nMEDIA:{pdf}")
+            self.assertIsNone(answer("Направи ми писмо", f"Готово!\nMEDIA:{pdf}"))
+            self.assertIsNone(answer("Колко е сумата?", "88,40 EUR"))
+            old = NewFiles()
+            old.start("s", "прати писмото")
+            old._turns["s"].started += 60
+            old.saw("s", str(pdf))
+            self.assertEqual(old.attach("s", "Готово"), "", "a file from before this turn stays where it is")
+
+    def test_an_unfinished_answer_becomes_an_instruction(self):
+        ask = {"role": "user", "content": "x"}
+        for empty in ({"role": "assistant", "content": "", "reasoning_content": "мисля"}, {"role": "assistant", "content": "мисля"}):
+            sent = prepare({"messages": [ask, empty], "tools": [1]})["request"]
+            self.assertEqual([m["role"] for m in sent["messages"]], ["user", "user"])
+            self.assertIn("мисля", sent["messages"][-1]["content"])
+            self.assertEqual(sent["tools"], [1])
+        self.assertEqual(prepare({"messages": [ask], "temperature": 0})["request"]["temperature"], 0)
+        self.assertEqual(prepare({"messages": [ask]})["request"]["messages"], [ask])
 
     def test_stop_words(self):
         for text in ("Спри!", "стоп", "спри веднага", " Stop. "):

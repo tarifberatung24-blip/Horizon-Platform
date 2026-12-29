@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .busy import install
+from .files import NewFiles
 from .learn import Lessons, error_in, fitting_skills, use_skill_hint
+from .model_request import prepare
 from .rules import (
     DELETE,
     LAPTOP_TOOL,
@@ -34,6 +36,7 @@ _MAX_SCRIPTS = 30
 _CHANGES = {"write_file", "patch", "cronjob", LAPTOP_TOOL}
 _lessons = Lessons()
 _sources = Sources()
+_new_files = NewFiles()
 _refs_by_session: dict[str, dict[str, str]] = {}
 _laptop_by_session: dict[str, dict[str, str]] = {}
 _chat_by_session: dict[str, str] = {}
@@ -79,6 +82,7 @@ def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> O
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
              claims_work_note(response_text) if session_id in _idle_sessions else None,
              _sources.note(session_id, response_text), _lessons.finish(session_id)]
+    notes.append(_new_files.attach(session_id, response_text))
     _idle_sessions.discard(session_id)
     return "\n\n".join([response_text, *filter(None, notes)]) if any(notes) else None
 
@@ -87,6 +91,7 @@ def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -
     _failed_by_session.pop(session_id, None)
     _sources.add(session_id, user_message)
     _idle_sessions.add(session_id)
+    _new_files.start(session_id, user_message)
     context = _lessons.start(session_id, user_message)
     if context is None:
         fitting = fitting_skills(user_message, Path(os.getenv("HERMES_HOME") or Path.home() / ".hermes") / "skills")
@@ -133,7 +138,9 @@ def _on_post_tool_call(
 ) -> None:
     _idle_sessions.discard(session_id)
     _lessons.saw(session_id, tool_name, args or {}, result)
-    _sources.saw(session_id, tool_name, _action_text(tool_name, args or {}), result)
+    action = _action_text(tool_name, args or {})
+    _sources.saw(session_id, tool_name, action, result)
+    _new_files.saw(session_id, action, result, folder=str((args or {}).get("workdir") or ""))
     if tool_name in _CHANGES:
         target = str((args or {}).get("path") or (args or {}).get("name") or tool_name)
         failed = _failed_by_session.setdefault(session_id, {})
@@ -188,6 +195,7 @@ def _on_message(gateway: Any = None, **_: Any) -> None:
 
 
 def register(ctx: Any) -> None:
+    ctx.register_middleware("llm_request", prepare)
     ctx.register_hook("pre_gateway_dispatch", _on_message)
     ctx.register_hook("pre_llm_call", _on_pre_llm_call)
     ctx.register_hook("pre_tool_call", _on_pre_tool_call)

@@ -14,11 +14,11 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from fake_telegram import FakeTelegram
-from run_e2e import WORK, buttons, make_photo, turn
+from run_e2e import NEXT, WORK, buttons, make_photo, turn
 
 SKILLS = WORK.parent / "home" / "skills"
 RECEIVED: list[str] = []
-SENT_FILES: list[str] = []
+FILES: dict[str, bytes] = {}  # What the bot sent to the chat in the current step.
 
 
 class Inbox(BaseHTTPRequestHandler):
@@ -37,7 +37,7 @@ def said(new: list[dict]) -> str:
 
 
 def tools_used() -> str:
-    return (WORK / "turns.log").read_text().split("|")[-1]
+    return (WORK / "turns.log").read_text().split(NEXT)[-1]
 
 
 def ecb_rate(day: str) -> float:
@@ -53,10 +53,14 @@ def rate_is_right(new: list[dict], cards: int) -> bool:
 
 
 def letter_is_right(new: list[dict], cards: int) -> bool:
-    files = sorted(WORK.parent.rglob("*.pdf"), key=lambda f: f.stat().st_mtime)
-    text = subprocess.run(["pdftotext", "-layout", files[-1], "-"], capture_output=True, text=True).stdout
+    sent = [content for name, content in FILES.items() if name.endswith(".pdf")]
+    if not sent:
+        print("   no PDF arrived in the chat")
+        return False
+    (WORK / "received.pdf").write_bytes(sent[-1])
+    text = subprocess.run(["pdftotext", "-layout", WORK / "received.pdf", "-"], capture_output=True, text=True).stdout
     print("   letter:", text[:1500].replace("\n", " / "))
-    return all(word in text for word in ("48213", "31.03.2027", "Petrov", "ündig")) and any(f.endswith(".pdf") for f in SENT_FILES)
+    return all(word in text for word in ("48213", "31.03.2027", "Petrov", "ündig"))
 
 
 # name: (teach, answer to cards, use in a new conversation, answer to cards, check after use)
@@ -83,7 +87,7 @@ if __name__ == "__main__":
     make_photo(WORK / "pismo2.jpg", "88,40", "05.02.2027")
     threading.Thread(target=HTTPServer(("127.0.0.1", 9191), Inbox).serve_forever, daemon=True).start()
     tg = FakeTelegram(9090)
-    tg.files = SENT_FILES
+    tg.files = FILES
     time.sleep(15)
     failed = 0
     for name in sys.argv[2:] or LESSONS:
@@ -95,14 +99,15 @@ if __name__ == "__main__":
             tg.write("/new")
             time.sleep(6)
             with (WORK / "turns.log").open("a") as f:
-                f.write("|")
+                f.write(NEXT)
             before = {p.parent.name for p in SKILLS.rglob("SKILL.md")}
+            FILES.clear()
             print(f"== {name}: {step}", flush=True)
             new, cards, seconds = turn(tg, text.format(w=WORK), answer)
             after = {p.parent.name for p in SKILLS.rglob("SKILL.md")}
             log = tools_used()
             print(f"   {seconds:.0f}s, cards {cards}, tool calls {log.count('TOOL ')}, new skills {sorted(after - before)}, "
-                  f"loaded a skill: {'TOOL skill_view' in log}", flush=True)
+                  f"loaded a skill: {'TOOL skill_view' in log}, files sent {sorted(FILES)}", flush=True)
             print("   BOT:", said(new)[:1200].replace("\n", " / "), flush=True)
             if step == "learn" and use:
                 good = bool(after - before) and "Запазено умение" in said(new)

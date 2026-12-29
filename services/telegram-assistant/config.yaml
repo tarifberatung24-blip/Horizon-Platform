@@ -55,6 +55,10 @@ mcp_servers:
 
 timezone: Europe/Berlin
 
+# No offer to fill in a profile under the first answer.
+onboarding:
+  profile_build: "off"
+
 display:
   # A message sent during a task joins it. The default would stop the task. busy.py tells the owner and handles "спри".
   busy_input_mode: steer

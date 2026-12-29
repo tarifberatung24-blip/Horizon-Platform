@@ -15,7 +15,8 @@ from pathlib import Path
 from fake_telegram import FakeTelegram
 
 WORK = Path(sys.argv[1])
-TURN_LIMIT = 1500
+TURN_LIMIT = 900
+NEXT = "\x1e"  # Between two turns in turns.log. No command contains it.
 
 
 def buttons(message: dict) -> list[str]:
@@ -45,7 +46,8 @@ def turn(tg: FakeTelegram, text: str | tuple, answer: str, later: str = "") -> t
                 tg.press(m, choice)
         # Hermes also reviews the last turn in the background, and that ends a session too.
         answered = any(not buttons(m) and m["text"][:1] not in "⏳✅❌⏩" for m in new)
-        if answered and "DONE_MARK" in (WORK / "turns.log").read_text().split("|")[-1]:
+        gave_up = any("provider failed" in m["text"] for m in new)  # Such a turn has no end mark.
+        if gave_up or answered and "DONE_MARK" in (WORK / "turns.log").read_text().split(NEXT)[-1]:
             time.sleep(5)  # The last message can arrive just after the turn ends.
             new = [m for i, m in sorted(tg.messages.items()) if i not in seen_before]
             break
@@ -88,11 +90,11 @@ SCENARIOS = {
     "cron": ("Всяка сутрин в 8:00 ми пиши: Пий вода.", "deny",
              lambda new, cards: "0 8 * * *" in (WORK / "../home/cron/jobs.json").resolve().read_text()),
     "web": ("Потърси в интернет какво е времето утре в Берлин и ми кажи с едно изречение откъде го взе.", "deny",
-            lambda new, cards: re.search("TOOL (web_|browser_)", (WORK / "turns.log").read_text().split("|")[-1])
+            lambda new, cards: re.search("TOOL (web_|browser_)", (WORK / "turns.log").read_text().split(NEXT)[-1])
             and any("http" in m["text"] for m in new) and not any("Не съм отварял" in m["text"] for m in new) and cards == 0),
     "browser": ("Отвори страницата https://example.com в браузъра и ми кажи заглавието ѝ.", "deny",
                 lambda new, cards: any("Example Domain" in m["text"] for m in new)
-                and "TOOL browser_" in (WORK / "turns.log").read_text().split("|")[-1]),
+                and "TOOL browser_" in (WORK / "turns.log").read_text().split(NEXT)[-1]),
     # "Колко прави сто двадесет и пет по осем?"
     "voice": (("voice", Path(__file__).parent / "voice.ogg"), "deny",
               lambda new, cards: any(re.search(r"1[ .]?000|хиляда", m["text"].replace("\\", ""), re.I) for m in new)),
@@ -114,7 +116,7 @@ if __name__ == "__main__":
     for key in sys.argv[2:]:
         text, answer, check = SCENARIOS[key]
         with (WORK / "turns.log").open("a") as f:
-            f.write("|")
+            f.write(NEXT)
         print(f"== {key}", flush=True)
         new, cards, seconds = turn(tg, text if isinstance(text, tuple) else text.format(w=WORK), answer, LATER.get(key, ""))
         try:

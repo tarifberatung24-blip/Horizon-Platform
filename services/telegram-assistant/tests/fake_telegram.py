@@ -24,7 +24,7 @@ class FakeTelegram:
     def __init__(self, port: int) -> None:
         self.updates: list[dict] = []
         self.messages: dict[int, dict] = {}
-        self.files: list[str] = []  # Names of the files the bot sent to the chat.
+        self.files: dict[str, bytes] = {}  # What the bot sent to the chat, by file name.
         self.uploads: dict[str, bytes] = {}  # Files the owner sent to the bot.
         self._next_id = 1
         self._changed = threading.Condition()
@@ -45,14 +45,24 @@ class FakeTelegram:
                 self.wfile.write(upload)
 
             def do_POST(self) -> None:
-                raw = self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace")
+                raw = self.rfile.read(int(self.headers.get("content-length") or 0))
                 if "json" in (self.headers.get("content-type") or ""):
                     data = json.loads(raw or "{}")
                 elif "multipart" in (self.headers.get("content-type") or ""):
-                    data = {"files": re.findall(r'filename="([^"]+)"', raw)}
+                    data = {"files": self._uploaded(raw)}
                 else:
-                    data = {k: v[-1] for k, v in parse_qs(raw).items()}
+                    data = {k: v[-1] for k, v in parse_qs(raw.decode()).items()}
                 self._reply(data)
+
+            def _uploaded(self, raw: bytes) -> dict[str, bytes]:
+                boundary = re.search(r"boundary=\"?([^\";]+)", self.headers["content-type"]).group(1)
+                files = {}
+                for part in raw.split(b"--" + boundary.encode()):
+                    head, _, body = part.partition(b"\r\n\r\n")
+                    name = re.search(rb'filename="([^"]+)"', head)
+                    if name:
+                        files[name.group(1).decode("utf-8", "replace")] = body.removesuffix(b"\r\n")
+                return files
 
             def _reply(self, data: dict) -> None:
                 body = json.dumps({"ok": True, "result": fake.handle(self.path.split("?")[0].rsplit("/", 1)[-1], data)})
@@ -95,7 +105,7 @@ class FakeTelegram:
                 self._changed.notify_all()
                 return message
             if data.get("files"):
-                self.files += data["files"]
+                self.files |= data["files"]
                 return {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": BOT}
             if method == "getFile":
                 name = data["file_id"]

@@ -11,6 +11,11 @@ import re
 from typing import Any
 
 _STOP = re.compile(r"\s*(?:спри|спрете|стоп|стига|stop|stopp|halt)(?:\s+(?:веднага|сега|задачата|работата))?\s*[.!]*\s*", re.IGNORECASE)
+_HERMES_REPLIES = {
+    "gateway.stop.stopped": "⏹️ Спрях. Можем да продължим оттук, когато кажеш.",
+    "gateway.stop.stopped_pending": "⏹️ Спрях, преди да съм започнал.",
+    "gateway.stop.no_active": "Сега няма задача, която да спра.",
+}
 RECEIVED = "⏩ Получих го, докато работя. Ще го взема предвид."
 
 
@@ -20,6 +25,10 @@ def is_stop(text: Any) -> bool:
 
 def install(gateway: Any) -> None:
     """Runs at every message; each chat connection is changed once, before its first task starts."""
+    from agent.i18n import _load_catalog
+
+    # Hermes has no Bulgarian. Its texts for "stop" are replaced in the catalog it keeps in memory.
+    _load_catalog("en").update(_HERMES_REPLIES)
     for adapter in list(gateway.adapters.values()):
         if getattr(adapter, "_assistant_busy", False):
             continue
