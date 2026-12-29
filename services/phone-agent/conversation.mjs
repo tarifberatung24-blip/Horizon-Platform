@@ -1,5 +1,6 @@
 // The live conversation: listens while it talks, stops when interrupted, waits for unfinished sentences.
 import { FRAME_BYTES, FRAME_MS, dtmf, mix, toFrames } from "./audio.mjs";
+import { withoutGuessedYear } from "./german.mjs";
 import { forCall, language } from "./languages.mjs";
 import { CONSENT_SCHEMA, callPrompt, consentPrompt } from "./prompts.mjs";
 import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isBareGoodbye, isGoodbye, isHoldRequest, patienceMs, saysGoodbye } from "./turns.mjs";
@@ -293,6 +294,12 @@ export class Conversation {
     this.queue = [];
   }
 
+  /** Where a date with its year can come from: the task, the plan and the other side. */
+  knownDates() {
+    const heard = this.transcript.filter((t) => t.who === "them").map((t) => t.text);
+    return [this.job.task, this.job.context, this.plan.goal, ...this.plan.questions, ...this.plan.constraints, ...this.plan.facts, ...heard].join("\n");
+  }
+
   async answer(endedAt, farewell = false) {
     const turn = ++this.turn;
     const controller = new AbortController();
@@ -316,7 +323,8 @@ export class Conversation {
       }
       if (/\[ENDE\]/i.test(raw) && turn === this.turn) this.ending = true;
       const plain = raw.replace(/\[[^\]]*\]/g, " ").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
-      const text = forCall(plain, this.job.callLanguage);
+      const spoken = forCall(plain, this.job.callLanguage);
+      const text = this.job.callLanguage === "de" ? withoutGuessedYear(spoken, this.knownDates()) : spoken;
       if (!/[\p{L}\d]/u.test(text)) return;
       if (isGoodbye(text) && turn === this.turn) this.ending = true;
       await this.speak(text, { turn, signal, answers });
@@ -439,7 +447,7 @@ export function toMessages(transcript) {
   const messages = transcript.map((t, i) => {
     if (t.who === "agent") return { role: "assistant", content: t.whole ?? t.text };
     const heard = transcript[i - 1]?.heard;
-    return { role: "user", content: heard ? `(Hat dich unterbrochen. Von deinem letzten Satz war nur zu hören: "${heard}")\n${t.text}` : t.text };
+    return { role: "user", content: heard ? `(Hat dich unterbrochen. Von deinem letzten Satz war nur zu hören: "${heard}". Antworte zuerst auf das, was jetzt kommt.)\n${t.text}` : t.text };
   });
   // Chat models expect the other side to speak first.
   if (messages[0]?.role === "assistant") messages.unshift({ role: "user", content: "(Verbindung steht)" });

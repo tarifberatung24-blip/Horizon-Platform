@@ -254,7 +254,7 @@ test("the model never sees its own sentence cut off, only how far it was heard",
     { who: "them", text: "Wer sind Sie?" },
   ]);
   assert.equal(messages[1].content, "Ich bin Horizon, eine künstliche Intelligenz.");
-  assert.match(messages[2].content, /nur zu hören: "Ich bin Horizon, eine …"\)\nWer sind Sie\?$/);
+  assert.match(messages[2].content, /nur zu hören: "Ich bin Horizon, eine …"\. Antworte zuerst .+\)\nWer sind Sie\?$/);
 });
 
 test("the user can end a running call: it says goodbye and hangs up", async () => {

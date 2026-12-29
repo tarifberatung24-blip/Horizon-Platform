@@ -84,3 +84,12 @@ export function sayGerman(text) {
   swap(new RegExp(`(?<![\\d.,])(?:${INT})(?:,\\d+)?(?![\\d])`, "g"), amount);
   return text.replace(/\d{10,}/g, digits);
 }
+
+const FULL_DATE = `(\\d{1,2})\\.\\s*(${MONTH}|\\d{1,2}\\.)\\s*(20\\d\\d)`;
+const dateKey = (d, m, y) => `${+d}.${MONTHS.indexOf(m) + 1 || parseInt(m)}.${y}`;
+
+/** Leaves the year out of a date unless exactly this date is in `known`: the model likes to add the wrong one. */
+export function withoutGuessedYear(text, known) {
+  const dates = new Set([...known.matchAll(new RegExp(FULL_DATE, "g"))].map(([, d, m, y]) => dateKey(d, m, y)));
+  return text.replace(new RegExp(FULL_DATE, "g"), (all, d, m, y) => (dates.has(dateKey(d, m, y)) ? all : `${d}. ${MONTHS[parseInt(m) - 1] ?? m}`));
+}

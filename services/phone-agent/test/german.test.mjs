@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { createTts } from "../backends.mjs";
-import { sayGerman } from "../german.mjs";
+import { sayGerman, withoutGuessedYear } from "../german.mjs";
 
 it.each([
   ["am Donnerstag, den 14. Januar 2027, um 10:30 Uhr in Zimmer 214", "am Donnerstag, den vierzehnten Januar zweitausendsiebenundzwanzig, um zehn Uhr dreißig in Zimmer zweihundertvierzehn"],
@@ -45,8 +45,15 @@ it("makes a short sentence again when the voice babbles after it, and never lets
   try {
     expect(await seconds(1100)).toEqual([1.1, 1]);
     expect(await seconds(8000, 1100)).toEqual([1.1, 2]);
-    expect(await seconds(8000)).toEqual([1.6, 3]);
+    expect(await seconds(8000)).toEqual([1.8, 3]);
   } finally {
     globalThis.fetch = real;
   }
+});
+
+it("says a year only when this very date is known with it", () => {
+  const known = "Eingereicht am 12.12.2026. Der Bescheid ist vom 3. März 2025.";
+  expect(withoutGuessedYear("Also bis zum 8. Januar 2026 online.", known)).toBe("Also bis zum 8. Januar online.");
+  expect(withoutGuessedYear("Also bis zum 08.01.2026 online.", known)).toBe("Also bis zum 08. Januar online.");
+  expect(withoutGuessedYear("Am 12. Dezember 2026 und am 3. März 2025.", known)).toBe("Am 12. Dezember 2026 und am 3. März 2025.");
 });
