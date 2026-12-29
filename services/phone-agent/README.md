@@ -18,6 +18,8 @@ in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server
 |---|---|
 | `POST /calls` with an `id` and the job | 202; the same `id` again never rings twice |
 | `GET /calls/<id>` | `waiting`, `calling`, `failed`, or `done` with the report (never the transcript) |
+| `POST /calls` with `follows` (an earlier call) and `confirm` `{date, time, place}` | the second call: the same number, and only this time may be agreed to |
+| `GET /calls/<id>/live?from=<frame>` | the talk while it goes on, 16-bit sound at 8000 Hz; 202 before the office agreed, 403 after a "no" |
 | `GET /calls/<id>/recording`, `/retold` | the recording, and the talk in the user's language, if the office agreed |
 | `POST /calls/<id>/cancel` | the agent says goodbye and hangs up, at most 15 s later, whatever the office says |
 | `DELETE /calls/<id>/sound` | Horizon has stored the sound in the user's account: it is deleted here |
@@ -25,7 +27,8 @@ in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server
 `PHONE_AGENT_TOKEN` (24 characters or more) protects it; `PHONE_AGENT_HOST` and `PHONE_AGENT_PORT` (8090) place it.
 Horizon finds it through `PHONE_AGENT_URL` and `PHONE_AGENT_TOKEN`; in production `HORIZON_PHONE_CALLS_ENABLED` must be on too.
 The Horizon side is `lib/horizon/phone`: any of the user's cases, one "yes", then the report goes into the case and an
-appointment becomes a reminder. Recordings move into the private Supabase bucket `call-recordings`.
+appointment becomes a reminder. Times the office only offered come back as `offers`: the user picks one in Horizon and a
+second call confirms it. The agent never agrees to a time by itself. Recordings move into the private Supabase bucket `call-recordings`.
 
 ## Turn taking (`turns.mjs`)
 

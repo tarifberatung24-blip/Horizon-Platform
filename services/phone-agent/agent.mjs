@@ -25,6 +25,11 @@ export function checkJob(input, allowedNumbers) {
   language(job.reportLanguage);
   if (!/^\+?\d{2,15}$/.test(job.number)) throw new Error("job.number is not a phone number");
   if (!allowedNumbers.includes(job.number)) throw Object.assign(new Error(`calling ${job.number} is not allowed (ALLOWED_NUMBERS)`), { code: "NUMBER_NOT_ALLOWED" });
+  if (job.confirm !== undefined) {
+    const { date, time, place = "" } = job.confirm ?? {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || !/^\d{2}:\d{2}$/.test(time) || typeof place !== "string") throw new Error("job.confirm is not a date and time");
+    job.confirm = { date, time, place: place.slice(0, 200) };
+  }
   job.client = forCall(job.client, job.callLanguage);
   return job;
 }
@@ -108,6 +113,13 @@ export async function writeReport(job, plan, transcript, llm, log = () => {}) {
   return { ...report, clarified: report.clarified.filter((c) => !unsaidNumbers(c, transcript).length) };
 }
 
+/** What the office offered, each time once, the earliest first. */
+export function offeredTimes(offers, now = new Date()) {
+  const times = offers.flatMap((offer) => appointmentDate(offer, now) ?? []);
+  const at = ({ date, time }) => `${date} ${time}`;
+  return [...new Map(times.map((t) => [at(t), t])).values()].sort((a, b) => at(a).localeCompare(at(b)));
+}
+
 /** The talk in the user's language as a sound file. The report must never wait for it or fail with it. */
 async function retell(job, transcript, llm, config, folder, log) {
   const voices = job.reportLanguage === job.callLanguage ? null : config.retell(job.reportLanguage);
@@ -189,6 +201,7 @@ export async function runCall(input, config, log = () => {}, id = randomUUID(), 
       recording: pcm ? "recording.wav" : null,
       ...result,
       appointment: appointmentDate(result.appointment, startedAt),
+      offers: result.appointment ? [] : offeredTimes(result.offers, startedAt),
       // Without a "yes" the words are not kept either, only the report.
       transcript: pcm ? talk.transcript.map(({ who, text, atMs }) => ({ who, text, atMs })) : undefined,
       retold,

@@ -7,6 +7,7 @@
  */
 import type { Case, CaseAuditEvent, CaseMessage, ExtractedFact } from "@/lib/horizon/case/contract"
 import type { CaseLetterMaterial } from "@/lib/horizon/case/repository/context"
+import { berlinTime, offeredTimesSchema, type OfferedTime } from "./report"
 
 export const CALL_LANGUAGES = ["de", "bg", "ru", "pl", "ro", "en"] as const
 export type CallLanguage = (typeof CALL_LANGUAGES)[number]
@@ -17,8 +18,72 @@ export const PHONE_FINISHED = "phone_call_finished"
 export const PHONE_REPORT_KEY = "phone-report:"
 
 export type PendingCall = { callId: string; callee: string }
-/** `retold`: the whole talk can also be heard in the person's own language. */
-export type PhoneReportView = { callId: string; text: string; recording: boolean; retold: boolean }
+/** `retold`: the whole talk can also be heard in the person's own language. `offers`: times the person can still choose from. */
+export type PhoneReportView = { callId: string; text: string; recording: boolean; retold: boolean; offers: OfferedTime[] }
+
+export const isAhead = (offer: OfferedTime, now = new Date()) => berlinTime(offer.date, offer.time) > now.toISOString()
+/** After these a second call has said nothing to the office, so the person may choose again. */
+const NOT_TALKED = new Set<unknown>(["failed", "unknown", "not_reached", "cancelled", "number_not_allowed", "rejected"])
+
+/** For each call the times the office offered, as long as they lie ahead and no second call took them up. */
+export function openOffers(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[], now = new Date()): ReadonlyMap<string, OfferedTime[]> {
+  const outcomes = new Map(audit.filter((event) => event.action === PHONE_FINISHED).map(({ metadata }) => [metadata.callId, metadata.outcome]))
+  const takenUp = new Set(audit.filter((event) => event.action === PHONE_REQUESTED && event.metadata.follows && !NOT_TALKED.has(outcomes.get(event.metadata.callId))).map((event) => event.metadata.follows))
+  return new Map(
+    audit.flatMap(({ action, metadata }) => {
+      if (action !== PHONE_FINISHED || takenUp.has(metadata.callId)) return []
+      const offers = (offeredTimesSchema.safeParse(metadata.offers).data ?? []).filter((offer) => isAhead(offer, now))
+      return offers.length ? [[String(metadata.callId), offers] as const] : []
+    }),
+  )
+}
+
+/** Words of a choice that say nothing about which time. Any other word, and the message is not a choice. */
+const CHOICE_FILLER = new Set(
+  "избирам искам взимам вземам вземи нека да е бъде часа час часът термин термина на в от за мен ми удобен удобно удобна става добре ок окей този моля обади се пак потвърди го и ich nehme nimm den der das am um uhr termin passt mir ja gut bitte ok okay bestätige ihn und ruf an noch mal einmal".split(" "),
+)
+const AGREES = /^(?:да|става|добре|ок|окей|удобен|удобно|ja|passt|gut|ok|okay|nehme)$/
+const ORDINALS = [/^(?:първ|перв)\p{L}*$|^erste[rnm]?$/u, /^втор\p{L}*$|^zweite[rnm]?$/u, /^трет\p{L}*$|^dritte[rnm]?$/u, /^четвърти\p{L}*$|^vierte[rnm]?$/u, /^пет(?:и|ия|ият)$|^fünfte[rnm]?$/u]
+const WEEKDAYS = [/^неделя$|^sonntag$/, /^понеделник$|^montag$/, /^вторник$|^dienstag$/, /^сряда$|^mittwoch$/, /^четвъртък$|^donnerstag$/, /^петък$|^freitag$/, /^събота$|^samstag$/]
+const MONTHS = [/^(?:януари|januar)$/, /^(?:февруари|februar)$/, /^(?:март|märz)$/, /^(?:април|april)$/, /^(?:май|mai)$/, /^(?:юни|juni)$/, /^(?:юли|juli)$/, /^(?:август|august)$/, /^(?:септември|september)$/, /^(?:октомври|oktober)$/, /^(?:ноември|november)$/, /^(?:декември|dezember)$/]
+
+/**
+ * The offered time a message chooses: "вторият", "четвъртък", "14-ти", "в 10:30", "den ersten".
+ * A choice makes the phone ring, so every word must belong to one and exactly one time must fit; else null.
+ */
+export function matchOffer(message: string, offers: readonly OfferedTime[]): OfferedTime | null {
+  const text = message.toLowerCase().replace(/(\d)\s*-\s*(?:ти|ви|ри|ми)(?!\p{L})/gu, "$1.").replace(/[!,;„“"]|\.(?=\s*$)|(?<=\p{L})\./gu, " ").trim()
+  if (!text || text.length > 100) return null
+  let left = offers.map((offer, index) => ({ offer, index }))
+  let named = false
+  const keep = (fits: (offer: OfferedTime, index: number) => boolean) => {
+    named = true
+    left = left.filter(({ offer, index }) => fits(offer, index))
+  }
+  const parts = text.split(/\s+/)
+  let agrees = false
+  for (const [i, part] of parts.entries()) {
+    const pair = /^(\d{1,2})[.:](\d{2})(?:\.(?:\d{4})?)?$/.exec(part)
+    const day = /^(\d{1,2})\.$/.exec(part)
+    const bare = /^\d{1,2}$/.exec(part)
+    const ordinal = ORDINALS.findIndex((pattern) => pattern.test(part))
+    const weekday = WEEKDAYS.findIndex((pattern) => pattern.test(part))
+    const month = MONTHS.findIndex((pattern) => pattern.test(part))
+    if (pair) keep(({ date, time }) => time === `${pair[1].padStart(2, "0")}:${pair[2]}` || (!part.includes(":") && date.slice(5) === `${pair[2]}-${pair[1].padStart(2, "0")}`))
+    else if (day) keep(({ date }) => Number(date.slice(8)) === Number(day[1]))
+    else if (bare) {
+      const isDay = MONTHS.some((pattern) => pattern.test(parts[i + 1] ?? ""))
+      const isHour = /^(?:часа|uhr)$/.test(parts[i + 1] ?? "") || /^(?:в|um)$/.test(parts[i - 1] ?? "")
+      keep(({ date, time }) => (!isHour && Number(date.slice(8)) === Number(part)) || (!isDay && time === `${part.padStart(2, "0")}:00`))
+    } else if (ordinal >= 0) keep((_, index) => index === ordinal)
+    else if (/^(?:последн\p{L}*|letzte[rnm]?)$/u.test(part)) keep((_, index) => index === offers.length - 1)
+    else if (weekday >= 0) keep(({ date }) => new Date(`${date}T00:00:00Z`).getUTCDay() === weekday)
+    else if (month >= 0) keep(({ date }) => Number(date.slice(5, 7)) === month + 1)
+    else if (!CHOICE_FILLER.has(part)) return null
+    agrees ||= AGREES.test(part)
+  }
+  return left.length === 1 && (named || agrees) ? left[0].offer : null
+}
 
 /** Calls the person said yes to that have no result yet. */
 export function openPhoneCalls(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[]): (PendingCall & { locale: "bg" | "de" })[] {
@@ -32,11 +97,11 @@ export const phoneReportKey = (callId: string, sound: { recording: boolean; reto
   `${PHONE_REPORT_KEY}${callId}${sound.recording ? ":recorded" : ""}${sound.retold ? ":retold" : ""}`
 
 /** The report a case message carries, or null for any other message. */
-export function phoneReportView(message: Pick<CaseMessage, "content"> & { idempotencyKey?: string | null }): PhoneReportView | null {
+export function phoneReportView(message: Pick<CaseMessage, "content"> & { idempotencyKey?: string | null }, open?: ReadonlyMap<string, OfferedTime[]>): PhoneReportView | null {
   const key = message.idempotencyKey ?? ""
   if (!key.startsWith(PHONE_REPORT_KEY)) return null
   const [callId, ...sound] = key.slice(PHONE_REPORT_KEY.length).split(":")
-  return { callId, text: message.content, recording: sound.includes("recorded"), retold: sound.includes("retold") }
+  return { callId, text: message.content, recording: sound.includes("recorded"), retold: sound.includes("retold"), offers: open?.get(callId) ?? [] }
 }
 
 const START = "(?:^|[^\\p{L}])"

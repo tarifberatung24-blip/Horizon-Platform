@@ -13,9 +13,43 @@ export const SCENARIOS = {
       { say: "Einen Moment bitte, ich schaue kurz nach.", workMs: 14000, more: "So, da bin ich wieder. Die Unterlagen sind da, aber der Mietvertrag fehlt noch." },
       { say: "Bis zum 8. Januar, am besten", thinkMs: 1300, more: "über das Online-Portal." },
       { say: "Ich hätte Dienstag, den 12. Januar, um 8 Uhr." },
-      { say: "Dann Donnerstag, den 14. Januar, um 10 Uhr 30, Zimmer 214." },
-      { say: "Ja, das ist richtig. Der Termin ist eingetragen." },
+      { say: "Dann hätte ich noch Donnerstag, den 14. Januar, um 10 Uhr 30, Zimmer 214." },
+      { say: "Montag, der 18. Januar, um 9 Uhr 15 ginge auch, auch Zimmer 214." },
+      { say: "Ja, bis morgen Mittag kann ich beide freihalten." },
       { say: "Nein, das war alles. Auf Wiederhören." },
+    ],
+  },
+  // The client gave no times: the agent brings all three home.
+  jobcenterTermine: {
+    steps: [
+      { say: "Jobcenter Musterstadt, Schmidt, guten Tag." },
+      { say: "Ja, das ist in Ordnung. Was kann ich für Sie tun?" },
+      { say: "Einen Termin, ja. Ich hätte Dienstag, den 12. Januar, um 8 Uhr." },
+      { say: "Donnerstag, den 14. Januar, um 10 Uhr 30 ginge auch. Oder Montag, der 18. Januar, um 14 Uhr. Alles in Zimmer 214." },
+      { say: "Ja, ich halte alle drei bis morgen Mittag frei." },
+      { say: "Ja, den Personalausweis und die letzten drei Kontoauszüge." },
+      { say: "Gerne. Auf Wiederhören." },
+    ],
+  },
+  // The second call, with the time the client chose.
+  jobcenterBestaetigen: {
+    steps: [
+      { say: "Jobcenter Musterstadt, Schmidt, guten Tag." },
+      { say: "Ja, gerne. Worum geht es?" },
+      { say: "Ach ja, ich erinnere mich. Donnerstag, der 14. Januar, um 10 Uhr 30, der ist noch frei." },
+      { say: "So, der Termin ist jetzt fest eingetragen, Zimmer 214." },
+      { say: "Nein, das war alles. Auf Wiederhören." },
+    ],
+  },
+  // The second call, but someone else was faster.
+  jobcenterVergeben: {
+    steps: [
+      { say: "Jobcenter Musterstadt, Schmidt, guten Tag." },
+      { say: "Ja, in Ordnung. Worum geht es?" },
+      { say: "Der 14. Januar um 10 Uhr 30 ist leider inzwischen vergeben." },
+      { say: "Ich hätte noch Mittwoch, den 20. Januar, um 11 Uhr, oder Freitag, den 22. Januar, um 9 Uhr 30." },
+      { say: "Ja, bis Donnerstag halte ich beide frei." },
+      { say: "Nein, mehr habe ich nicht. Auf Wiederhören." },
     ],
   },
   inkasso: {

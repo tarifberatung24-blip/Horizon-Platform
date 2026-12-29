@@ -34,5 +34,5 @@ for (const name of names.length ? names : Object.keys(SCENARIOS)) {
   const { report } = await runCall(job, config, log);
   const heard = report.outcome === "not_reached" ? null : await office;
   await writeFile(path.join(folder, "log.txt"), `${lines.join("\n")}\n`);
-  console.log(JSON.stringify({ outcome: report.outcome, ended: report.ended, recordingAllowed: report.recordingAllowed, recording: report.recording, summary: report.summary, clarified: report.clarified, open: report.open, appointment: report.appointment, retold: report.retold, agentSide: report.metrics, officeSide: heard }, null, 1));
+  console.log(JSON.stringify({ outcome: report.outcome, ended: report.ended, recordingAllowed: report.recordingAllowed, recording: report.recording, summary: report.summary, clarified: report.clarified, open: report.open, appointment: report.appointment, offers: report.offers, retold: report.retold, agentSide: report.metrics, officeSide: heard }, null, 1));
 }

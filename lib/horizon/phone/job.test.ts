@@ -84,7 +84,7 @@ it("knows open calls and reads reports back", () => {
     { action: "phone_call_finished", metadata: { callId: "1" } },
   ]
   expect(openPhoneCalls(audit)).toEqual([{ callId: "2", callee: "Bank", locale: "bg" }])
-  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: true, retold: true }) })).toEqual({ callId: "1", text: "t", recording: true, retold: true })
+  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: true, retold: true, offers: [] }) })).toEqual({ callId: "1", text: "t", recording: true, retold: true })
   expect(phoneReportView({ content: "t", idempotencyKey: "phone-report:1:recorded" })).toMatchObject({ recording: true, retold: false })
   expect(phoneReportView({ content: "t", idempotencyKey: "letter:1" })).toBeNull()
 })

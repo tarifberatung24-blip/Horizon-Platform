@@ -10,7 +10,7 @@ import { CaseWorkspace } from "@/components/guide/case-workspace"
 import { BrandText } from "@/components/brand/horizon-wordmark"
 import { CasePhonePanel } from "@/components/phone/case-phone-panel"
 import { isPhoneAvailable } from "@/lib/horizon/phone/agent-client"
-import { openPhoneCalls, phoneReportView } from "@/lib/horizon/phone/job"
+import { openOffers, openPhoneCalls, phoneReportView } from "@/lib/horizon/phone/job"
 import { loadGuideReadiness } from "@/lib/horizon/guide/readiness"
 
 export const dynamic = "force-dynamic"
@@ -113,7 +113,7 @@ export default async function GuideCasePage({
             <CasePhonePanel
               caseId={caseId}
               pending={openPhoneCalls(audit.data ?? [])}
-              reports={(messages.data ?? []).flatMap((message) => phoneReportView(message) ?? [])}
+              reports={(messages.data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit.data ?? [])) ?? [])}
             />
           </div>
         ) : null}

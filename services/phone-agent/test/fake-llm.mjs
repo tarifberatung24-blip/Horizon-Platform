@@ -2,14 +2,15 @@
 // It proves nothing about how well the real model understands.
 import http from "node:http";
 
-const REPORT = { outcome: "solved", summary: "Тест", clarified: [], open: [], appointment: null };
+const REPORT = { outcome: "solved", summary: "Тест", clarified: [], open: [], appointment: null, offers: [] };
 const REPLIES = [
   [/worum geht/i, "Danke. Ich möchte wissen, ob die Unterlagen vom 12. Dezember angekommen sind. Und was fehlt noch?"],
   [/mietvertrag/i, "Verstanden, der Mietvertrag fehlt. Bis wann und wie kann Frau Testova ihn einreichen?"],
   [/portal/i, "Danke, bis zum 8. Januar über das Portal. Könnte Frau Testova auch einen Termin bekommen, vormittags nach 9 Uhr?"],
   [/12\. januar|8 uhr/i, "Das ist leider zu früh, Frau Testova kann erst nach 9 Uhr. Haben Sie einen anderen Vormittag?"],
-  [/214/i, "Das passt. Donnerstag, der 14. Januar, um 10 Uhr 30 in Zimmer 214, richtig?"],
-  [/eingetragen/i, "Vielen Dank. Gibt es noch etwas, das ich wissen muss?"],
+  [/18\. januar/i, "Danke, das gebe ich so weiter. Können Sie die Termine kurz freihalten?"],
+  [/214/i, "Das gebe ich so weiter. Donnerstag, der 14. Januar, um 10 Uhr 30. Welche Termine hätten Sie noch?"],
+  [/freihalten/i, "Vielen Dank. Gibt es noch etwas, das ich wissen muss?"],
   [/wer sind sie|mensch/i, "Nein, ich bin ein digitaler Assistent. Ich rufe für Herrn Primerov an. Darf ich das Gespräch aufzeichnen?"],
   [/aktenzeichen/i, "Gut, ich nehme nichts auf. Das Aktenzeichen ist 77 1234. Wofür ist diese Forderung?"],
   [/handy/i, "Danke. Kann Herr Primerov in Raten zahlen, höchstens 60 Euro im Monat?"],

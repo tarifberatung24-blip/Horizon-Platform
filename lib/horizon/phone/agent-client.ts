@@ -1,6 +1,6 @@
 import "server-only"
 import { gateEnabled } from "@/lib/build-mode"
-import { phoneReportSchema, type PhoneReport } from "./report"
+import { phoneReportSchema, type OfferedTime, type PhoneReport } from "./report"
 
 /**
  * The phone consultant is its own service (`services/phone-agent`). Without its address
@@ -17,7 +17,11 @@ export const isPhoneAvailable = () => settings() !== null
 
 export type PhoneJob = {
   id: string
-  number: string
+  /** Left out when the call `follows` an earlier one: the agent still has that number, Horizon does not. */
+  number?: string
+  follows?: string
+  /** The one time the person chose. Without it the agent agrees to none and brings the offers back. */
+  confirm?: OfferedTime
   client: string
   callee: string
   task: string
@@ -75,6 +79,17 @@ export async function readPhoneSound(callId: string, sound: PhoneSound): Promise
   if (response?.status === 404) return "missing"
   if (!response?.ok) return "unreachable"
   return response.arrayBuffer().catch(() => "unreachable" as const)
+}
+
+/** The talk while it goes on. `not_yet`: the office has not agreed so far. */
+export async function readPhoneLive(callId: string, from: number | null): Promise<{ sound: ArrayBuffer; next: string } | "not_yet" | "refused" | "missing" | "unreachable"> {
+  const response = await request(`/calls/${callId}/live${from === null ? "" : `?from=${from}`}`)
+  if (response?.status === 202) return "not_yet"
+  if (response?.status === 403) return "refused"
+  if (response?.status === 404) return "missing"
+  const next = response?.headers.get("x-next-frame")
+  const sound = response?.ok && next ? await response.arrayBuffer().catch(() => null) : null
+  return sound && next ? { sound, next } : "unreachable"
 }
 
 /** Horizon has stored it: the agent keeps no sound of the call any more. */

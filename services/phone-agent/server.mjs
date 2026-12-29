@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The door for Horizon: takes a call job, makes the calls one after another, hands out the report.
 // POST /calls {id, number, client, callee, task, ...}  ·  GET /calls/<id>  ·  POST /calls/<id>/cancel
+// GET /calls/<id>/live?from=<frame>: the talk while it goes on, 16-bit sound at 8000 Hz, once the other side agreed
 // GET /calls/<id>/recording and /retold  ·  DELETE /calls/<id>/sound once Horizon has stored both
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
@@ -12,7 +13,7 @@ import { CallControl, checkJob, runCall } from "./agent.mjs";
 import { loadConfig } from "./config.mjs";
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const FIELDS = ["number", "client", "callee", "task", "context", "callLanguage", "reportLanguage"];
+const FIELDS = ["number", "client", "callee", "task", "context", "callLanguage", "reportLanguage", "confirm"];
 const MAX_BODY = 64_000;
 const MAX_WAITING = 20;
 const SOUNDS = { recording: "recording.wav", retold: "retold.wav" };
@@ -31,8 +32,8 @@ async function readBody(req) {
 }
 
 /** What the user gets to see. The transcript and the measurements stay here. */
-const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, retold, summary, clarified, open, appointment }) => ({
-  outcome, ended, seconds, startedAt, recordingAllowed, recording: Boolean(recording), retold: Boolean(retold), summary, clarified, open, appointment,
+const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, retold, summary, clarified, open, appointment, offers }) => ({
+  outcome, ended, seconds, startedAt, recordingAllowed, recording: Boolean(recording), retold: Boolean(retold), summary, clarified, open, appointment, offers,
 });
 
 export function createPhoneServer({ config, token, call = runCall, log = () => {} }) {
@@ -61,6 +62,12 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
     if (await report(id)) return [200, { id, state: "done" }];
     let job;
     try {
+      // A call that follows an earlier one goes to the same number. Horizon does not keep the number.
+      if (input.follows !== undefined) {
+        const earlier = ID.test(input.follows) ? await report(input.follows) : null;
+        if (!earlier) return [404, { code: "NOT_FOUND" }];
+        input.number = earlier.job.number;
+      }
       job = checkJob(Object.fromEntries(FIELDS.filter((f) => input[f] !== undefined).map((f) => [f, input[f]])), config.allowedNumbers);
       config.tts(job.callLanguage);
     } catch (error) {
@@ -93,7 +100,8 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
     };
     try {
       if (!timingSafeEqual(digest(req.headers.authorization ?? ""), expected)) return send(401, { code: "UNAUTHORIZED" });
-      const [, root, id, extra, more] = new URL(req.url, "http://phone").pathname.split("/");
+      const url = new URL(req.url, "http://phone");
+      const [, root, id, extra, more] = url.pathname.split("/");
       if (root !== "calls" || more !== undefined) return send(404, { code: "NOT_FOUND" });
       if (req.method === "POST" && id === undefined) return send(...(await accept(req)));
       if (!ID.test(id ?? "")) return send(404, { code: "NOT_FOUND" });
@@ -111,6 +119,13 @@ export function createPhoneServer({ config, token, call = runCall, log = () => {
         return send(200, { id });
       }
       if (req.method !== "GET") return send(404, { code: "NOT_FOUND" });
+      if (extra === "live") {
+        const live = controls.get(id)?.talk?.live(Number(url.searchParams.get("from") ?? NaN));
+        if (!live) return send(states.has(id) ? 202 : 404, { code: states.has(id) ? "NOT_YET" : "NOT_FOUND" });
+        if (!live.allowed) return live.allowed === null ? send(202, { code: "NOT_YET" }) : send(403, { code: "REFUSED" });
+        res.writeHead(200, { "content-type": "application/octet-stream", "content-length": live.pcm.length, "x-next-frame": live.next, "cache-control": "no-store" });
+        return res.end(live.pcm);
+      }
       const state = states.get(id);
       const finished = state ? null : await report(id);
       if (Object.hasOwn(SOUNDS, extra ?? "")) {

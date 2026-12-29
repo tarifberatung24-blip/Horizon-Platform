@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { appointmentDate, checkJob, cutShort, unsaidNumbers, writeReport } from "../agent.mjs";
+import { appointmentDate, checkJob, cutShort, offeredTimes, unsaidNumbers, writeReport } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
 import { forCall } from "../languages.mjs";
+import { callPrompt, planPrompt } from "../prompts.mjs";
 import { translate } from "../retell.mjs";
 import { SpeechDetector, cleanTranscript, endsWithGoodbye, heardPart, isBackchannel, isHoldRequest, patienceMs, saysGoodbye, speaksAsDebtor } from "../turns.mjs";
 
@@ -54,6 +55,21 @@ test("an appointment gets the next possible year", () => {
   assert.equal(at(28, 12).date, "2026-12-28");
   assert.equal(at(31, 2), null);
   assert.equal(appointmentDate(null), null);
+});
+
+test("offered times come once each, the earliest first, without impossible dates", () => {
+  const offer = (day, month, hour) => ({ day, month, hour, minute: 0, place: "214" });
+  const times = offeredTimes([offer(18, 1, 14), offer(12, 1, 8), offer(31, 2, 9), offer(12, 1, 8)], new Date("2026-12-28T12:00:00Z"));
+  assert.deepEqual(times.map(({ date, time }) => `${date} ${time}`), ["2027-01-12 08:00", "2027-01-18 14:00"]);
+});
+
+test("only the time the client chose may be agreed to", () => {
+  const confirm = { date: "2027-01-14", time: "10:30", place: "Zimmer 214" };
+  assert.match(callPrompt(job, plan), /noch keinen Termin ausgesucht/);
+  const second = checkJob({ ...job, confirm }, ["100"]);
+  assert.match(callPrompt(second, plan), /Donnerstag, 14\. Januar 2027, 10:30 Uhr, Zimmer 214 ausgesucht\. Nur diesen einen Termin/);
+  assert.match(planPrompt(second)[1].content, /10:30 Uhr/);
+  for (const wrong of [null, "", {}, { ...confirm, date: "2027-13-14" }, { ...confirm, time: "um 10" }, { ...confirm, place: 5 }]) assert.throws(() => checkJob({ ...job, confirm: wrong }, ["100"]), /confirm/);
 });
 
 test("sound: WAV round trip, resampling and phone keys", () => {
@@ -150,7 +166,7 @@ test("goes on talking after a listening noise", async () => {
   assert.ok(talk.talking);
   await play(quiet(1200));
   await play(quiet(3000));
-  assert.match(talk.transcript[1].text, /erklären kann\?$/);
+  assert.match(talk.transcript[1].text, /mithören\?$/);
 });
 
 test("a pause inside a sentence is heard as one sentence", async () => {
@@ -166,13 +182,22 @@ test("records only after a yes, and a later no deletes it", async () => {
   assert.equal(refused.talk.recording(), null);
 
   const allowed = conversation({ heard: ["Amt.", "Ja, gerne doch."], consent: "yes" });
+  assert.deepEqual(allowed.talk.live(), { allowed: null });
   assert.equal(allowed.talk.recording(), null);
   await allowed.play(Buffer.concat([tone(600), quiet(5000), tone(600), quiet(2400)]));
   assert.ok(allowed.talk.recording().length > 0);
+  // The client who listens gets the same sound, from where they were, and nothing after a "no".
+  assert.deepEqual(refused.talk.live(), { allowed: false });
+  const first = allowed.talk.live();
+  assert.equal(first.pcm.length, 50 * FRAME_BYTES);
+  assert.equal(allowed.talk.live(first.next).pcm.length, 0);
+  assert.equal(allowed.talk.live(first.next - 3).pcm.length, 3 * FRAME_BYTES);
+  assert.equal(allowed.talk.live(first.next + 9).next, first.next);
   allowed.talk.llm.json = async () => ({ recording: "no" });
   allowed.talk.checkConsent("Bitte doch keine Aufnahme.");
   await allowed.talk.consentCheck;
   assert.equal(allowed.talk.recording(), null);
+  assert.deepEqual(allowed.talk.live(first.next), { allowed: false });
 });
 
 test("no question and no recording before the introduction was heard to the end", async () => {
@@ -190,7 +215,7 @@ test("no question and no recording before the introduction was heard to the end"
   assert.equal(asked.length, 0);
   assert.equal(talk.recording(), null);
   const said = talk.transcript.at(-1).text;
-  for (const part of [/im Auftrag von Maria Testova an\./, /künstliche Intelligenz der neuesten Generation\./, /aufzeichnen.*\?$/]) assert.match(said, part);
+  for (const part of [/im Auftrag von Maria Testova an\./, /künstliche Intelligenz der neuesten Generation\./, /aufzeichnen.*darf Maria Testova mithören\?$/]) assert.match(said, part);
   // Now it was asked, so this yes counts.
   await play(Buffer.concat([tone(600), quiet(1000)]));
   await talk.consentCheck;
@@ -322,7 +347,7 @@ test("the translation is read against the original again, and a failed second lo
 
 test("the report is held against the talk, and a failed second look keeps the first", async () => {
   const talk = [{ who: "them", text: "Den Antrag bitte bis zum 10. Januar per E-Mail." }];
-  const draft = { outcome: "solved", summary: "Искане и IBAN до 10 януари.", clarified: [], open: [], appointment: null };
+  const draft = { outcome: "solved", summary: "Искане и IBAN до 10 януари.", clarified: [], open: [], appointment: null, offers: [] };
   const checked = { ...draft, summary: "Искане по имейл до 10 януари." };
   const seen = [];
   const good = { json: async (messages, _s, name) => (seen.push(messages.at(-1).content), name === "report" ? draft : { checks: [], report: checked }) };
@@ -341,7 +366,7 @@ test("a number nobody said is not reported as an answer of the office", async ()
   const talk = [{ who: "them", text: "Raten von 60 Euro, Antrag bis zum 10. Januar, Zimmer 214, um 10.30 Uhr." }];
   assert.deepEqual(unsaidNumbers("60 евро до 10.01.2027, стая 214, 10:30", talk), []);
   assert.deepEqual(unsaidNumbers("Дълг от 480 евро", talk), [480]);
-  const report = { outcome: "solved", summary: "Готово.", clarified: ["Дълг от 480 евро.", "Вноски от 60 евро."], open: [], appointment: null };
+  const report = { outcome: "solved", summary: "Готово.", clarified: ["Дълг от 480 евро.", "Вноски от 60 евро."], open: [], appointment: null, offers: [] };
   const problems = [];
   const llm = { json: async (_m, _s, name, { problem }) => (name === "report" ? report : (problems.push(problem({ report })), { checks: [], report })) };
   assert.deepEqual((await writeReport(job, plan, talk, llm)).clarified, ["Вноски от 60 евро."]);

@@ -1,11 +1,14 @@
+import { createHash } from "node:crypto"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
 import { chatCaseTitle } from "@/lib/chat/turn"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import type { CallState, PhoneJob, StartResult } from "./agent-client"
 import {
   buildCallContext,
+  isAhead,
   matchCase,
   normalizePhoneNumber,
+  openOffers,
   openPhoneCalls,
   PHONE_FINISHED,
   PHONE_REPORT_KEY,
@@ -20,7 +23,7 @@ import {
   type PendingCall,
   type PhoneReportView,
 } from "./job"
-import { berlinTime, phoneReportText } from "./report"
+import { berlinTime, phoneReportText, timeText, type OfferedTime } from "./report"
 
 /**
  * The phone consultant and the case spine. No table of its own: a call is a
@@ -110,28 +113,73 @@ export async function startCall(repository: CaseEngineRepository, agent: PhoneAg
   const material = await loadMaterial(repository, caseId)
   if (!material) return { status: "case_not_found" }
 
-  const recorded = await repository.appendAudit(
-    caseId,
-    PHONE_REQUESTED,
-    { callId: input.callId, callee: input.callee, number: redactNumber(number), callLanguage: input.callLanguage, locale: input.locale },
-    { idempotencyKey: `phone-call:${input.callId}` },
-  )
+  return ring(repository, agent, caseId, material, { ...input, number }, { number: redactNumber(number) })
+}
+
+export type ChooseTimeInput = {
+  caseId: string
+  /** The call that brought the offers. */
+  callId: string
+  /** One of the offered times, or in the person's words when they can come instead. */
+  choice: { date: string; time: string } | { wish: string }
+  locale: Locale
+  client: string
+}
+export type ChooseTimeResult = { status: "started"; caseId: string; call: PendingCall } | { status: "answered" | Exclude<StartCallResult["status"], "started"> }
+
+const choiceText = {
+  bg: { time: (time: string) => `Избирам ${time}. Обади се пак и потвърди този час.`, wish: (wish: string) => `Тези часове не ми са удобни. Мога: ${wish}. Обади се пак и попитай за друг час.` },
+  de: { time: (time: string) => `Ich nehme ${time}. Ruf noch einmal an und bestätige diesen Termin.`, wish: (wish: string) => `Diese Termine passen mir nicht. Ich kann: ${wish}. Ruf noch einmal an und frag nach einem anderen Termin.` },
+}
+
+/** The person chose one of the offered times (or none of them): the consultant rings the same office again. */
+export async function chooseTime(repository: CaseEngineRepository, agent: PhoneAgent, { caseId, callId, choice, locale, client }: ChooseTimeInput): Promise<ChooseTimeResult> {
+  const audit = (await repository.listAudit(caseId)).data ?? []
+  const first = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)
+  if (!first) return { status: "case_not_found" }
+  const offers = openOffers(audit).get(callId)
+  const confirm = "wish" in choice ? undefined : offers?.find((offer) => offer.date === choice.date && offer.time === choice.time)
+  if (!offers || (!("wish" in choice) && !confirm)) return { status: "answered" }
+  const material = await loadMaterial(repository, caseId)
+  if (!material) return { status: "case_not_found" }
+
+  // Two presses, or two open pages, make one call: its id follows from the first one.
+  const tries = audit.filter((event) => event.action === PHONE_REQUESTED && event.metadata.follows === callId).length
+  const next = nextCallId(callId, tries)
+  const callee = String(first.metadata.callee ?? "")
+  const task = "wish" in choice ? choiceText[locale].wish(choice.wish) : choiceText[locale].time(timeText(choice))
+  const callLanguage = first.metadata.callLanguage as CallLanguage
+  const started = await ring(repository, agent, caseId, material, { callId: next, follows: callId, confirm, client, callee, task, callLanguage, locale }, { number: first.metadata.number, follows: callId })
+  return started.status === "started" ? { ...started, call: { callId: next, callee } } : { status: started.status }
+}
+
+function nextCallId(callId: string, tries: number): string {
+  const hex = createHash("sha256").update(`${callId}:${tries}`).digest("hex")
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
+type Ring = Pick<StartCallInput, "callId" | "callee" | "task" | "callLanguage" | "locale" | "client"> & Pick<PhoneJob, "number" | "follows" | "confirm">
+
+/** Records the person's yes, then hands the job over. */
+async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId: string, material: CaseMaterial, input: Ring, record: Record<string, unknown>): Promise<StartCallResult> {
+  const { callId, callee, task, callLanguage, locale, client, number, follows, confirm } = input
+  const recorded = await repository.appendAudit(caseId, PHONE_REQUESTED, { callId, callee, callLanguage, locale, ...record }, { idempotencyKey: `phone-call:${callId}` })
   if (recorded.error) return { status: "not_saved" }
 
-  await repository.addMessage(caseId, { role: "user", locale: input.locale, content: input.task, idempotencyKey: `phone-task:${input.callId}` })
+  await repository.addMessage(caseId, { role: "user", locale, content: task, idempotencyKey: `phone-task:${callId}` })
 
   const sent = await agent.send({
-    id: input.callId,
-    number,
-    client: input.client,
-    callee: input.callee,
-    task: input.task,
+    id: callId,
+    ...(follows ? { follows, confirm } : { number }),
+    client,
+    callee,
+    task,
     context: buildCallContext(material),
-    callLanguage: input.callLanguage,
-    reportLanguage: input.locale,
+    callLanguage,
+    reportLanguage: locale,
   })
   if (sent === "number_not_allowed" || sent === "rejected") {
-    await finish(repository, caseId, input.callId, sent)
+    await finish(repository, caseId, callId, sent)
     return { status: sent }
   }
   // "unreachable" may still have arrived there: the call stays open and the next look settles it.
@@ -139,9 +187,9 @@ export async function startCall(repository: CaseEngineRepository, agent: PhoneAg
 }
 
 /** Closes a call once. Returns true for the one caller that closed it. */
-async function finish(repository: CaseEngineRepository, caseId: string, callId: string, outcome: string): Promise<boolean> {
+async function finish(repository: CaseEngineRepository, caseId: string, callId: string, outcome: string, offers: OfferedTime[] = []): Promise<boolean> {
   const mark = crypto.randomUUID()
-  const saved = await repository.appendAudit(caseId, PHONE_FINISHED, { callId, outcome, mark }, { idempotencyKey: `phone-finished:${callId}` })
+  const saved = await repository.appendAudit(caseId, PHONE_FINISHED, { callId, outcome, mark, ...(offers.length ? { offers } : {}) }, { idempotencyKey: `phone-finished:${callId}` })
   return saved.data?.metadata.mark === mark
 }
 
@@ -165,10 +213,11 @@ export async function listCalls(repository: CaseEngineRepository): Promise<Phone
   ])
   const calleeOf = new Map((events.data ?? []).filter((event) => event.action === PHONE_REQUESTED).map((event) => [event.metadata.callId, String(event.metadata.callee ?? "")]))
   const caseOf = new Map((events.data ?? []).flatMap((event) => (event.caseId ? [[String(event.metadata.callId), event.caseId] as const] : [])))
+  const offers = openOffers(events.data ?? [])
   return {
     pending: openPhoneCalls(events.data ?? []).flatMap(({ callId, callee }) => (caseOf.has(callId) ? [{ callId, callee, caseId: caseOf.get(callId)! }] : [])),
     reports: (messages.data ?? []).flatMap((message) => {
-      const view = phoneReportView(message)
+      const view = phoneReportView(message, offers)
       return view ? [{ ...view, caseId: message.caseId, callee: calleeOf.get(view.callId) ?? "", createdAt: message.createdAt }] : []
     }),
   }
@@ -176,9 +225,10 @@ export async function listCalls(repository: CaseEngineRepository): Promise<Phone
 
 /** Looks how a call is going and, when it is over, files the report and the appointment in the case. */
 export async function checkCall(repository: CaseEngineRepository, agent: PhoneAgent, caseId: string, callId: string): Promise<CallProgress> {
-  const open = (await openCalls(repository, caseId)).find((call) => call.callId === callId)
+  const audit = (await repository.listAudit(caseId)).data ?? []
+  const open = openPhoneCalls(audit).find((call) => call.callId === callId)
   if (!open) {
-    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message) ?? []).find((report) => report.callId === callId)
+    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit)) ?? []).find((report) => report.callId === callId)
     return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
   }
 
@@ -198,11 +248,11 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   })
   // Not filed: the call stays open and the report is fetched again next time.
   if (saved.error || !saved.data) return { state: "unreachable" }
-  const first = await finish(repository, caseId, callId, report.outcome)
+  const first = await finish(repository, caseId, callId, report.outcome, report.offers)
   let reminderSaved: boolean | null = null
   if (first && report.appointment) {
     const task = await repository.createTask(caseId, { type: "reminder", dueAt: berlinTime(report.appointment.date, report.appointment.time) })
     reminderSaved = !task.error
   }
-  return { state: "done", filedNow: first, callId, text: saved.data.content, recording: report.recording, retold: report.retold, reminderSaved }
+  return { state: "done", filedNow: first, callId, text: saved.data.content, recording: report.recording, retold: report.retold, offers: report.offers.filter((offer) => isAhead(offer)), reminderSaved }
 }

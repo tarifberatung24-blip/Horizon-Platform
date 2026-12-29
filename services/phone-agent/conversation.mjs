@@ -17,8 +17,10 @@ const FRAMES_PER_LETTER = 3.5; // how long a sentence will be, while the voice i
 const SILENCE = Buffer.alloc(FRAME_BYTES);
 const BREATH_FRAMES = 8; // silence after each sentence
 const CLOSING_MS = 15_000; // the longest a last sentence may take once the call has to end
+const LIVE_START_FRAMES = 50; // a new listener starts this close to now
+const LIVE_MAX_FRAMES = 500; // and one who was away misses the rest
 const MAX_UTTERANCE_MS = 45_000;
-const RECORDING_WORDS = /aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
+const RECORDING_WORDS = /mithör|mitzuhör|zuhör|слуша|przysłuch|ascult|listen|aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
 
 export class Conversation {
   constructor({ job, plan, stt, tts, llm, maxCallMs = 15 * 60_000, log = () => {} }) {
@@ -412,6 +414,18 @@ export class Conversation {
     if (this.consent !== "yes" || !this.tracks.in.length) return null;
     const out = Array.from({ length: this.tracks.in.length }, (_, i) => this.tracks.out[i] ?? SILENCE);
     return mix(Buffer.concat(this.tracks.in), Buffer.concat(out));
+  }
+
+  /**
+   * The talk while it goes on, for the client who listens: sound since frame `from`, or only the latest for a new listener.
+   * The same "yes" as for the recording is needed; after a "no" there is nothing here any more.
+   */
+  live(from) {
+    if (this.consent !== "yes") return { allowed: this.consent === "no" ? false : null };
+    const end = this.tracks.in.length;
+    const start = Number.isInteger(from) && from >= 0 && from <= end ? Math.max(from, end - LIVE_MAX_FRAMES) : Math.max(0, end - LIVE_START_FRAMES);
+    const out = Array.from({ length: end - start }, (_, i) => this.tracks.out[start + i] ?? SILENCE);
+    return { allowed: true, next: end, pcm: mix(Buffer.concat(this.tracks.in.slice(start, end)), Buffer.concat(out)) };
   }
 
   /** The user called it off: say so and hang up. */

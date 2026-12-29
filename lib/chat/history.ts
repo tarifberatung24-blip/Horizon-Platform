@@ -19,6 +19,7 @@ import { finishLetter } from "@/lib/letters/letter-details"
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import { requestRecipient } from "./email-intent"
 import { phoneReportView, type PendingCall } from "@/lib/horizon/phone/job"
+import type { OfferedTime } from "@/lib/horizon/phone/report"
 import type { ChatItem } from "./state"
 import { EMAIL_MESSAGE_KEY, LETTER_MESSAGE_KEY, SENT_MESSAGE_KEY, parseStoredEmail } from "./stored-email"
 
@@ -30,7 +31,7 @@ export type HistoryLetter = { filename: string; result: StoredLetterExplanation;
 
 const HIDDEN_RUN_STATUSES: readonly string[] = ["completed", "cancelled"]
 
-export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[]; signerName?: string | null; letters?: ReadonlyMap<string, HistoryLetter>; pendingCalls?: readonly PendingCall[] }): ChatItem[] {
+export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[]; signerName?: string | null; letters?: ReadonlyMap<string, HistoryLetter>; pendingCalls?: readonly PendingCall[]; openOffers?: ReadonlyMap<string, OfferedTime[]> }): ChatItem[] {
   const entries: Array<{ at: number; order: number; item: ChatItem }> = []
   // What was sent, and the address it really went to.
   const sent = new Map(input.messages.flatMap((message) => (message.idempotencyKey?.startsWith(SENT_MESSAGE_KEY) ? [[message.idempotencyKey.slice(SENT_MESSAGE_KEY.length), requestRecipient(message.content)] as const] : [])))
@@ -56,7 +57,7 @@ export function buildChatHistory(input: { caseId: string; messages: readonly His
       })
       return
     }
-    const report = message.role === "assistant" ? phoneReportView(message) : null
+    const report = message.role === "assistant" ? phoneReportView(message, input.openOffers) : null
     if (report) {
       card({ id: `phone-${report.callId}`, kind: "phone", card: { step: "done", caseId: input.caseId, report } })
       return

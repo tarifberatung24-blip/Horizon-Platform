@@ -30,7 +30,7 @@ import { createAgentRunService } from "@/lib/horizon/agent-runs"
 import { buildChatHistory, type HistoryLetter } from "@/lib/chat/history"
 import { isPhoneAvailable } from "@/lib/horizon/phone/agent-client"
 import { listCalls, previewCall } from "@/lib/horizon/phone/service"
-import { openPhoneCalls } from "@/lib/horizon/phone/job"
+import { openOffers, openPhoneCalls } from "@/lib/horizon/phone/job"
 import { LETTER_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { computeYourValue, type ValueSaving } from "@/lib/value/your-value"
 import { findGrundversorgung, type GrundversorgungInput } from "@/lib/value/grundversorgung"
@@ -190,6 +190,7 @@ export default async function DashboardPage({
         signerName,
         letters,
         pendingCalls: openPhoneCalls(audit.data ?? []),
+        openOffers: openOffers(audit.data ?? []),
         messages: messages.data ?? [],
         runs: runs.data ?? [],
       })

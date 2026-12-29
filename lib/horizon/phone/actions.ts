@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server"
 import { cancelPhoneJob, isPhoneAvailable, readPhoneCall, sendPhoneJob } from "./agent-client"
 import { CALL_LANGUAGES } from "./job"
 import { keepRecordings } from "./recordings"
-import { checkCall, isOpenCall, previewCall, startCall, type CallProgress, type PhonePreview, type StartCallResult } from "./service"
+import { checkCall, chooseTime, isOpenCall, previewCall, startCall, type CallProgress, type ChooseTimeResult, type PhonePreview, type StartCallResult } from "./service"
 
 const DAY = 24 * 60 * 60_000
 const agent = { send: sendPhoneJob, read: readPhoneCall }
@@ -44,14 +44,38 @@ export async function startPhoneCall(input: z.input<typeof startInput>): Promise
   if (!parsed.success) return { status: "invalid" }
   const engine = await open()
   if (!engine) return { status: "unavailable" }
+  const caller = await callerOf(engine.userId)
+  if (typeof caller === "string") return { status: caller }
+  return startCall(engine.repository, agent, { ...parsed.data, ...caller })
+}
+
+/** Name and daily limit, the same for a first and for a second call. */
+async function callerOf(userId: string): Promise<{ client: string } | "name_missing" | "rate_limited"> {
   // The office is told for whom the call is; a call without a name would be refused anyway.
   const supabase = await createClient()
-  const profile = await supabase.from("profiles").select("first_name,last_name").eq("id", engine.userId).maybeSingle()
+  const profile = await supabase.from("profiles").select("first_name,last_name").eq("id", userId).maybeSingle()
   const client = [profile.data?.first_name, profile.data?.last_name].filter(Boolean).join(" ").trim()
-  if (!client) return { status: "name_missing" }
-  const rate = await checkRateLimitDurable(`phone:start:user:${engine.userId}`, { limit: 5, windowMs: DAY })
-  if (!rate.allowed) return { status: "rate_limited" }
-  return startCall(engine.repository, agent, { ...parsed.data, client })
+  if (!client) return "name_missing"
+  const rate = await checkRateLimitDurable(`phone:start:user:${userId}`, { limit: 5, windowMs: DAY })
+  return rate.allowed ? { client } : "rate_limited"
+}
+
+const chooseInput = z.object({
+  caseId: z.string().uuid(),
+  callId: z.string().uuid(),
+  choice: z.union([z.object({ date: z.string().max(10), time: z.string().max(5) }), z.object({ wish: z.string().trim().min(2).max(300) })]),
+  locale: z.enum(["bg", "de"]),
+})
+
+/** The person picked one of the times the office offered: this is the yes for the one call that confirms it. */
+export async function chooseOfferedTime(input: z.input<typeof chooseInput>): Promise<ChooseTimeResult | { status: "invalid" | "unavailable" | "name_missing" | "rate_limited" }> {
+  const parsed = chooseInput.safeParse(input)
+  if (!parsed.success) return { status: "invalid" }
+  const engine = await open()
+  if (!engine) return { status: "unavailable" }
+  const caller = await callerOf(engine.userId)
+  if (typeof caller === "string") return { status: caller }
+  return chooseTime(engine.repository, agent, { ...parsed.data, ...caller })
 }
 
 export async function checkPhoneCall(caseId: string, callId: string): Promise<CallProgress | null> {

@@ -25,7 +25,7 @@ async function start(call) {
 async function finish({ id, dataDir }, recording = "recording.wav") {
   await mkdir(path.join(dataDir, id), { recursive: true });
   await writeFile(path.join(dataDir, id, "recording.wav"), "SOUND");
-  await writeFile(path.join(dataDir, id, "report.json"), JSON.stringify({ outcome: "solved", summary: "Готово", recording, transcript: [{ who: "agent", text: "geheim" }] }));
+  await writeFile(path.join(dataDir, id, "report.json"), JSON.stringify({ outcome: "solved", summary: "Готово", offers: [{ date: "2027-01-14", time: "10:30", place: "" }], job: { number: "100" }, recording, transcript: [{ who: "agent", text: "geheim" }] }));
 }
 const until = async (check) => { for (let i = 0; i < 100; i++) { const v = await check(); if (v) return v; await new Promise((r) => setTimeout(r, 10)); } throw new Error("timeout"); };
 
@@ -66,6 +66,40 @@ test("the user can call it off, and the sound is deleted once Horizon has it", a
   assert.equal((await ask(`/calls/${A}/sound`, undefined, undefined, "DELETE")).status, 200);
   assert.equal((await ask(`/calls/${A}/recording`)).status, 404);
   assert.equal((await (await ask(`/calls/${A}`)).json()).report.summary, "Готово");
+});
+
+test("a second call goes to the number of the first one with the time the user chose", async () => {
+  const calls = [];
+  const ask = await start(async (c) => { calls.push(c.job); await finish(c); });
+  const confirm = { date: "2027-01-14", time: "10:30", place: "" };
+  const { number, ...rest } = job;
+  assert.equal((await ask("/calls", { id: B, ...rest, follows: A, confirm })).status, 404);
+  assert.equal((await ask("/calls", { id: B, ...rest, follows: "../x", confirm })).status, 404);
+  await ask("/calls", { id: A, ...job });
+  const state = await until(async () => { const s = await (await ask(`/calls/${A}`)).json(); return s.state === "done" && s; });
+  assert.deepEqual(state.report.offers, [confirm]);
+  assert.equal((await ask("/calls", { id: B, ...rest, follows: A, confirm })).status, 202);
+  await until(() => calls.length === 2);
+  assert.equal(calls[1].number, number);
+  assert.deepEqual(calls[1].confirm, confirm);
+});
+
+test("the user can listen while the talk goes on, once the office agreed", async () => {
+  let end;
+  let live = { allowed: null };
+  const ask = await start(async (c) => { c.control.talk = { live: (from) => ({ ...live, from }) }; await new Promise((r) => (end = r)); await finish(c); });
+  assert.equal((await ask(`/calls/${A}/live`)).status, 404);
+  await ask("/calls", { id: A, ...job });
+  await until(() => end);
+  assert.equal((await ask(`/calls/${A}/live`)).status, 202);
+  live = { allowed: false };
+  assert.equal((await ask(`/calls/${A}/live`)).status, 403);
+  live = { allowed: true, next: 7, pcm: Buffer.from("PCM!") };
+  const heard = await ask(`/calls/${A}/live?from=3`);
+  assert.equal(heard.headers.get("x-next-frame"), "7");
+  assert.equal(await heard.text(), "PCM!");
+  assert.equal((await ask(`/calls/${A}/live`, undefined, "Bearer wrong")).status, 401);
+  end();
 });
 
 test("refuses a wrong token, other numbers, missing voices and unknown calls", async () => {
