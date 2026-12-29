@@ -33,10 +33,12 @@ _SHELL_DELETE = _rx(
     r"|\brsync\b.*--delete"
     r"|\b(?:drop\s+(?:table|database|schema)|delete\s+from)\b"
 )
+# The rest of one curl call. An unquoted ; & | ends it, so the options of the next command do not count.
+_CURL = r"""\bcurl\b(?:"[^"]*"|'[^']*'|\\.|\$\([^)]*\)|\$(?!\()|[^;&|"'\\$\n])*"""
 _SHELL_SEND = _rx(
     _CMD + r"(?:mail|mailx|mutt|sendmail|msmtp|swaks|scp|sftp|ftp|rsync|ssh|nc|ncat|telnet)\s"
-    r"|\bcurl\b.*(?:\s-X\s*['\"]?(?:POST|PUT|PATCH|DELETE)|\s--request[\s=]['\"]?(?:POST|PUT|PATCH|DELETE)"
-    r"|\s-(?:d|F|T)|\s--(?:data|form|json|upload-file|mail-))"
+    r"|" + _CURL + r"(?:\s-(?-i:[a-zA-Z]*X)\s*['\"]?(?:POST|PUT|PATCH|DELETE)|\s--request[\s=]['\"]?(?:POST|PUT|PATCH|DELETE)"
+    r"|\s-(?-i:[a-zA-Z]*[dFT])|\s--(?:data|form|json|upload-file|mail-))"
     r"|\bwget\b.*--(?:post|body|method)"
     r"|\bgit\s+push\b|\bgh\s+\w+\s+(?:create|merge|comment|close|delete|edit)\b|\bgh\s+api\b"
     r"|\b(?:npm|pnpm|yarn|twine)\s+(?:publish|upload)\b"
@@ -254,6 +256,11 @@ _CLAIMS_WORK = _rx(
 )
 
 
+INLINE_PYTHON = re.compile(r"\bpython[\d.]*\s+(?:-[a-zA-Z]+\s+)*(?:-c\b|-?\s*<<)")
+USE_A_FILE = (
+    "Not run: Python typed into the command cannot be checked well. Save it with write_file as NAME.py "
+    "and start it in the terminal with `python3 NAME.py`. Read saved pages and data with read_file or grep."
+)
 STOP_AFTER_NO = (
     "The owner said no in this turn, so no further commands run until they write again. "
     "Do not look for another way. Say what is done, what is not, and stop."

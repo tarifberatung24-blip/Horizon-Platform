@@ -14,6 +14,7 @@ import confirm_first  # noqa: E402
 from confirm_first.busy import is_stop  # noqa: E402
 from confirm_first.files import NewFiles  # noqa: E402
 from confirm_first.model_request import prepare  # noqa: E402
+from confirm_first.repeats import Repeats  # noqa: E402
 from confirm_first.sources import Sources  # noqa: E402
 from learn import Lessons, fitting_skills  # noqa: E402
 from rules import (  # noqa: E402
@@ -56,6 +57,15 @@ LAPTOP_VIEW = """Current view 7 · window 5
 class Rules(unittest.TestCase):
     def check(self, expected, tool, **args):
         self.assertEqual(reason_to_ask(tool, args, refs_from_snapshot(PAGE)), expected, (tool, args))
+
+    def test_curl_options_count_only_for_curl(self):
+        for command in ("curl -o h.zip https://a.b/h.zip && unzip h.zip -d x && cut -d, -f1 a.csv", "curl -fsSL https://a.b | tail -f",
+                        "curl -s 'https://a.b?x=1&y=2' | cut -d: -f2"):
+            self.check(None, "terminal", command=command)
+        for command in ("curl 'https://a.b?x=1&y=2' -d a=1", "curl https://a.b \\\n  -d a=1", "curl -sd a=1 https://a.b", "curl -sX POST https://a.b",
+                        "curl $(cat url | head -1) -d a", "curl $U -F f=@a", "ls | curl -T - https://a.b", 'bash -c "curl https://a.b -d x"',
+                        'run("curl " + url + " -d x")', "curl https://a.b; curl -d x https://a.b"):
+            self.check(SEND, "terminal", command=command)
 
     def test_reading_runs_without_asking(self):
         for cmd in ("ls -la", "cat a.txt", "curl -s https://example.org", "python3 plan.py", "grep -r form .",
@@ -261,6 +271,27 @@ class Answers(unittest.TestCase):
             self.assertIn("Не ми пращай ПИН", asks_secret_note(text) or "", text)
         for text in ("Не мога без ПИН и няма да го искам", "Никога не ми пращай паролата си", "Кажи ми сумата", "Трябва ти Aktivierungscode"):
             self.assertIsNone(asks_secret_note(text), text)
+
+    def test_the_same_request_stops_after_three_equal_results(self):
+        repeats = Repeats()
+        for number in range(3):
+            self.assertFalse(repeats.is_stuck("s", f"curl -s https://a.b/BGN -o /tmp/bgn{number}.json"))
+            repeats.saw("s", f"curl -s https://a.b/BGN -o /tmp/bgn{number}.json", f'{{"error": "no data /tmp/bgn{number}.json"}}')
+        self.assertTrue(repeats.is_stuck("s", "curl -s https://a.b/BGN -o /tmp/bgn63.json"))
+        repeats.saw("s", "curl -s https://a.b/BGN -o /tmp/bgn63.json", "blocked")
+        self.assertTrue(repeats.is_stuck("s", "curl -s https://a.b/BGN -o /tmp/bgn64.json"))
+        self.assertFalse(repeats.is_stuck("s", "curl -s https://a.b/USD -o /tmp/bgn64.json"))
+        for page in ("one", "two", "three", "four"):
+            repeats.saw("s", "tail log.txt", page)
+        self.assertFalse(repeats.is_stuck("s", "tail log.txt"))
+
+    def test_python_goes_through_a_file(self):
+        with mock.patch.object(confirm_first, "_remember_chat", lambda s: confirm_first._chat_by_session.update({s: "chat"})):
+            confirm_first._on_pre_llm_call("s", "x")
+            for command in ("curl https://a.b | python3 -c 'print(1)'", "python3 - <<EOF\nprint(1)\nEOF", "python3 <<'EOF'\n1\nEOF"):
+                self.assertEqual(confirm_first._on_pre_tool_call("terminal", {"command": command}, "s")["action"], "block", command)
+            for command in ("python3 a.py --c x", "python3 -m venv x"):
+                self.assertIsNone(confirm_first._on_pre_tool_call("terminal", {"command": command}, "s"), command)
 
     def test_stop_words(self):
         for text in ("Спри!", "стоп", "спри веднага", " Stop. "):

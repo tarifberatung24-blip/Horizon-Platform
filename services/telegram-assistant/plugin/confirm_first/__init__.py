@@ -12,11 +12,14 @@ from .busy import install
 from .files import NewFiles
 from .learn import Lessons, error_in, fitting_skills, use_skill_hint
 from .model_request import prepare
+from .repeats import MESSAGE, Repeats
 from .rules import (
     DELETE,
+    INLINE_PYTHON,
     LAPTOP_TOOL,
     QUESTION,
     STOP_AFTER_NO,
+    USE_A_FILE,
     asks_secret_note,
     claims_work_note,
     describe,
@@ -39,6 +42,7 @@ _CHANGES = {"write_file", "patch", "cronjob", LAPTOP_TOOL}
 _lessons = Lessons()
 _sources = Sources()
 _new_files = NewFiles()
+_repeats = Repeats()
 _refs_by_session: dict[str, dict[str, str]] = {}
 _laptop_by_session: dict[str, dict[str, str]] = {}
 _chat_by_session: dict[str, str] = {}
@@ -96,6 +100,7 @@ def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -
     _sources.add(session_id, user_message)
     _idle_sessions.add(session_id)
     _new_files.start(session_id, user_message)
+    _repeats.start(session_id)
     context = _lessons.start(session_id, user_message)
     if context is None:
         fitting = fitting_skills(user_message, Path(os.getenv("HERMES_HOME") or Path.home() / ".hermes") / "skills")
@@ -145,7 +150,10 @@ def _on_post_tool_call(
     action = _action_text(tool_name, args or {})
     _sources.saw(session_id, tool_name, action, result)
     _new_files.saw(session_id, action, result, folder=str((args or {}).get("workdir") or ""))
+    if tool_name == "terminal":
+        _repeats.saw(session_id, str((args or {}).get("command") or ""), result)
     if tool_name in _CHANGES:
+        _repeats.start(session_id)  # The same command can now do something else.
         target = str((args or {}).get("path") or (args or {}).get("name") or tool_name)
         failed = _failed_by_session.setdefault(session_id, {})
         failed.pop(target, None)
@@ -187,9 +195,14 @@ def _on_pre_tool_call(
         reason = reason_to_ask(tool_name, judged, refs)
         if (key or reason) and _refused_by_chat.get(_chat_by_session[session_id]):
             return {"action": "block", "message": STOP_AFTER_NO}
+        command = str(args.get("command") or "")
+        if tool_name == "execute_code" or tool_name == "terminal" and INLINE_PYTHON.search(command):
+            return {"action": "block", "message": USE_A_FILE}
+        if tool_name == "terminal" and _repeats.is_stuck(session_id, command):
+            return {"action": "block", "message": MESSAGE}
         if reason is None:
             return None
-        if tool_name == "terminal" and reason == DELETE and _hermes_asks_itself(str(args.get("command") or "")):
+        if tool_name == "terminal" and reason == DELETE and _hermes_asks_itself(command):
             return None
         return {"action": "approve", "message": describe(tool_name, args, reason, refs)}
     except Exception:
