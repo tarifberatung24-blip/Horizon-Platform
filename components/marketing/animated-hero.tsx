@@ -53,7 +53,7 @@ export function AnimatedHero() {
           <p className="max-w-[30rem] text-base leading-7 text-white/90 sm:text-lg">{t.home.hero.subline}</p>
 
           <div className="flex flex-wrap items-center gap-4">
-            <Link href={localizedPath("/dashboard", locale)} className="btn-brand">
+            <Link href={localizedPath("/brief", locale)} className="btn-brand">
               {t.uploadEntry.label}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

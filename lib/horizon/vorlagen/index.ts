@@ -78,6 +78,9 @@ const guideToVorlage: Readonly<Record<string, string>> = {
   rentenversicherung: "widerspruch",
   auslaenderbehoerde: "widerspruch",
   rundfunkbeitrag: "widerspruch",
+  "kindergeld-ablehnung": "widerspruch",
+  steuerbescheid: "widerspruch",
+  "jobcenter-bescheid": "widerspruch",
 }
 
 /** The template a guide page should offer, or undefined when none fits. */

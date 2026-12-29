@@ -20,7 +20,7 @@ describe("home hero", () => {
 
   it("puts the letter upload first and login second, directly under the headline", () => {
     const h1End = source.indexOf("</h1>")
-    const upload = source.indexOf('localizedPath("/dashboard", locale)')
+    const upload = source.indexOf('localizedPath("/brief", locale)')
     const login = source.indexOf('localizedPath("/auth/login", locale)')
     expect(upload).toBeGreaterThan(h1End)
     expect(login).toBeGreaterThan(upload)

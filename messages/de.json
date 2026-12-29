@@ -1576,6 +1576,25 @@
       "generic": "Das Hochladen hat nicht geklappt. Bitte versuche es gleich noch einmal."
     }
   },
+  "letterPublic": {
+    "lead": "Fotografiere oder lade einen Brief hoch und sieh sofort, von wem er ist und welche Frist gilt. Ohne Registrierung.",
+    "reading": "Brief wird gelesen …",
+    "more": "Ganze Erklärung ansehen",
+    "moreHint": "Kostenlos registrieren. Du siehst, was der Brief bedeutet, was du tun sollst, und eine fertige Antwort.",
+    "another": "Anderen Brief hochladen",
+    "errors": {
+      "FILE_TYPE_NOT_ALLOWED": "Erlaubt sind ein Foto (JPG, PNG) oder ein PDF.",
+      "FILE_TOO_LARGE": "Die Datei ist größer als 10 MB.",
+      "FILE_EMPTY": "Die Datei ist leer.",
+      "FILE_INVALID_SIGNATURE": "Die Datei ist kein gültiges Foto oder PDF.",
+      "FILE_NAME_INVALID": "Der Dateiname ist ungültig. Benenne die Datei um und versuche es erneut.",
+      "LETTER_TEXT_UNAVAILABLE": "Wir konnten den Brief nicht lesen. Fotografiere ihn ganz, bei Licht und ohne Schatten.",
+      "LETTER_TOO_MANY_PAGES": "Der Brief hat zu viele Seiten. Lade bis zu 10 hoch.",
+      "LETTER_RATE_LIMITED": "Heute waren sehr viele Briefe da. Versuche es später oder melde dich an.",
+      "PUBLIC_LETTER_DISABLED": "Im Moment nicht verfügbar.",
+      "generic": "Wir konnten den Brief nicht erklären. Versuche es gleich noch einmal."
+    }
+  },
   "letterExplainer": {
     "eyebrow": "Brief verstehen",
     "open": "Was tun?",
