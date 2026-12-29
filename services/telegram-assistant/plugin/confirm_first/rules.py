@@ -15,6 +15,8 @@ SEND = "изпращане навън"
 PAY = "плащане или потвърждаване в сайт"
 QUESTION = "Да го направя ли? Това е "
 SETTINGS = "промяна на собствените му настройки"
+LAPTOP = "действие на лаптопа, което може да изпрати, плати, потвърди или изтрие нещо"
+LAPTOP_TOOL = "mcp__laptop__computer"
 
 
 def _rx(pattern: str) -> re.Pattern[str]:
@@ -52,7 +54,7 @@ _CODE_SEND = _rx(
     r"|\burlopen\s*\([^)]*data\s*="
     r"|\bsocket\.(?:socket|create_connection)\b"
 )
-_SETTINGS = _rx(r"\.hermes\b|\bHERMES_|\bhermes\s+(?:config|plugins|tools|gateway|pairing|auth|setup)\b")
+_SETTINGS = _rx(r"\.hermes\b|laptop-link|laptop\.sock|\bHERMES_|\bhermes\s+(?:config|plugins|tools|gateway|pairing|auth|setup)\b")
 
 # Button words in the languages the owner's sites use: de, bg, en.
 _COMMIT_WORDS = _rx(
@@ -70,6 +72,59 @@ _READ_ONLY_CLICK_ROLES = re.compile(r"^\W*(?:link|tab|heading|textbox|searchbox|
 def refs_from_snapshot(text: str) -> dict[str, str]:
     """Maps each element id in a page snapshot to its line, so a click can be judged by its label."""
     return {m.group(1): m.group(0).strip() for m in _REF_LINE.finditer(text or "")}
+
+# On the laptop a dialog's plain "Yes" can be the step that deletes or sends.
+_DIALOG_YES = _rx(r"\b(?:ok|yes|ja|да|weiter|continue|fortfahren|продължи|напред|next|run|ausführen|изпълни|install\w*|инсталир\w*)\b")
+_LAPTOP_ROW = re.compile(r"^\s*- \[(\d+)\] (.*)$", re.MULTILINE)
+_LAPTOP_VIEW = re.compile(r"Current view (\d+)")
+_CLICKS = ("click", "double_click")
+
+
+def rows_from_laptop_view(text: str) -> dict[str, str]:
+    """Maps "view:row" to the row's line in the last laptop view, so a click can be judged by its label."""
+    view = _LAPTOP_VIEW.search(text or "")
+    return {f"{view.group(1)}:{m.group(1)}": m.group(2) for m in _LAPTOP_ROW.finditer(text)} if view else {}
+
+
+def _laptop_target(view: Any, target: Mapping[str, Any], refs: Mapping[str, str]) -> Optional[str]:
+    """The label of what is clicked, or None when only its place on the screen is known."""
+    if target.get("name"):
+        return str(target["name"])
+    line = refs.get(f"{view}:{target.get('row')}")
+    return line if line and re.search(r'"[^"]*\w[^"]*"', line) else None
+
+
+def _laptop_step_asks(view: Any, step: Mapping[str, Any], refs: Mapping[str, str]) -> bool:
+    for kind in _CLICKS:
+        if kind in step:
+            label = _laptop_target(view, step[kind] or {}, refs)
+            return label is None or bool(_COMMIT_WORDS.search(label) or _DIALOG_YES.search(label))
+    if "menu" in step:
+        return bool(_COMMIT_WORDS.search(" ".join(map(str, step["menu"] or []))))
+    if "key" in step:
+        return step["key"] in {"enter", "space", "delete"}
+    if "drag" in step:
+        return True
+    text = step.get("insert") or (step.get("type") or {}).get("value") or (step.get("set") or {}).get("value") or ""
+    return "\n" in str(text) or "\r" in str(text)
+
+
+def _describe_laptop(args: Mapping[str, Any], refs: Mapping[str, str]) -> str:
+    lines = []
+    for step in args.get("actions") or []:
+        kind, value = next(iter(step.items()), ("?", ""))
+        if isinstance(value, Mapping) and kind != "scroll":
+            label = _laptop_target(args.get("view"), value, refs) or f"място без надпис {value.get('point') or value.get('row')}"
+            value = f"{label}" + (f" = {value['value']}" if "value" in value else "")
+        lines.append(f"• {kind}: {value}")
+    return "На лаптопа:\n" + "\n".join(lines)
+
+
+_SCRIPT = re.compile(r"""(?:^|[\s=;&|('"])((?:[^\s;&|<>()'"]+)\.(?:py|sh|bash|js|mjs|cjs|ts|rb|pl|php))(?=$|[\s;&|<>)'"])""")
+
+
+def script_paths(command: str) -> list[str]:
+    return _SCRIPT.findall(command or "")
 
 
 def _code_reason(text: str) -> Optional[str]:
@@ -119,6 +174,9 @@ def reason_to_ask(tool: str, args: Mapping[str, Any], refs: Mapping[str, str]) -
         return PAY if args.get("expression") else None
     if tool == "browser_cdp":
         return PAY
+    if tool == LAPTOP_TOOL:
+        steps = args.get("actions") or []
+        return LAPTOP if any(_laptop_step_asks(args.get("view"), step, refs) for step in steps) else None
     return None
 
 
@@ -128,6 +186,8 @@ def describe(tool: str, args: Mapping[str, Any], reason: str, refs: Mapping[str,
     if tool == "browser_click":
         ref = str(args.get("ref") or "").lstrip("@")
         what = f"натискане на: {refs.get(ref, 'непознат бутон')}"
+    elif tool == LAPTOP_TOOL:
+        what = _describe_laptop(args, refs)
     else:
         shown = args.get("command") or args.get("code") or ""
         what = str(shown) if shown else f"{tool}: " + ", ".join(f"{k}={v}" for k, v in sorted(args.items()))

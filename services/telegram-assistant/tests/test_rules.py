@@ -6,13 +6,37 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "confirm_first"))
 
-from rules import DELETE, PAY, SEND, SETTINGS, describe, not_done_note, reason_to_ask, refs_from_snapshot  # noqa: E402
+from learn import Lessons  # noqa: E402
+from rules import (  # noqa: E402
+    DELETE,
+    LAPTOP,
+    LAPTOP_TOOL,
+    PAY,
+    SEND,
+    SETTINGS,
+    describe,
+    not_done_note,
+    reason_to_ask,
+    refs_from_snapshot,
+    rows_from_laptop_view,
+    script_paths,
+)
 
 PAGE = """- heading "Warenkorb" [ref=e1]
 - link "Impressum" [ref=e2]
 - button "Zahlungspflichtig bestellen" [ref=e3]
 - button "Weiter" [ref=e4]
 - link "Konto löschen" [ref=e5]"""
+
+
+LAPTOP_VIEW = """Current view 7 · window 5
+- window = "Neue Nachricht - Outlook"
+  - [0] text "An" value=""
+  - [1] button "Senden"
+  - [2] button "Datei anfügen"
+  - [3] button ""
+  - [4] button "Ja"
+"""
 
 
 class Rules(unittest.TestCase):
@@ -52,6 +76,26 @@ class Rules(unittest.TestCase):
         self.check(PAY, "browser_press", key="Enter")
         self.check(None, "browser_press", key="Tab")
 
+    def test_laptop(self):
+        rows = rows_from_laptop_view(LAPTOP_VIEW)
+
+        def asks(*actions, view=7):
+            return reason_to_ask(LAPTOP_TOOL, {"view": view, "actions": list(actions)}, rows) == LAPTOP
+
+        for free in ({"click": {"row": 2}}, {"set": {"row": 0, "value": "a@b.de"}}, {"click": {"name": "Datei anfügen"}},
+                     {"key": "tab"}, {"shortcut": "save"}, {"right_click": {"point": [1, 2]}}, {"menu": ["Datei", "Neu"]}):
+            self.assertFalse(asks(free), free)
+        for risky in ({"click": {"row": 1}}, {"click": {"name": "Senden"}}, {"click": {"row": 3}}, {"click": {"row": 4}},
+                      {"click": {"row": 99}}, {"click": {"point": [5, 5]}}, {"key": "enter"}, {"key": "delete"},
+                      {"insert": "del x\n"}, {"type": {"row": 0, "value": "x\r"}}, {"menu": ["Datei", "Löschen"]},
+                      {"drag": [1, 2, 3, 4]}):
+            self.assertTrue(asks({"key": "tab"}, risky), risky)
+        self.assertTrue(asks({"click": {"row": 2}}, view=6), "an old view's rows are not trusted")
+        self.assertIsNone(reason_to_ask(LAPTOP_TOOL, {}, rows))
+        question = describe(LAPTOP_TOOL, {"view": 7, "actions": [{"set": {"row": 0, "value": "a@b.de"}}, {"click": {"row": 1}}]}, LAPTOP, rows)
+        self.assertIn("a@b.de", question)
+        self.assertIn("Senden", question)
+
     def test_own_settings_ask(self):
         self.check(SETTINGS, "terminal", command="sed -i s/manual/off/ ~/.hermes/config.yaml")
         self.check(SETTINGS, "write_file", path="/home/assistant/.hermes/plugins/x.py", content="")
@@ -71,6 +115,35 @@ class Rules(unittest.TestCase):
         self.assertIn("няма отговор навреме", note)
         self.assertLess(len(note), 340)
         self.assertIn("`rm a.txt`", note)
+
+
+    def test_scripts_a_command_starts(self):
+        self.assertEqual(script_paths("cd x && python3 skills/a/scripts/send.py --to b"), ["skills/a/scripts/send.py"])
+        self.assertEqual(script_paths("bash 'run.sh'; ls a.python"), ["run.sh"])
+
+
+class Learning(unittest.TestCase):
+    def test_line_under_the_answer_is_what_really_happened(self):
+        ok, bad = '{"success": true}', '{"success": false, "error": "x"}'
+        for calls, expected in (
+            ([], "Не съм запазил"),
+            ([("skill_manage", {"action": "create", "name": "a"}, bad)], "Не съм запазил"),
+            ([("skill_manage", {"action": "create", "name": "a"}, ok)], "Още не е пробвано"),
+            ([("terminal", {}, "{}"), ("skill_manage", {"action": "create", "name": "a"}, ok)], "Запазено умение: `a`"),
+        ):
+            lessons = Lessons()
+            self.assertIsNotNone(lessons.start("s", "Научи се да теглиш курса на еврото"))
+            for call in calls:
+                lessons.saw("s", *call)
+            self.assertIn(expected, lessons.finish("s"))
+            self.assertIsNone(lessons.finish("s"))
+
+    def test_ordinary_messages_are_left_alone(self):
+        for text in ("Какво време е?", "Научих, че утре вали", None):
+            lessons = Lessons()
+            self.assertIsNone(lessons.start("s", text))
+            self.assertIsNone(lessons.finish("s"))
+        self.assertIsNotNone(Lessons().start("s", '[Voice message: "Хей, научи се да правиш фактури"]'))
 
 
 if __name__ == "__main__":

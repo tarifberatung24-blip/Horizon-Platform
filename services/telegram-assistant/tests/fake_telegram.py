@@ -7,6 +7,7 @@ and press its buttons, the way the owner would.
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -22,6 +23,7 @@ class FakeTelegram:
     def __init__(self, port: int) -> None:
         self.updates: list[dict] = []
         self.messages: dict[int, dict] = {}
+        self.files: list[str] = []  # Names of the files the bot sent to the chat.
         self._next_id = 1
         self._changed = threading.Condition()
         fake = self
@@ -37,6 +39,8 @@ class FakeTelegram:
                 raw = self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace")
                 if "json" in (self.headers.get("content-type") or ""):
                     data = json.loads(raw or "{}")
+                elif "multipart" in (self.headers.get("content-type") or ""):
+                    data = {"files": re.findall(r'filename="([^"]+)"', raw)}
                 else:
                     data = {k: v[-1] for k, v in parse_qs(raw).items()}
                 self._reply(data)
@@ -81,6 +85,9 @@ class FakeTelegram:
                 self.messages[message["message_id"]] = {**message, "at": time.time()}
                 self._changed.notify_all()
                 return message
+            if data.get("files"):
+                self.files += data["files"]
+                return {"message_id": self._id(), "date": int(time.time()), "chat": CHAT, "from": BOT}
             if method == "getWebhookInfo":
                 return {"url": "", "has_custom_certificate": False, "pending_update_count": 0}
             if method in {"getMyCommands", "getForumTopicIconStickers"}:

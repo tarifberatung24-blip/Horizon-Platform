@@ -43,11 +43,25 @@ if [ "${1:-}" = secrets ]; then
   exit 0
 fi
 
+# The laptop's key may start one program and nothing else: no shell, no ports, no files.
+if [ "${1:-}" = laptop ]; then
+  key=${2:-}
+  [[ $key =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+(\ [A-Za-z0-9._@-]+)?$ ]] || { echo 'Usage: install.sh laptop "ssh-ed25519 AAAA... name"' >&2; exit 1; }
+  printf 'restrict,command="/usr/bin/python3 %s/laptop/link.py" %s\n' "$APP" "$key" > /etc/ssh/laptop-link.keys
+  echo "Saved. The laptop can connect as laptop-link@this-server. Host key for the laptop:"
+  cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub
+  exit 0
+fi
+
 cd /
 export DEBIAN_FRONTEND=noninteractive HOME=/root
 apt-get update -q
-apt-get install -yq curl ca-certificates python3-venv xz-utils git build-essential
+apt-get install -yq curl ca-certificates python3-venv xz-utils git build-essential \
+  ffmpeg jq poppler-utils pandoc imagemagick tesseract-ocr tesseract-ocr-bul tesseract-ocr-deu fonts-dejavu fonts-liberation
+apt-get install -yq --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress
 
+# "update" renews everything except the driver and the model, which keep running.
+if [ "${1:-}" != update ]; then
 if ! nvidia-smi >/dev/null 2>&1; then
   [ -f "$HERE/.rebooted" ] && { echo "Still no NVIDIA driver after the reboot." >&2; exit 1; }
   apt-get install -yq "linux-headers-$(uname -r)" linux-headers-generic "nvidia-headless-$DRIVER" "nvidia-utils-$DRIVER"
@@ -111,11 +125,14 @@ echo "COLIBRI_GPU_GB=$((vram * 3 / 4 / 1024))" > /etc/colibri-model.env
 install -m 644 "$HERE"/server/*.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now colibri-model
+fi
+install -m 644 "$HERE"/server/*.service /etc/systemd/system/
+systemctl daemon-reload
 
 echo "== Hermes Agent"
 install -d "$APP"
 [ -x "$APP/venv/bin/python" ] || python3 -m venv "$APP/venv"
-"$APP/venv/bin/pip" install -q "hermes-agent[messaging]==$HERMES_VERSION" "ddgs==$DDGS_VERSION"
+"$APP/venv/bin/pip" install -q "hermes-agent[messaging,mcp,voice]==$HERMES_VERSION" "av<16" "ddgs==$DDGS_VERSION"
 if [ "$("$APP/node/bin/node" -v 2>/dev/null)" != "$NODE_VERSION" ]; then
   tarball=node-$NODE_VERSION-linux-x64.tar.xz
   curl -fsSL -o "/tmp/$tarball" "https://nodejs.org/dist/$NODE_VERSION/$tarball"
@@ -129,7 +146,23 @@ fi
 install -d -o assistant -g assistant "$STATE/hermes" "$STATE/work"
 install -d "$STATE/hermes/plugins/confirm_first"
 install -m 644 "$HERE/config.yaml" "$HERE/SOUL.md" "$STATE/hermes/"
-install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,__init__.py,rules.py} "$STATE/hermes/plugins/confirm_first/"
+install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,__init__.py,learn.py,rules.py} "$STATE/hermes/plugins/confirm_first/"
+# Its own Python, so "pip install" works while it learns and cannot break Hermes.
+[ -x "$STATE/tools/bin/python" ] || runuser -u assistant -- python3 -m venv "$STATE/tools"
+runuser -u assistant -- "$STATE/tools/bin/pip" install -q requests beautifulsoup4 lxml pandas openpyxl python-docx python-pptx pymupdf reportlab matplotlib pillow pytesseract
+# Fetched now, so the first voice note does not wait for 1.6 GB.
+runuser -u assistant -- env HOME="$STATE" "$APP/venv/bin/python" -c 'from faster_whisper import WhisperModel; WhisperModel("large-v3-turbo", device="cpu", compute_type="int8")'
+
+echo "== Laptop connection"
+id laptop-link >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/laptop-link --shell /bin/sh laptop-link
+usermod -p '*' laptop-link  # No password, but not "locked", which sshd would refuse.
+install -d "$APP/laptop"
+install -m 644 "$HERE"/laptop/{relay.py,link.py,tools.json} "$APP/laptop/"
+echo 'd /run/laptop-link 2750 laptop-link assistant -' > /etc/tmpfiles.d/laptop-link.conf
+systemd-tmpfiles --create /etc/tmpfiles.d/laptop-link.conf
+printf 'Match User laptop-link\n  AuthorizedKeysFile /etc/ssh/laptop-link.keys\n  AuthenticationMethods publickey\n  ClientAliveInterval 15\n  ClientAliveCountMax 3\nMatch all\n' > /etc/ssh/sshd_config.d/60-laptop-link.conf
+sshd -t && systemctl reload ssh
+
 echo "== Browser"
 # Google's own package: Chrome for Testing answers 403 on OVH servers in Frankfurt.
 curl -fsSL -o /usr/share/keyrings/google-chrome.asc https://dl.google.com/linux/linux_signing_key.pub
@@ -140,4 +173,9 @@ apt-get install -yq google-chrome-stable
 PATH="$APP/node/bin:$PATH" npm install -g --silent agent-browser@0.45.1
 
 systemctl disable telegram-assistant-setup 2>/dev/null || true
+if [ "${1:-}" = update ]; then
+  systemctl try-restart telegram-assistant
+  echo "Updated."
+  exit 0
+fi
 echo "Installed. Last step: sudo bash $HERE/server/install.sh secrets"

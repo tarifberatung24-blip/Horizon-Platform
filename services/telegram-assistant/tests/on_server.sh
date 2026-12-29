@@ -6,6 +6,9 @@ set -uo pipefail
 cd "$(dirname "$0")"
 APP=/opt/telegram-assistant
 RUN=/var/lib/telegram-assistant/check
+# "learn [lesson...]" runs run_learn.py instead.
+script=run_e2e.py
+[ "${1:-}" = learn ] && { script=run_learn.py; shift; set -- "${@:-}"; }
 [ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser
 
 echo "== Card"
@@ -39,11 +42,11 @@ PY
 echo "== Tasks (fake Telegram)"
 rm -rf "$RUN"
 install -d -o assistant -g assistant "$RUN" "$RUN/tests"
-cp -r run_e2e.py fake_telegram.py turn_log "$RUN/tests/"
+cp -r run_e2e.py run_learn.py fake_telegram.py turn_log "$RUN/tests/"
 mkdir -p "$RUN/home/plugins" "$RUN/work"
 cp -r ../plugin/confirm_first turn_log "$RUN/home/plugins/"
 cp ../SOUL.md "$RUN/home/"
-sed 's/    - confirm_first/    - confirm_first\n    - turn_log/' ../config.yaml > "$RUN/home/config.yaml"
+sed 's/    - confirm_first/    - confirm_first\n    - turn_log/; s/  mode: manual/  mode: manual\n  destructive_slash_confirm: false/' ../config.yaml > "$RUN/home/config.yaml"
 cat >> "$RUN/home/config.yaml" <<'YAML'
 platforms:
   telegram:
@@ -55,9 +58,9 @@ printf 'TELEGRAM_BOT_TOKEN=777:TESTTOKEN\nTELEGRAM_ALLOWED_USERS=4242\nTELEGRAM_
 chown -R assistant:assistant "$RUN"
 runuser -u assistant -- env HOME=/var/lib/telegram-assistant HERMES_HOME="$RUN/home" TURN_LOG="$RUN/work/turns.log" \
   AGENT_BROWSER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable \
-  PATH="$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
+  SCRIPT="$script" PATH="/var/lib/telegram-assistant/tools/bin:$APP/node/bin:$APP/venv/bin:/usr/local/bin:/usr/bin:/bin" bash -c '
   cd "$HERMES_HOME/../work"
-  timeout 3000 python3 ../tests/run_e2e.py "$PWD" "$@" & test=$!
+  timeout 5400 python3 ../tests/$SCRIPT "$PWD" $@ & test=$!
   sleep 1
   hermes gateway run > ../gateway.log 2>&1 & gateway=$!
   wait $test; echo "exit $?"; kill $gateway' _ "$@"

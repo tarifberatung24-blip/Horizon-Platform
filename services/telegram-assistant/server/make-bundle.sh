@@ -11,7 +11,7 @@ exec > >(tee -a /var/log/telegram-assistant-setup.log) 2>&1
 install -d /opt/telegram-assistant/src
 base64 -d <<'DATA' | tar -xz -C /opt/telegram-assistant/src
 HEAD
-tar -cz --exclude=__pycache__ config.yaml SOUL.md plugin server | base64
+tar -cz --exclude=__pycache__ config.yaml SOUL.md laptop plugin server | base64
 cat <<'TAIL'
 DATA
 exec bash /opt/telegram-assistant/src/server/install.sh

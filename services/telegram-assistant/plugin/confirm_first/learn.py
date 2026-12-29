@@ -1,0 +1,84 @@
+"""The owner writes "Научи се да ..." and the assistant learns it for good.
+
+Hermes already stores skills. This adds what a small model leaves out on its own: a fixed way to
+research, try and save, and one line under the answer that says what was really saved, written by
+code so the assistant cannot claim it learned something it did not.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+_REQUEST = re.compile(r"\b(?:научи\s+се|научете\s+се|научи\s+(?:го|това|ново)|ново\s+умение)\b", re.IGNORECASE)
+_TRIES = re.compile(r"^(?:terminal|execute_code|process|cronjob|web_|browser_|mcp__laptop__)")
+
+INSTRUCTIONS = """[The owner is teaching you a new skill. This is work to finish now, not a question to answer.]
+Do it in this order:
+1. Read your skill list. If a skill for this exists, load it with skill_view and improve it instead of making a second one.
+2. Research how it is really done: web_search, then open the best page itself. Look for a free way without an account.
+   Prefer a public API or a Python package. You may install packages with `pip install NAME`; they stay installed.
+3. Make it work with a real example. Take the owner's example, or choose a realistic one. If a try fails, read the error
+   and try another way, up to 5 different ways. Check the result itself (open the file, compare the number with the source).
+4. Only after it worked, save it with skill_manage action="create":
+   - name: short, lowercase latin letters and hyphens.
+   - content: front matter with name and description. The description is in Bulgarian, at most 60 characters, and uses the
+     words the owner would write when asking for it.
+   - then: when to use it, the exact commands that worked, what the owner has to give each time, what failed and why,
+     how to check the result. Write the steps for any input, not only for this example.
+   - put a program longer than 10 lines in the skill with skill_manage action="write_file", file_path="scripts/NAME.py",
+     and let it take its input as arguments.
+5. Run it once more the way the saved skill describes, with a different input.
+6. Answer in Bulgarian, short: what you can do now, the real result of the try, one example of what the owner can write next
+   time, and what it cannot do.
+If it did not work, do not save anything. Say what you tried, what exactly stopped you, and what you would need from the owner.
+If it needs an account, a key or money, stop and say so. Never ask for a password in the chat."""
+
+
+@dataclass
+class _Lesson:
+    saved: list[str] = field(default_factory=list)
+    tried: bool = False
+
+
+class Lessons:
+    """What really happened in each conversation that is learning something right now."""
+
+    def __init__(self) -> None:
+        self._open: dict[str, _Lesson] = {}
+
+    def start(self, session_id: str, message: Any) -> Optional[str]:
+        self._open.pop(session_id, None)
+        if not _REQUEST.search(str(message or "")[:400]):
+            return None
+        self._open[session_id] = _Lesson()
+        return INSTRUCTIONS
+
+    def saw(self, session_id: str, tool: str, args: dict[str, Any], result: Any) -> None:
+        lesson = self._open.get(session_id)
+        if lesson is None:
+            return
+        if tool == "skill_manage" and args.get("action") in {"create", "edit", "patch", "write_file"}:
+            name = str(args.get("name") or "")
+            if _succeeded(result) and name not in lesson.saved:
+                lesson.saved.append(name)
+        elif _TRIES.match(tool):
+            lesson.tried = True
+
+    def finish(self, session_id: str) -> Optional[str]:
+        lesson = self._open.pop(session_id, None)
+        if lesson is None:
+            return None
+        if not lesson.saved:
+            return "⚠️ Не съм запазил ново умение."
+        names = ", ".join(f"`{name}`" for name in lesson.saved)
+        return f"🧠 Запазено умение: {names}" + ("" if lesson.tried else "\n⚠️ Още не е пробвано с истинска задача.")
+
+
+def _succeeded(result: Any) -> bool:
+    try:
+        return bool(json.loads(result).get("success"))
+    except (TypeError, ValueError, AttributeError):
+        return False

@@ -17,6 +17,16 @@ approvals:
   timeout: 900
   cron_mode: deny
 
+# What the owner taught stays until the owner removes it.
+curator:
+  enabled: false
+
+stt:
+  provider: local
+  local:
+    model: large-v3-turbo
+    language: ""
+
 web:
   search_backend: ddgs
 
@@ -34,6 +44,13 @@ platform_toolsets:
     - todo
     - clarify
     - cronjob
+
+# The owner's laptop. relay.py answers "not connected" while the laptop is off.
+mcp_servers:
+  laptop:
+    command: /opt/telegram-assistant/venv/bin/python
+    args: [/opt/telegram-assistant/laptop/relay.py]
+    timeout: 120
 
 timezone: Europe/Berlin
 
