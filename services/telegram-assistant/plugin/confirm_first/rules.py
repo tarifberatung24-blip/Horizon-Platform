@@ -246,3 +246,16 @@ def failed_note(failed: Mapping[str, str]) -> str:
         f"⚠️ Това върна грешка: `{target.replace('`', chr(39))[:120]}` ({' '.join(error.replace('`', chr(39)).split())[:160]})"
         for target, error in failed.items()
     )
+
+
+_CLAIMS_WORK = _rx(
+    r"\bготово\b|\b(?:направих|създадох|записах|запазих|изпратих|пратих|изтрих|инсталирах|подготвих|генерирах|изтеглих|настроих|зададох)\b"
+    r"|\b(?:файлът|писмото|документът|напомнянето)\s+(?:е|беше)\s+(?:готов|създаден|записан|запазен|изпратен|зададен)"
+)
+
+
+def claims_work_note(answer: str) -> Optional[str]:
+    """For an answer that used no tool: such an answer cannot have made, sent or changed anything."""
+    if not _CLAIMS_WORK.search(answer or ""):
+        return None
+    return "⚠️ За този отговор не съм използвал инструмент: сега не е създаден, променен или изпратен файл."

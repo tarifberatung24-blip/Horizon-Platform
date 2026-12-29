@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Optional
 
 _REQUEST = re.compile(r"\b(?:научи\s+се|научете\s+се|научи\s+(?:го|това|ново)|ново\s+умение)\b", re.IGNORECASE)
@@ -20,7 +21,8 @@ Do it in this order:
 1. Read your skill list. If a skill for this exists, load it with skill_view and improve it instead of making a second one.
 2. Research how it is really done: web_search, then open the best page itself. Look for a free way without an account.
    Prefer a public API or a Python package. You may install packages with `pip install NAME`; they stay installed.
-3. Make it work with a real example. Use execute_code or a script file: `python3 -c` in the terminal stops to ask the owner.
+3. Make it work with a real example. Use execute_code or a saved script file: inline Python in the
+   terminal (`python3 -c`, `python3 <<EOF`) stops to ask the owner.
    Take the owner's example, or choose a realistic one. If a try fails, read the error
    and try another way, up to 5 different ways. Check the result itself (open the file, compare the number with the source).
 4. Only after it worked, save it with skill_manage action="create":
@@ -28,7 +30,7 @@ Do it in this order:
    - content: front matter with name and description. The description is in Bulgarian, at most 60 characters, and uses the
      words the owner would write when asking for it.
    - then: when to use it, the exact commands that worked, what the owner has to give each time, what failed and why,
-     how to check the result. Write the steps for any input, not only for this example.
+     how to check the result, and how to send the file if there is one. Write the steps for any input, not only for this example.
    - put a program longer than 10 lines in the skill with skill_manage action="write_file", file_path="scripts/NAME.py",
      and let it take its input as arguments.
 5. Run it once more the way the saved skill describes, with a different input.
@@ -36,6 +38,37 @@ Do it in this order:
    time, and what it cannot do.
 If it did not work, do not save anything. Say what you tried, what exactly stopped you, and what you would need from the owner.
 If it needs an account, a key or money, stop and say so. Never ask for a password in the chat."""
+
+
+_FRONT = re.compile(r"\A---\s*\n(.*?)\n---", re.DOTALL)
+_WORD = re.compile(r"[^\W\d_]{4,}")
+# Words in almost every request, so they say nothing about which skill fits.
+_COMMON = {"напр", "иска", "моля", "кажи", "тряб", "може", "прат", "изпр", "кога", "колк", "какв", "коят", "койт", "коет", "това",
+           "този", "тази", "файл", "твоя", "моят", "беше", "with", "from", "when", "this", "that", "skil", "name", "desc"}
+
+
+def _stems(text: str) -> set[str]:
+    return {word[:4] for word in _WORD.findall(text.lower())} - _COMMON
+
+
+def fitting_skills(message: Any, folder: Path) -> list[str]:
+    """Saved skills whose name or description shares at least two words with the request, best first."""
+    asked = _stems(str(message or "")[:2000])
+    if len(asked) < 2 or not folder.is_dir():
+        return []
+    scores = []
+    for file in folder.rglob("SKILL.md"):
+        front = _FRONT.match(file.read_text(encoding="utf-8", errors="replace"))
+        shared = len(asked & _stems(f"{file.parent.name} {front.group(1) if front else ''}"))
+        if shared >= 2:
+            scores.append((-shared, file.parent.name))
+    return [name for _, name in sorted(scores)[:3]]
+
+
+def use_skill_hint(names: list[str]) -> str:
+    calls = " or ".join(f'skill_view(name="{name}")' for name in names)
+    return (f"[Your saved skills that may fit this request: {', '.join(names)}. If one fits, first call {calls} and then really do "
+            "its steps with your tools. Nothing exists or is sent until a tool has done it, so do not answer that it is ready before that.]")
 
 
 @dataclass

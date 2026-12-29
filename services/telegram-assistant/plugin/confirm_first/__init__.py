@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import Any, Optional
 
 from .busy import install
-from .learn import Lessons, error_in
+from .learn import Lessons, error_in, fitting_skills, use_skill_hint
 from .rules import (
     DELETE,
     LAPTOP_TOOL,
     QUESTION,
+    claims_work_note,
     describe,
     failed_note,
     imported_files,
@@ -37,6 +38,7 @@ _refs_by_session: dict[str, dict[str, str]] = {}
 _laptop_by_session: dict[str, dict[str, str]] = {}
 _chat_by_session: dict[str, str] = {}
 _refused_by_chat: dict[str, list[tuple[str, str]]] = {}
+_idle_sessions: set[str] = set()  # Conversations whose current answer has used no tool yet.
 _failed_by_session: dict[str, dict[str, str]] = {}  # Per conversation: what was being changed -> the error.
 
 
@@ -75,14 +77,20 @@ def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> O
     failed = _failed_by_session.pop(session_id, None)
     # A refused action also comes back as an error, and its own line already says so.
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
+             claims_work_note(response_text) if session_id in _idle_sessions else None,
              _sources.note(session_id, response_text), _lessons.finish(session_id)]
+    _idle_sessions.discard(session_id)
     return "\n\n".join([response_text, *filter(None, notes)]) if any(notes) else None
 
 
 def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -> Optional[dict[str, str]]:
     _failed_by_session.pop(session_id, None)
     _sources.add(session_id, user_message)
+    _idle_sessions.add(session_id)
     context = _lessons.start(session_id, user_message)
+    if context is None:
+        fitting = fitting_skills(user_message, Path(os.getenv("HERMES_HOME") or Path.home() / ".hermes") / "skills")
+        context = use_skill_hint(fitting) if fitting else None
     return {"context": context} if context else None
 
 
@@ -123,6 +131,7 @@ def _plain(result: Any) -> str:
 def _on_post_tool_call(
     tool_name: str = "", args: Optional[dict[str, Any]] = None, result: Any = None, session_id: str = "", **_: Any
 ) -> None:
+    _idle_sessions.discard(session_id)
     _lessons.saw(session_id, tool_name, args or {}, result)
     _sources.saw(session_id, tool_name, _action_text(tool_name, args or {}), result)
     if tool_name in _CHANGES:

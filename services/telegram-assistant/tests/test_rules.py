@@ -11,7 +11,7 @@ sys.path[:0] = [str(_PLUGINS / "confirm_first"), str(_PLUGINS)]
 import confirm_first  # noqa: E402
 from confirm_first.busy import is_stop  # noqa: E402
 from confirm_first.sources import Sources  # noqa: E402
-from learn import Lessons  # noqa: E402
+from learn import Lessons, fitting_skills  # noqa: E402
 from rules import (  # noqa: E402
     DELETE,
     LAPTOP,
@@ -178,6 +178,27 @@ class Answers(unittest.TestCase):
         self.assertIsNone(self.note(answer, ("terminal", "curl https://wttr.in/Berlin", '{"output": "6", "exit_code": 0}')))
         self.assertIsNone(self.note(answer, asked="виж https://wttr.in"))
         self.assertIsNone(self.note("Готово."))
+
+    def test_work_claimed_without_a_tool_is_corrected(self):
+        def answer(text, *tools):
+            confirm_first._on_pre_llm_call("s", "x")
+            for tool in tools:
+                confirm_first._on_post_tool_call(tool, {}, "{}", "s")
+            return confirm_first._on_llm_output(text, "s")
+
+        self.assertIn("не съм използвал инструмент", answer("Готово! Писмото е на немски по DIN 5008."))
+        self.assertIsNone(answer("Готово! Писмото е на немски.", "write_file"))
+        self.assertIsNone(answer("17 × 3 = 51"))
+
+    def test_a_saved_skill_is_found_from_the_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in (("kuendigung-pdf", "PDF писмо за прекратяване на договор"), ("ecb-rate", "Курс на еврото към валута за дата")):
+                (Path(folder) / name).mkdir()
+                (Path(folder) / name / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {text}\n---\n# Х")
+            find = lambda text: fitting_skills(text, Path(folder))
+            self.assertEqual(find("Направи ми писмо за прекратяване на договора с McFit"), ["kuendigung-pdf"])
+            self.assertEqual(find("Какъв беше курсът на еврото вчера?"), ["ecb-rate"])
+            self.assertEqual(find("Какво време е утре в Берлин?"), [])
 
     def test_stop_words(self):
         for text in ("Спри!", "стоп", "спри веднага", " Stop. "):
