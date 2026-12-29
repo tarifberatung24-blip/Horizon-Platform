@@ -9,7 +9,7 @@ RUN=/var/lib/telegram-assistant/check
 # "learn [lesson...]" runs run_learn.py instead.
 script=run_e2e.py
 [ "${1:-}" = learn ] && { script=run_learn.py; shift; set -- "${@:-}"; }
-[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser voice photo
+[ $# -gt 0 ] || set -- file delete_yes delete_no send_no sum cron web browser voice photo join
 
 echo "== Card"
 nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total --format=csv,noheader

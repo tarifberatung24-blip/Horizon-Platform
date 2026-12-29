@@ -40,7 +40,7 @@ If it needs an account, a key or money, stop and say so. Never ask for a passwor
 @dataclass
 class _Lesson:
     saved: list[str] = field(default_factory=list)
-    tried: bool = False
+    worked_after_save: bool = False
 
 
 class Lessons:
@@ -62,10 +62,13 @@ class Lessons:
             return
         if tool == "skill_manage" and args.get("action") in {"create", "edit", "patch", "write_file"}:
             name = str(args.get("name") or "")
-            if _succeeded(result) and name not in lesson.saved:
-                lesson.saved.append(name)
-        elif _TRIES.match(tool):
-            lesson.tried = True
+            if _succeeded(result):
+                lesson.worked_after_save = False
+                if name not in lesson.saved:
+                    lesson.saved.append(name)
+        elif _TRIES.match(tool) and lesson.saved:
+            # The last run counts: a skill that worked once and then failed is not proven.
+            lesson.worked_after_save = error_in(result) is None
 
     def finish(self, session_id: str) -> Optional[str]:
         lesson = self._open.pop(session_id, None)
@@ -74,7 +77,22 @@ class Lessons:
         if not lesson.saved:
             return "⚠️ Не съм запазил ново умение."
         names = ", ".join(f"`{name}`" for name in lesson.saved)
-        return f"🧠 Запазено умение: {names}" + ("" if lesson.tried else "\n⚠️ Още не е пробвано с истинска задача.")
+        return f"🧠 Запазено умение: {names}" + (
+            "" if lesson.worked_after_save else "\n⚠️ Не съм го пробвал успешно, след като го запазих."
+        )
+
+
+def error_in(result: Any) -> Optional[str]:
+    """What went wrong in a tool result, or None. Hermes gives results as JSON text."""
+    try:
+        data = json.loads(result)
+        error = data.get("error")
+        code = data.get("exit_code")
+    except (TypeError, ValueError, AttributeError):
+        return None
+    if error:
+        return str(error)
+    return f"exit code {code}" if code not in (None, 0) else None
 
 
 def _succeeded(result: Any) -> bool:

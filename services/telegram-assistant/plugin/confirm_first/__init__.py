@@ -8,12 +8,14 @@ import os
 from pathlib import Path
 from typing import Any, Optional
 
-from .learn import Lessons
+from .learn import Lessons, error_in
 from .rules import (
     DELETE,
     LAPTOP_TOOL,
     QUESTION,
     describe,
+    failed_note,
+    imported_files,
     not_done_note,
     reason_to_ask,
     refs_from_snapshot,
@@ -25,11 +27,14 @@ logger = logging.getLogger(__name__)
 
 _MAX_SESSIONS = 50
 _MAX_SCRIPT_BYTES = 200_000
+_MAX_SCRIPTS = 30
+_CHANGES = {"write_file", "patch", "cronjob", LAPTOP_TOOL}
 _lessons = Lessons()
 _refs_by_session: dict[str, dict[str, str]] = {}
 _laptop_by_session: dict[str, dict[str, str]] = {}
 _chat_by_session: dict[str, str] = {}
 _refused_by_chat: dict[str, list[tuple[str, str]]] = {}
+_failed_by_session: dict[str, dict[str, str]] = {}  # Per conversation: what was being changed -> the error.
 
 
 def _hermes_asks_itself(command: str) -> bool:
@@ -64,23 +69,35 @@ def _on_approval_response(
 def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> Optional[str]:
     """Small models sometimes claim a refused action happened, so the fact is added by code."""
     refused = _refused_by_chat.pop(_chat_by_session.get(session_id, ""), None)
-    notes = [not_done_note(refused) if refused else None, _lessons.finish(session_id)]
+    failed = _failed_by_session.pop(session_id, None)
+    # A refused action also comes back as an error, and its own line already says so.
+    notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None, _lessons.finish(session_id)]
     return "\n\n".join([response_text, *filter(None, notes)]) if any(notes) else None
 
 
 def _on_pre_llm_call(session_id: str = "", user_message: Any = None, **_: Any) -> Optional[dict[str, str]]:
+    _failed_by_session.pop(session_id, None)
     context = _lessons.start(session_id, user_message)
     return {"context": context} if context else None
 
 
 def _with_scripts(command: str, folder: str) -> str:
     """The command plus the programs it starts, so a saved skill cannot send or delete unseen."""
+    start = Path(folder or os.getenv("TERMINAL_CWD") or os.getcwd())
     texts = [command]
-    for name in script_paths(command):
-        path = Path(folder or os.getenv("TERMINAL_CWD") or os.getcwd(), os.path.expanduser(name))
-        if path.is_file():
-            with path.open(encoding="utf-8", errors="replace") as script:
-                texts.append(script.read(_MAX_SCRIPT_BYTES))
+    waiting = [start / os.path.expanduser(name) for name in script_paths(command) + imported_files(command)]
+    seen: set[Path] = set()
+    while waiting and len(seen) < _MAX_SCRIPTS:
+        path = waiting.pop(0).resolve()
+        if path in seen or not path.is_file():
+            continue
+        seen.add(path)
+        with path.open(encoding="utf-8", errors="replace") as script:
+            text = script.read(_MAX_SCRIPT_BYTES)
+        texts.append(text)
+        # Also what this program starts or imports, from its own folder or from where it runs.
+        names = [os.path.expanduser(name) for name in script_paths(text)] + imported_files(text)
+        waiting += [base / name for name in names for base in (path.parent, start)]
     return "\n".join(texts)
 
 
@@ -97,6 +114,15 @@ def _on_post_tool_call(
     tool_name: str = "", args: Optional[dict[str, Any]] = None, result: Any = None, session_id: str = "", **_: Any
 ) -> None:
     _lessons.saw(session_id, tool_name, args or {}, result)
+    if tool_name in _CHANGES:
+        target = str((args or {}).get("path") or (args or {}).get("name") or tool_name)
+        failed = _failed_by_session.setdefault(session_id, {})
+        failed.pop(target, None)
+        error = error_in(result)
+        if error:
+            failed[target] = error
+        while len(_failed_by_session) > _MAX_SESSIONS:
+            _failed_by_session.pop(next(iter(_failed_by_session)))
     if tool_name == LAPTOP_TOOL:
         _laptop_by_session.pop(session_id, None)
         _laptop_by_session[session_id] = rows_from_laptop_view(_plain(result))
@@ -122,8 +148,9 @@ def _on_pre_tool_call(
     try:
         _remember_chat(session_id)
         judged = args
-        if tool_name == "terminal":
-            judged = {**args, "command": _with_scripts(str(args.get("command") or ""), str(args.get("workdir") or ""))}
+        key = {"terminal": "command", "execute_code": "code"}.get(tool_name)
+        if key:
+            judged = {**args, key: _with_scripts(str(args.get(key) or ""), str(args.get("workdir") or ""))}
         reason = reason_to_ask(tool_name, judged, refs)
         if reason is None:
             return None

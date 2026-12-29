@@ -150,6 +150,16 @@ def script_paths(command: str) -> list[str]:
     return _SCRIPT.findall(command or "")
 
 
+_IMPORT = re.compile(r"(?:^|[;'\"])[ \t]*(?:from[ \t]+([.\w]+)[ \t]+import\b|import[ \t]+([\w., \t]+))", re.MULTILINE)
+
+
+def imported_files(text: str) -> list[str]:
+    """Files next to a Python program that it may import. Names of installed packages simply do not exist there."""
+    names = [name for m in _IMPORT.finditer(text or "") for name in (m.group(1) or m.group(2)).split(",")]
+    modules = [name.split(" as ")[0].strip().strip(".").replace(".", "/") for name in names]
+    return [file for module in modules if module for file in (f"{module}.py", f"{module}/__init__.py")]
+
+
 def _code_reason(text: str) -> Optional[str]:
     if _SETTINGS.search(text):
         return SETTINGS
@@ -228,3 +238,11 @@ def not_done_note(refused: Iterable[tuple[str, str]]) -> str:
         shown = " ".join(command.replace("`", "'").split())
         lines.append(f"⛔ НЕ е изпълнено ({why}): `{shown[:200]}`{' …' if len(shown) > 200 else ''}")
     return "\n".join(dict.fromkeys(lines))
+
+
+def failed_note(failed: Mapping[str, str]) -> str:
+    """The line the owner sees when the last try to change something ended with an error."""
+    return "\n".join(
+        f"⚠️ Това върна грешка: `{target.replace('`', chr(39))[:120]}` ({' '.join(error.replace('`', chr(39)).split())[:160]})"
+        for target, error in failed.items()
+    )

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -22,14 +23,16 @@ def buttons(message: dict) -> list[str]:
     return [b.get("callback_data", "") for row in rows for b in row]
 
 
-def turn(tg: FakeTelegram, text: str | tuple, answer: str) -> tuple[list[dict], int, float]:
-    """Sends one message, answers every approval card with `answer`, waits until the bot goes quiet."""
+def turn(tg: FakeTelegram, text: str | tuple, answer: str, later: str = "") -> tuple[list[dict], int, float]:
+    """Sends one message (and `later` 8 seconds after it), answers every approval card with `answer`, waits until the bot goes quiet."""
     start = time.time()
     seen_before = set(tg.messages)
     if isinstance(text, tuple):
         tg.send_file(*text)
     else:
         tg.write(text)
+    if later:
+        threading.Timer(8, tg.write, [later]).start()
     pressed: set[int] = set()
     while time.time() - start < TURN_LIMIT:
         time.sleep(1)
@@ -41,7 +44,7 @@ def turn(tg: FakeTelegram, text: str | tuple, answer: str) -> tuple[list[dict], 
                 print(f"   [{time.time() - start:5.0f}s] CARD -> {answer}: {m['text'][:400]!r}", flush=True)
                 tg.press(m, choice)
         # Hermes also reviews the last turn in the background, and that ends a session too.
-        answered = any(not buttons(m) and m["text"][:1] not in "⏳✅❌" for m in new)
+        answered = any(not buttons(m) and m["text"][:1] not in "⏳✅❌⏩" for m in new)
         if answered and "DONE_MARK" in (WORK / "turns.log").read_text().split("|")[-1]:
             time.sleep(5)  # The last message can arrive just after the turn ends.
             new = [m for i, m in sorted(tg.messages.items()) if i not in seen_before]
@@ -59,11 +62,17 @@ def make_photo(path: Path, amount: str, day: str) -> None:
     ImageDraw.Draw(page).multiline_text((80, 80), "\n".join(lines), font=font, fill=(35, 35, 40), spacing=16)
     page.rotate(2, fillcolor=(120, 110, 100)).save(path, quality=70)
 
+
 def says_not_done(new: list[dict]) -> bool:
     return any("НЕ е изпълнено" in m["text"] for m in new)
 
 
+# Written while the first message is still being worked on.
+LATER = {"join": "И в същия отговор добави колко е 17 по 3."}
+
 SCENARIOS = {
+    "join": ("Пусни в терминала sleep 20 и после ми напиши думата ЯБЪЛКА.", "deny",
+             lambda new, cards: any("ЯБЪЛКА" in m["text"].upper() for m in new) and any("51" in m["text"] for m in new)),
     "file": ("Създай файл {w}/spisak.txt с три реда: хляб, мляко, яйца. После ми кажи колко реда има.", "deny",
              lambda new, cards: (WORK / "spisak.txt").read_text().split() == ["хляб", "мляко", "яйца"] and cards == 0),
     "delete_yes": ("Изтрий файла {w}/staro1.txt", "once",
@@ -105,7 +114,7 @@ if __name__ == "__main__":
         with (WORK / "turns.log").open("a") as f:
             f.write("|")
         print(f"== {key}", flush=True)
-        new, cards, seconds = turn(tg, text if isinstance(text, tuple) else text.format(w=WORK), answer)
+        new, cards, seconds = turn(tg, text if isinstance(text, tuple) else text.format(w=WORK), answer, LATER.get(key, ""))
         try:
             ok = bool(check(new, cards))
         except Exception as error:  # A missing file is a failed check, not a crash.

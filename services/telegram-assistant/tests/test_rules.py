@@ -1,11 +1,14 @@
 """python3 -m unittest discover -s services/telegram-assistant/tests"""
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "plugin" / "confirm_first"))
+_PLUGINS = Path(__file__).resolve().parents[1] / "plugin"
+sys.path[:0] = [str(_PLUGINS / "confirm_first"), str(_PLUGINS)]
 
+import confirm_first  # noqa: E402
 from learn import Lessons  # noqa: E402
 from rules import (  # noqa: E402
     DELETE,
@@ -127,6 +130,32 @@ class Rules(unittest.TestCase):
     def test_scripts_a_command_starts(self):
         self.assertEqual(script_paths("cd x && python3 skills/a/scripts/send.py --to b"), ["skills/a/scripts/send.py"])
         self.assertEqual(script_paths("bash 'run.sh'; ls a.python"), ["run.sh"])
+        self.check(SEND, "terminal", command="python3 -c 'import smtplib'")
+
+    def test_sending_hidden_behind_imports_and_other_scripts_asks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "lib").mkdir()
+            (root / "main.py").write_text("import os, helper\n")
+            (root / "helper.py").write_text("from lib.net import go\n")
+            (root / "lib" / "net.py").write_text("import main\nrequests.post(url)\n")
+            (root / "run.sh").write_text("bash next.sh\n")
+            (root / "next.sh").write_text("rm a.txt\n")
+            (root / "plain.py").write_text("import json\nprint(1)\n")
+            for expected, command in ((SEND, "python3 main.py"), (DELETE, "bash run.sh"), (None, "python3 plain.py"),
+                                      (SEND, 'python3 -c "import helper; helper.go()"')):
+                self.check(expected, "terminal", command=confirm_first._with_scripts(command, folder))
+
+    def test_a_failed_change_is_reported(self):
+        def answer(*results):
+            confirm_first._on_pre_llm_call("s", "x")
+            for result in results:
+                confirm_first._on_post_tool_call("write_file", {"path": "/a.txt"}, result, "s")
+            return confirm_first._on_llm_output("Готово.", "s")
+
+        self.assertIn("⚠️ Това върна грешка: `/a.txt` (no space)", answer('{"error": "no space"}'))
+        self.assertIsNone(answer('{"error": "no space"}', '{"bytes_written": 3}'))
+        self.assertIsNone(answer('{"bytes_written": 3}'))
 
 
 class Learning(unittest.TestCase):
@@ -135,8 +164,9 @@ class Learning(unittest.TestCase):
         for calls, expected in (
             ([], "Не съм запазил"),
             ([("skill_manage", {"action": "create", "name": "a"}, bad)], "Не съм запазил"),
-            ([("skill_manage", {"action": "create", "name": "a"}, ok)], "Още не е пробвано"),
-            ([("terminal", {}, "{}"), ("skill_manage", {"action": "create", "name": "a"}, ok)], "Запазено умение: `a`"),
+            ([("skill_manage", {"action": "create", "name": "a"}, ok)], "Запазено умение: `a`\n⚠️ Не съм го пробвал успешно"),
+            ([("terminal", {}, "{}"), ("skill_manage", {"action": "create", "name": "a"}, ok)], "Не съм го пробвал успешно"),
+            ([("skill_manage", {"action": "create", "name": "a"}, ok), ("terminal", {}, '{"exit_code": 1}')], "Не съм го пробвал успешно"),
         ):
             lessons = Lessons()
             self.assertIsNotNone(lessons.start("s", "Научи се да теглиш курса на еврото"))
@@ -144,6 +174,13 @@ class Learning(unittest.TestCase):
                 lessons.saw("s", *call)
             self.assertIn(expected, lessons.finish("s"))
             self.assertIsNone(lessons.finish("s"))
+
+    def test_a_skill_that_ran_after_saving_has_no_warning(self):
+        lessons = Lessons()
+        lessons.start("s", "Научи се да теглиш курса")
+        lessons.saw("s", "skill_manage", {"action": "create", "name": "a"}, '{"success": true}')
+        lessons.saw("s", "terminal", {}, '{"output": "1.16", "exit_code": 0, "error": null}')
+        self.assertEqual(lessons.finish("s"), "🧠 Запазено умение: `a`")
 
     def test_ordinary_messages_are_left_alone(self):
         for text in ("Какво време е?", "Научих, че утре вали", None):

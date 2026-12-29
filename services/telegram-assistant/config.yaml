@@ -39,7 +39,6 @@ platform_toolsets:
     - terminal
     - file
     - code_execution
-    - vision
     - memory
     - session_search
     - skills
@@ -57,4 +56,6 @@ mcp_servers:
 timezone: Europe/Berlin
 
 display:
+  # A message sent during a task joins it. The default would stop the task. /stop still stops at once.
+  busy_input_mode: steer
   language: en
