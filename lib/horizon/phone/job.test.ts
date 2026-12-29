@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { buildCallContext, detectPhoneTask, findPhoneNumbers, matchCase, normalizePhoneNumber, openPhoneCalls, phoneReportKey, phoneReportView, withoutBankData, type CaseMaterial } from "./job"
+import { buildCallContext, detectPhoneTask, findPhoneNumbers, matchCase, normalizePhoneNumber, openPhoneCalls, phoneReportKey, phoneReportView, withoutBankData, matchOffer, type CaseMaterial } from "./job"
 
 describe("detectPhoneTask", () => {
   it.each([
@@ -87,4 +87,23 @@ it("knows open calls and reads reports back", () => {
   expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: true, retold: true }) })).toEqual({ callId: "1", text: "t", recording: true, retold: true, offers: [] })
   expect(phoneReportView({ content: "t", idempotencyKey: "phone-report:1:recorded" })).toMatchObject({ recording: true, retold: false })
   expect(phoneReportView({ content: "t", idempotencyKey: "letter:1" })).toBeNull()
+})
+
+describe("choosing an offered time in words", () => {
+  const offers = [{ date: "2027-01-14", time: "10:30", place: "" }, { date: "2027-01-15", time: "09:00", place: "" }, { date: "2027-01-19", time: "14:00", place: "" }]
+  it.each([
+    ["вторият", 1],
+    ["първия час", 0],
+    ["последният", 2],
+    ["петък", 1],
+    ["10:30", 0],
+    ["19.01", 2],
+    ["den zweiten bitte", 1],
+    ["Donnerstag passt", 0],
+  ])("takes %s", (message, index) => {
+    expect(matchOffer(message, offers)).toBe(offers[index])
+  })
+  it.each(["да", "не мога в петък", "колко струва?", "петък след обяд", "какво писаха за 15 януари"])("leaves %s to the chat", (message) => {
+    expect(matchOffer(message, offers)).toBeNull()
+  })
 })

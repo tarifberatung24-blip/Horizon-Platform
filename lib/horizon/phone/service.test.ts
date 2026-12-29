@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
 import type { CallState } from "./agent-client"
 import { berlinTime, phoneReportSchema, phoneReportText } from "./report"
-import { checkCall, isOpenCall, listCalls, previewCall, startCall, type StartCallInput } from "./service"
+import { checkCall, chooseTime, isOpenCall, listCalls, previewCall, startCall, type StartCallInput } from "./service"
 
 type Row = Record<string, unknown>
 const CALL = "11111111-1111-4111-8111-111111111111"
@@ -123,4 +123,42 @@ it("writes the report in the person's language and knows summer time", () => {
   for (const part of ["**Разговор с Jobcenter**", "14.01.2027, 10:30, Zimmer 214", "• 60 евро", "• Прати молба"]) expect(text).toContain(part)
   expect(berlinTime("2027-07-14", "10:30")).toBe("2027-07-14T08:30:00.000Z")
   expect(berlinTime("2027-01-14", "10:30")).toBe("2027-01-14T09:30:00.000Z")
+})
+
+describe("the second call that confirms a chosen time", () => {
+  const offers = [{ date: "2099-01-14", time: "10:30", place: "Zimmer 214" }, { date: "2099-01-15", time: "09:00", place: "" }]
+  const offered = phoneReportSchema.parse({ outcome: "partly", recording: false, summary: "Има два часа.", clarified: [], open: [], appointment: null, offers })
+  const choose = { caseId: "c1", callId: CALL, locale: "bg" as const, client: "Ivan Primerov" }
+
+  async function first() {
+    await startCall(base.repository, agent(), input)
+    await checkCall(base.repository, agent({ state: "done", report: offered }), "c1", CALL)
+  }
+
+  it("keeps the offers with the finished call and books nothing by itself", async () => {
+    await first()
+    expect(base.store.tasks).toHaveLength(0)
+    expect((await listCalls(base.repository)).reports[0].offers).toEqual(offers)
+  })
+
+  it("rings the same office again with the chosen time, once for two presses", async () => {
+    await first()
+    const phone = agent()
+    const [a, b] = [await chooseTime(base.repository, phone, { ...choose, choice: offers[0] }), await chooseTime(base.repository, phone, { ...choose, choice: offers[0] })]
+    expect(b).toEqual({ status: "answered" })
+    expect(phone.send).toHaveBeenCalledTimes(1)
+    expect(a).toMatchObject({ status: "started", call: { callee: "Muster Inkasso GmbH" } })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ follows: CALL, confirm: offers[0] }))
+    expect(JSON.stringify(phone.send.mock.calls)).not.toContain("\"number\"")
+    expect(base.store.audit.filter((event) => (event.metadata as Row).follows === CALL)).toHaveLength(1)
+  })
+
+  it("passes the person's own words and refuses a time that was not offered", async () => {
+    await first()
+    const phone = agent()
+    expect(await chooseTime(base.repository, phone, { ...choose, choice: { date: "2099-02-01", time: "10:00" } })).toEqual({ status: "answered" })
+    expect(phone.send).not.toHaveBeenCalled()
+    await chooseTime(base.repository, phone, { ...choose, choice: { wish: "само следобед" } })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ task: expect.stringContaining("само следобед"), confirm: undefined }))
+  })
 })
