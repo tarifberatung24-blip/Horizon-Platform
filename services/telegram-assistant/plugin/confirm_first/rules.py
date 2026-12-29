@@ -8,6 +8,7 @@ or Horizon credentials.
 from __future__ import annotations
 
 import re
+import shlex
 from typing import Any, Iterable, Mapping, Optional
 
 DELETE = "изтриване"
@@ -33,17 +34,22 @@ _SHELL_DELETE = _rx(
     r"|\brsync\b.*--delete"
     r"|\b(?:drop\s+(?:table|database|schema)|delete\s+from)\b"
 )
-# The rest of one curl call. An unquoted ; & | ends it, so the options of the next command do not count.
-_CURL = r"""\bcurl\b(?:"[^"]*"|'[^']*'|\\.|\$\([^)]*\)|\$(?!\()|[^;&|"'\\$\n])*"""
 _SHELL_SEND = _rx(
     _CMD + r"(?:mail|mailx|mutt|sendmail|msmtp|swaks|scp|sftp|ftp|rsync|ssh|nc|ncat|telnet)\s"
-    r"|" + _CURL + r"(?:\s-(?-i:[a-zA-Z]*X)\s*['\"]?(?:POST|PUT|PATCH|DELETE)|\s--request[\s=]['\"]?(?:POST|PUT|PATCH|DELETE)"
-    r"|\s-(?-i:[a-zA-Z]*[dFT])|\s--(?:data|form|json|upload-file|mail-))"
     r"|\bwget\b.*--(?:post|body|method)"
     r"|\bgit\s+push\b|\bgh\s+\w+\s+(?:create|merge|comment|close|delete|edit)\b|\bgh\s+api\b"
     r"|\b(?:npm|pnpm|yarn|twine)\s+(?:publish|upload)\b"
     r"|\bhermes\s+send\b"
 )
+# Wide on purpose: it also sees options that come after the curl call. _curl_only_reads clears the plain cases.
+_BEFORE_OPTION = r"\s(?:['\"\\]|\$\{?\w+\}?)*"
+_CURL_SEND = _rx(
+    r"\bcurl\b.*" + _BEFORE_OPTION
+    + r"(?:-(?-i:[a-zA-Z]*X)\s*['\"]?(?:POST|PUT|PATCH|DELETE)|--request[\s=]['\"]?(?:POST|PUT|PATCH|DELETE)"
+    r"|-(?-i:[a-zA-Z]*[dFTK])|--(?:data|form|json|upload-file|mail-|config))"
+)
+_CURL_OPTION = re.compile(r"(?:\$\{?\w+\}?)*(?:-[a-zA-Z]*[dFTKX]|--(?:data|form|json|upload|mail|config|request))")
+_HARD_TO_READ = re.compile(r"""[`\\\n]|\$[({'"]|[<>]\(|['"][;|&()\s]*['"]""")
 _CODE_DELETE = _rx(
     r"\b(?:os\.(?:remove|unlink|rmdir|removedirs|truncate)|shutil\.(?:rmtree|move)|send2trash)\b"
     r"|\.(?:unlink|rmdir|rmtree)\s*\("
@@ -162,12 +168,36 @@ def imported_files(text: str) -> list[str]:
     return [file for module in modules if module for file in (f"{module}.py", f"{module}/__init__.py")]
 
 
+def _curl_only_reads(command: str) -> bool:
+    """True only for a plain one-line command in which no curl call has an option that can send.
+
+    Anything the shell could read differently from this function counts as sending, so the owner is asked.
+    """
+    if _HARD_TO_READ.search(command):
+        return False
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split, lexer.commenters = True, ""
+    try:
+        words = list(lexer)
+    except ValueError:
+        return False
+    in_curl = False
+    for word in words:
+        if set(word) <= set(";|&()"):
+            in_curl = False
+        elif word.rpartition("/")[2] == "curl":
+            in_curl = True
+        elif "curl" in word.lower() or in_curl and _CURL_OPTION.match(word):
+            return False
+    return True
+
+
 def _code_reason(text: str) -> Optional[str]:
     if _SETTINGS.search(text):
         return SETTINGS
     if _CODE_DELETE.search(text) or _SHELL_DELETE.search(text):
         return DELETE
-    if _CODE_SEND.search(text) or _SHELL_SEND.search(text):
+    if _CODE_SEND.search(text) or _SHELL_SEND.search(text) or _CURL_SEND.search(text) and not _curl_only_reads(text):
         return SEND
     return None
 

@@ -64,7 +64,13 @@ class Rules(unittest.TestCase):
             self.check(None, "terminal", command=command)
         for command in ("curl 'https://a.b?x=1&y=2' -d a=1", "curl https://a.b \\\n  -d a=1", "curl -sd a=1 https://a.b", "curl -sX POST https://a.b",
                         "curl $(cat url | head -1) -d a", "curl $U -F f=@a", "ls | curl -T - https://a.b", 'bash -c "curl https://a.b -d x"',
-                        'run("curl " + url + " -d x")', "curl https://a.b; curl -d x https://a.b"):
+                        'run("curl " + url + " -d x")', "curl https://a.b; curl -d x https://a.b",
+                        'curl https://a.b/x -H "X-Note: \\"hi\\"" -d text=hi', 'curl "https://a.b/\\"x" -d text=hi',
+                        'curl -s https://a.b/$(echo "a)b") -d x', "curl https://a.b `echo ';'` -d x", 'curl https://a.b -H ";" -d x',
+                        "curl https://a.b > out.txt -d x", "curl https://a.b 2>&1 -d x", "curl https://a.b '' -d x", "curl https://a.b '-d' x",
+                        "curl https://a.b ${X:-;} -d x", "curl https://a.b $';' -d x", "curl https://a.b # ;\n -d x", "/usr/bin/curl https://a.b -dx=1",
+                        "curl https://a.b -o x&&curl https://a.b -Fa=@x", "eval 'curl https://a.b' -d x", "echo a | xargs curl https://a.b -d",
+                        "curl -K send.txt", "curl https://a.b --data-raw x", "curl https://a.b -H 'a: b;c' -d x", 'cu"r"l https://a.b; curl u -d x'):
             self.check(SEND, "terminal", command=command)
 
     def test_reading_runs_without_asking(self):
