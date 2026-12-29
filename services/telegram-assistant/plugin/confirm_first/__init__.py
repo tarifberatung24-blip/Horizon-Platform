@@ -17,6 +17,7 @@ from .rules import (
     DELETE,
     INLINE_PYTHON,
     LAPTOP_TOOL,
+    PART,
     QUESTION,
     STOP_AFTER_NO,
     USE_A_FILE,
@@ -125,7 +126,7 @@ def _with_scripts(command: str, folder: str) -> str:
         # Also what this program starts or imports, from its own folder or from where it runs.
         names = [os.path.expanduser(name) for name in script_paths(text)] + imported_files(text)
         waiting += [base / name for name in names for base in (path.parent, start)]
-    return "\n".join(texts)
+    return PART.join(texts)
 
 
 def _action_text(tool: str, args: dict[str, Any]) -> str:

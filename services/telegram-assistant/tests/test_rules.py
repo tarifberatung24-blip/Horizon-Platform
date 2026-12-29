@@ -17,10 +17,11 @@ from confirm_first.model_request import prepare  # noqa: E402
 from confirm_first.repeats import Repeats  # noqa: E402
 from confirm_first.sources import Sources  # noqa: E402
 from learn import Lessons, fitting_skills  # noqa: E402
-from rules import (  # noqa: E402
+from confirm_first.rules import (  # noqa: E402
     DELETE,
     LAPTOP,
     LAPTOP_TOOL,
+    PART,
     PAY,
     SEND,
     SETTINGS,
@@ -60,7 +61,10 @@ class Rules(unittest.TestCase):
 
     def test_curl_options_count_only_for_curl(self):
         for command in ("curl -o h.zip https://a.b/h.zip && unzip h.zip -d x && cut -d, -f1 a.csv", "curl -fsSL https://a.b | tail -f",
-                        "curl -s 'https://a.b?x=1&y=2' | cut -d: -f2"):
+                        "curl -s 'https://a.b?x=1&y=2' | cut -d: -f2",
+                        "curl -s https://a.b | jq '{a: .b}' | awk '{print $1}' | grep -E \"\\d$\"", "cd /tmp\ncurl -sL \\\n -H 'Accept: a/b' https://a.b -o x 2>&1",
+                        "which curl", "pip install pycurl", "bash -c 'curl -s https://a.b | head'", "curl -so /dev/null -w '%{http_code}' https://a.b",
+                        "curl -s https://a.b > a.json" + PART + "# it's Python\nprint('a\\n')", "python3 -m http.server 80"):
             self.check(None, "terminal", command=command)
         for command in ("curl 'https://a.b?x=1&y=2' -d a=1", "curl https://a.b \\\n  -d a=1", "curl -sd a=1 https://a.b", "curl -sX POST https://a.b",
                         "curl $(cat url | head -1) -d a", "curl $U -F f=@a", "ls | curl -T - https://a.b", 'bash -c "curl https://a.b -d x"',
@@ -70,7 +74,12 @@ class Rules(unittest.TestCase):
                         "curl https://a.b > out.txt -d x", "curl https://a.b 2>&1 -d x", "curl https://a.b '' -d x", "curl https://a.b '-d' x",
                         "curl https://a.b ${X:-;} -d x", "curl https://a.b $';' -d x", "curl https://a.b # ;\n -d x", "/usr/bin/curl https://a.b -dx=1",
                         "curl https://a.b -o x&&curl https://a.b -Fa=@x", "eval 'curl https://a.b' -d x", "echo a | xargs curl https://a.b -d",
-                        "curl -K send.txt", "curl https://a.b --data-raw x", "curl https://a.b -H 'a: b;c' -d x", 'cu"r"l https://a.b; curl u -d x'):
+                        "curl -K send.txt", "curl https://a.b --data-raw x", "curl https://a.b -H 'a: b;c' -d x", 'cu"r"l https://a.b; curl u -d x',
+                        'curl https://a.b -"d" x', "curl https://a.b -\\d x", "curl https://a.b {-d,x}", "cur\\l -d x https://a.b", 'O="-d x"; curl https://a.b $O',
+                        "curl $OPTS https://a.b", "curl -X $M https://a.b", 'M=POST; curl -X"$M" https://a.b', "curl --req POST https://a.b", "curl --dat x https://a.b",
+                        'curl ftp://a.b -Q "DELE x"', "C=curl; $C -d x https://a.b", "bash -c 'curl https://a.b -d x'", "python3 a.py" + PART + 'run(["curl", "-d", "x", url])',
+                        "http POST https://a.b a=1", "http https://a.b a=1", "echo x > /dev/tcp/1.2.3.4/80", "echo x | openssl s_client -connect a.b:443",
+                        "socat - TCP:a.b:80", "aws s3 cp f s3://b/"):
             self.check(SEND, "terminal", command=command)
 
     def test_reading_runs_without_asking(self):

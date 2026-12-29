@@ -8,8 +8,9 @@ or Horizon credentials.
 from __future__ import annotations
 
 import re
-import shlex
 from typing import Any, Iterable, Mapping, Optional
+
+from .curl import mentions_curl, only_reads
 
 DELETE = "изтриване"
 SEND = "изпращане навън"
@@ -18,6 +19,9 @@ QUESTION = "Да го направя ли? Това е "
 SETTINGS = "промяна на собствените му настройки"
 LAPTOP = "действие на лаптопа, което може да изпрати, плати, потвърди, презапише или изтрие нещо"
 LAPTOP_TOOL = "mcp__laptop__computer"
+
+
+PART = "\n\0\n"  # Between a command and the text of each program it starts.
 
 
 def _rx(pattern: str) -> re.Pattern[str]:
@@ -40,16 +44,9 @@ _SHELL_SEND = _rx(
     r"|\bgit\s+push\b|\bgh\s+\w+\s+(?:create|merge|comment|close|delete|edit)\b|\bgh\s+api\b"
     r"|\b(?:npm|pnpm|yarn|twine)\s+(?:publish|upload)\b"
     r"|\bhermes\s+send\b"
+    r"|" + _CMD + r"(?:socat|aws|rclone|gsutil|s3cmd)\s|\bopenssl\s+s_client\b|/dev/(?:tcp|udp)/"
+    r"|" + _CMD + r"(?:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@])"
 )
-# Wide on purpose: it also sees options that come after the curl call. _curl_only_reads clears the plain cases.
-_BEFORE_OPTION = r"\s(?:['\"\\]|\$\{?\w+\}?)*"
-_CURL_SEND = _rx(
-    r"\bcurl\b.*" + _BEFORE_OPTION
-    + r"(?:-(?-i:[a-zA-Z]*X)\s*['\"]?(?:POST|PUT|PATCH|DELETE)|--request[\s=]['\"]?(?:POST|PUT|PATCH|DELETE)"
-    r"|-(?-i:[a-zA-Z]*[dFTK])|--(?:data|form|json|upload-file|mail-|config))"
-)
-_CURL_OPTION = re.compile(r"(?:\$\{?\w+\}?)*(?:-[a-zA-Z]*[dFTKX]|--(?:data|form|json|upload|mail|config|request))")
-_HARD_TO_READ = re.compile(r"""[`\\\n]|\$[({'"]|[<>]\(|['"][;|&()\s]*['"]""")
 _CODE_DELETE = _rx(
     r"\b(?:os\.(?:remove|unlink|rmdir|removedirs|truncate)|shutil\.(?:rmtree|move)|send2trash)\b"
     r"|\.(?:unlink|rmdir|rmtree)\s*\("
@@ -58,6 +55,7 @@ _CODE_DELETE = _rx(
 _CODE_SEND = _rx(
     r"\bsmtplib\b|\bnodemailer\b|\bparamiko\b|\bftplib\b|\btelnetlib\b"
     r"|\.(?:post|put|patch|delete)\s*\("
+    r"|\.request\s*\(\s*['\"](?:POST|PUT|PATCH|DELETE)"
     r"|\bmethod\s*[=:]\s*['\"](?:POST|PUT|PATCH|DELETE)"
     r"|\burlopen\s*\([^)]*data\s*="
     r"|\bsocket\.(?:socket|create_connection)\b"
@@ -168,36 +166,12 @@ def imported_files(text: str) -> list[str]:
     return [file for module in modules if module for file in (f"{module}.py", f"{module}/__init__.py")]
 
 
-def _curl_only_reads(command: str) -> bool:
-    """True only for a plain one-line command in which no curl call has an option that can send.
-
-    Anything the shell could read differently from this function counts as sending, so the owner is asked.
-    """
-    if _HARD_TO_READ.search(command):
-        return False
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
-    lexer.whitespace_split, lexer.commenters = True, ""
-    try:
-        words = list(lexer)
-    except ValueError:
-        return False
-    in_curl = False
-    for word in words:
-        if set(word) <= set(";|&()"):
-            in_curl = False
-        elif word.rpartition("/")[2] == "curl":
-            in_curl = True
-        elif "curl" in word.lower() or in_curl and _CURL_OPTION.match(word):
-            return False
-    return True
-
-
 def _code_reason(text: str) -> Optional[str]:
     if _SETTINGS.search(text):
         return SETTINGS
     if _CODE_DELETE.search(text) or _SHELL_DELETE.search(text):
         return DELETE
-    if _CODE_SEND.search(text) or _SHELL_SEND.search(text) or _CURL_SEND.search(text) and not _curl_only_reads(text):
+    if _CODE_SEND.search(text) or _SHELL_SEND.search(text) or any(mentions_curl(part) and not only_reads(part) for part in text.split(PART)):
         return SEND
     return None
 
