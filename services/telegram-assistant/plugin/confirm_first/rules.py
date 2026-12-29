@@ -18,6 +18,8 @@ SEND = "изпращане навън"
 PAY = "плащане или потвърждаване в сайт"
 QUESTION = "Да го направя ли? Това е "
 SETTINGS = "промяна на собствените му настройки"
+UNKNOWN_PROGRAM = "пускане на програма направо от интернет, без да съм я прочел"
+STARTUP = "промяна на файл за вход или за автоматично стартиране на сървъра"
 LAPTOP = "действие на лаптопа, което може да изпрати, плати, потвърди, презапише или изтрие нещо"
 LAPTOP_TOOL = "mcp__laptop__computer"
 
@@ -46,7 +48,7 @@ _SHELL_SEND = _rx(
     r"|\b(?:npm|pnpm|yarn|twine)\s+(?:publish|upload)\b"
     r"|\bhermes\s+send\b"
     r"|" + _CMD + r"(?:socat|aws|rclone|gsutil|s3cmd)\s|\bopenssl\s+s_client\b|/dev/(?:tcp|udp)/"
-    r"|" + _CMD + r"(?:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@]|\S+\s*<)"
+    r"|" + _CMD + r"(?-i:https?|xh)\s+(?:-\S+\s+)*(?:(?:POST|PUT|PATCH|DELETE)\s|\S+\s+\S*[=@]|\S+\s*<)"
 )
 _CODE_DELETE = _rx(
     r"\b(?:os\.(?:remove|unlink|rmdir|removedirs|truncate)|shutil\.(?:rmtree|move)|send2trash)\b"
@@ -62,6 +64,29 @@ _CODE_SEND = _rx(
     r"|\bsocket\.(?:socket|create_connection)\b"
 )
 _SETTINGS = _rx(r"\.hermes\b|laptop-link|laptop\.sock|\bHERMES_|\bhermes\s+(?:config|plugins|tools|gateway|pairing|auth|setup)\b")
+
+# Files that open the server to somebody or start by themselves. _READ_BY_SHELL takes out "source ~/.bashrc".
+_STARTUP = _rx(
+    r"(?<![\w.\-])\.(?:ssh/|bashrc\b|bash_profile\b|bash_login\b|profile\b|zshrc\b"
+    r"|config/(?:systemd|autostart)\b)|\bauthorized_keys\b|/etc/(?:cron|systemd|init\.d|sudoers|passwd|ssh)|\bcrontab\s+(?!-l\b)"
+)
+_READ_BY_SHELL = _rx(r"(?:\bsource|(?:^|[\s;&|])\.)\s+[\w./~$]+")
+_FETCH = r"\b(?:curl|wget)\b"
+_PIPED_IN = _rx(_FETCH + r"[^\n;]*\|\s*(?:(?:sudo|env|\w+=\S*)\s+)*(?:\S*/)?(?:ba|da|z)?(?:sh|python[\d.]*|perl|ruby|node|php)\s*(?:-\s*)?(?:$|[\n;&|])")
+_FETCHED_FILE = _rx(_FETCH + r"[^\n;|]*?(?:\s-[a-z]*o\s*|\s--output[= ]|\s--output-document[= ]|>\s*)['\"]?([^\s'\";&|]+)")
+_FETCHED_NAME = _rx(_FETCH + r"[^\n;|&]*?/([\w.-]+\.(?:py|sh|bash|js|pl|rb))\b")
+
+
+def _runs_what_it_fetches(text: str) -> bool:
+    """The program is not on the disk yet, so nobody could look into it."""
+    if _PIPED_IN.search(text):
+        return True
+    names = {name.rpartition("/")[2] for name in _FETCHED_FILE.findall(text) + _FETCHED_NAME.findall(text)}
+    return any(
+        re.search(rf"(?:\b(?:bash|sh|python[\d.]*|node|perl|ruby|source)\s+(?:-\w+\s+)*|[;&|\n]\s*)['\"]?(?:[^\s'\"]*/)?{re.escape(name)}(?![\w.])", text)
+        for name in names - {"", "null"}
+    )
+
 
 # Button words in the languages the owner's sites use: de, bg, en.
 _COMMIT_WORDS = _rx(
@@ -174,6 +199,10 @@ def _code_reason(text: str) -> Optional[str]:
         return DELETE
     if _CODE_SEND.search(text) or _SHELL_SEND.search(text):
         return SEND
+    if _STARTUP.search(_READ_BY_SHELL.sub(" ", text)):
+        return STARTUP
+    if _runs_what_it_fetches(text.split(PART)[0]):
+        return UNKNOWN_PROGRAM
     for part in text.split(PART):
         if mentions_curl(part) and not only_reads(part) or _python_request_has_data(part):
             return SEND
@@ -223,6 +252,8 @@ def reason_to_ask(tool: str, args: Mapping[str, Any], refs: Mapping[str, str]) -
         path = str(args.get("path") or args.get("file_path") or "")
         if _SETTINGS.search(path) or (tool == "patch" and _SETTINGS.search(str(args.get("patch") or ""))):
             return SETTINGS
+        if _STARTUP.search(path):
+            return STARTUP
         return DELETE if "*** Delete File" in str(args.get("patch") or "") else None
     if tool == "skill_manage":
         return DELETE if args.get("action") in {"delete", "remove_file"} else None

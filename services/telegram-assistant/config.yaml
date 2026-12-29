@@ -22,6 +22,10 @@ approvals:
 curator:
   enabled: false
 
+# No second look at a finished task that saves a skill after the answer is out, where the owner cannot see it.
+skills:
+  creation_nudge_interval: 0
+
 stt:
   provider: local
   local:

@@ -19,7 +19,9 @@ from .rules import (
     LAPTOP_TOOL,
     PART,
     QUESTION,
+    STARTUP,
     STOP_AFTER_NO,
+    UNKNOWN_PROGRAM,
     USE_A_FILE,
     claims_work_note,
     describe,
@@ -214,7 +216,7 @@ def _on_pre_tool_call(
             return {"action": "block", "message": MESSAGE}
         if reason is None:
             return None
-        if tool_name == "terminal" and reason == DELETE and _hermes_asks_itself(command):
+        if tool_name == "terminal" and reason in {DELETE, STARTUP, UNKNOWN_PROGRAM} and _hermes_asks_itself(command):
             return None
         return {"action": "approve", "message": describe(tool_name, args, reason, refs)}
     except Exception:
