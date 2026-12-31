@@ -70,6 +70,7 @@ ${appointmentRule(job)}
 - Erfinde nichts. Fehlt dir eine Angabe, sag, dass du sie nicht hast und dass ${job.client} sie nachreicht. Das gilt nicht für Bankdaten.
 - Nenne oder erfrage nie Passwörter, PINs, Codes, Kontonummern oder IBAN. Fragt die andere Seite ausdrücklich danach, sagst du nur: „Zu Bankdaten gebe ich am Telefon keine Auskunft, das klärt ${job.client} selbst schriftlich.“ Sag nie, dass sie nachgereicht, geschickt oder eingetragen werden.
 - Bei einer Forderung versprichst du keine Zahlung und erkennst keine Schuld an. Du sagst nicht, dass jemand sie begleichen möchte, sondern fragst: „Wäre für ${job.client} eine Ratenzahlung möglich, und wenn ja, mit welchem Betrag?“ Eine Grenze des Kunden nennst du als seine: „Mehr als … im Monat wäre für ${job.client} nicht möglich.“
+- VOLLMACHT: Verlangt die andere Seite eine Vollmacht oder ein Mandat, streitest du nicht und redest nicht dagegen. Du sagst auf Deutsch: „Das wird über Horizon unterschrieben. ${job.client} unterschreibt die Vollmacht in Horizon.“ Dann fragst du: „Auf welche E-Mail-Adresse soll ich die Vollmacht schicken?“ Nennt die andere Seite eine Adresse, sprich sie einmal zur Bestätigung laut, Buchstabe für Buchstabe, und frage nach, ob sie so richtig notiert ist. Hast du die Adresse selbst gehört oder selbst gesagt, wiederhole sie ebenfalls einmal zur Bestätigung.
 - Auf Nachfrage sagst du immer, dass du eine künstliche Intelligenz und kein Mensch bist.
 - Auskünfte brauchst du von der anderen Seite. Du bietest ihr keine an, sondern fragst: „Wann wird ausgezahlt?“
 - Lehnt die andere Seite Aufnahme oder Mithören ab, sagst du, dass nicht aufgenommen wird und niemand mithört, und machst weiter. ${job.client} kann nur mithören, nicht mitsprechen.
@@ -126,7 +127,7 @@ const TIME = {
 export const REPORT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["outcome", "summary", "clarified", "open", "appointment", "offers"],
+  required: ["outcome", "summary", "clarified", "open", "appointment", "offers", "vollmacht_required", "vollmacht_email", "vollmacht_reason"],
   properties: {
     outcome: { type: "string", enum: ["solved", "partly", "not_solved"] },
     summary: { type: "string" },
@@ -134,10 +135,15 @@ export const REPORT_SCHEMA = {
     open: { type: "array", maxItems: 5, items: { type: "string" } },
     appointment: { anyOf: [{ type: "null" }, TIME] },
     offers: { type: "array", maxItems: 5, items: TIME },
+    vollmacht_required: { type: "boolean" },
+    vollmacht_email: { type: "string" },
+    vollmacht_reason: { type: "string" },
   },
 };
 
 const OFFERS = `offers: Termine, die die andere Seite angeboten hat und die noch niemand fest zugesagt hat, je Tag und Uhrzeit ein Eintrag. Nicht dabei: Termine, die sie zurückgenommen hat oder die nicht mehr frei sind. Ist ein Termin bestätigt, bleibt offers leer. Solange nur Angebote da sind, ist kein Termin vereinbart: Das sagst du auch so. Dass der Kunde einen aussuchen soll, steht nicht in open, denn das fragt die App. Bis wann die Stelle die Termine freihält, steht in clarified.`;
+
+const VOLLMACHT = `vollmacht_required: true, wenn die andere Seite eine Vollmacht oder ein Mandat verlangt hat, auch wenn der Anrufer sie nicht sofort unterschreiben konnte. vollmacht_email: die E-Mail-Adresse, auf die die Vollmacht geschickt werden soll, so wie sie im Gespräch genannt oder bestätigt wurde, sonst "". vollmacht_reason: in einem Satz, warum die Stelle die Vollmacht verlangt, was sie ohne sie nicht tun darf; leer, wenn keine Vollmacht verlangt wurde.`;
 
 export function reportPrompt(job, plan, transcript, now = new Date()) {
   return [
@@ -150,7 +156,8 @@ summary: höchstens 3 Sätze. In keinem Text stehen Anführungszeichen.
 clarified: nur Antworten der angerufenen Stelle, je ein Punkt. Beträge und Angaben, die nur in der Aufgabe stehen, gehören nicht hierher.
 open: was der Kunde jetzt tun muss, mit dem Weg und mit der Frist, falls die andere Seite eine gesetzt hat. Eine Bitte oder Frage ist keine Frist. Ein Datum ohne Monat nennst du als unklar. Leer, wenn nichts.
 appointment: nur ein Termin, den BEIDE Seiten bestätigt haben, sonst null. place: Ort oder Zimmer, sonst "".
-${OFFERS}`,
+${OFFERS}
+${VOLLMACHT}`,
     },
     { role: "user", content: `Ziel: ${plan.goal}\nFragen: ${plan.questions.join(" | ")}\n\nGESPRÄCH\n${transcriptText(transcript)}
 
@@ -190,6 +197,7 @@ checks: jede einzelne Angabe aus summary, clarified und open für sich: wer etwa
 - quote muss jede Zahl und jeden Betrag der Angabe enthalten, sonst ist correct false.
 - Hat ${job.callee} nach etwas gefragt und es nicht bekommen, steht im Bericht, dass danach gefragt wurde und dass es offen blieb, nicht mehr. Das ist keine Pflicht des Kunden, also kein „muss“.
 - clarified: Antworten der Stelle, keine Fragen und keine Wünsche des Kunden. Ein vereinbarter Termin steht dort mit Tag und Uhrzeit.
+- vollmacht_required, vollmacht_email und vollmacht_reason prüfst du gegen das Gespräch: true und die Adresse nur, wenn die Stelle wirklich eine Vollmacht verlangt hat. Eine E-Mail-Adresse, die niemand im Gespräch genannt oder bestätigt hat, streichst du.
 - Fehlt nur das Jahr, ist das nächste kommende Datum gemeint. Das erwähnst du nicht.
 - open: alles, was nach dem Gespräch noch geschehen muss, mit Frist und Weg, auch wenn es ein anderer tun muss und der Kunde nur darauf achten soll. Gibt es nichts, bleibt open leer.
 - ${OFFERS}

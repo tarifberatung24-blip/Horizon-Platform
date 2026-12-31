@@ -36,8 +36,9 @@ async function readBody(req) {
 }
 
 /** What the user gets to see. The transcript and the measurements stay here. */
-const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, retold, summary, clarified, open, appointment, offers }) => ({
+const forHorizon = ({ outcome, ended, seconds, startedAt, recordingAllowed, recording, retold, summary, clarified, open, appointment, offers, vollmacht_required, vollmacht_email, vollmacht_reason }) => ({
   outcome, ended, seconds, startedAt, recordingAllowed, recording: Boolean(recording), retold: Boolean(retold), summary, clarified, open, appointment, offers,
+  vollmacht_required: Boolean(vollmacht_required), vollmacht_email: vollmacht_email ?? "", vollmacht_reason: vollmacht_reason ?? "",
 });
 
 export function createPhoneServer({ config, token, call = runCall, log = () => {} }) {

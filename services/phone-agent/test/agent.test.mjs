@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { appointmentDate, checkJob, cutShort, offeredTimes, unsaidNumbers, writeReport } from "../agent.mjs";
+import { appointmentDate, checkJob, cutShort, offeredTimes, unsaidNumbers, vollmachtFields, writeReport } from "../agent.mjs";
 import { FRAME_BYTES, RATE, dtmf, parseWav, pcmToWav, resampler, rms, toFrames, trimSilenceLive, wavTo8k } from "../audio.mjs";
 import { Conversation, sentenceEnd, toMessages } from "../conversation.mjs";
 import { createLlm } from "../backends.mjs";
@@ -348,7 +348,7 @@ test("the translation is read against the original again, and a failed second lo
 test("the report is held against the talk, and a failed second look keeps the first", async () => {
   const talk = [{ who: "them", text: "Den Antrag bitte bis zum 10. Januar per E-Mail." }];
   const draft = { outcome: "solved", summary: "Искане и IBAN до 10 януари.", clarified: [], open: [], appointment: null, offers: [] };
-  const checked = { ...draft, summary: "Искане по имейл до 10 януари." };
+  const checked = { ...draft, summary: "Искане по имейл до 10 януари.", vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" };
   const seen = [];
   const good = { json: async (messages, _s, name) => (seen.push(messages.at(-1).content), name === "report" ? draft : { checks: [], report: checked }) };
   assert.deepEqual(await writeReport(job, plan, talk, good), checked);
@@ -357,7 +357,7 @@ test("the report is held against the talk, and a failed second look keeps the fi
   for (const review of [() => { throw new Error("down"); }, () => ({ checks: [], report: { ...draft, summary: "Antrag per E-Mail." } }), () => ({ checks: [] })]) {
     const errors = [];
     const bad = { json: async (_m, _s, name) => (name === "report" ? draft : review()) };
-    assert.deepEqual(await writeReport(job, plan, talk, bad, (kind) => errors.push(kind)), draft);
+    assert.deepEqual(await writeReport(job, plan, talk, bad, (kind) => errors.push(kind)), { ...draft, vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" });
     assert.deepEqual(errors, ["error"]);
   }
 });
@@ -366,7 +366,7 @@ test("a number nobody said is not reported as an answer of the office", async ()
   const talk = [{ who: "them", text: "Raten von 60 Euro, Antrag bis zum 10. Januar, Zimmer 214, um 10.30 Uhr." }];
   assert.deepEqual(unsaidNumbers("60 евро до 10.01.2027, стая 214, 10:30", talk), []);
   assert.deepEqual(unsaidNumbers("Дълг от 480 евро", talk), [480]);
-  const report = { outcome: "solved", summary: "Готово.", clarified: ["Дълг от 480 евро.", "Вноски от 60 евро."], open: [], appointment: null, offers: [] };
+  const report = { outcome: "solved", summary: "Готово.", clarified: ["Дълг от 480 евро.", "Вноски от 60 евро."], open: [], appointment: null, offers: [], vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" };
   const problems = [];
   const llm = { json: async (_m, _s, name, { problem }) => (name === "report" ? report : (problems.push(problem({ report })), { checks: [], report })) };
   assert.deepEqual((await writeReport(job, plan, talk, llm)).clarified, ["Вноски от 60 евро."]);
@@ -572,4 +572,67 @@ test("waits for the answer after repeating a date instead of saying goodbye at o
   assert.ok(!talk.transcript.some((t) => t.who === "agent" && /Wiederhören/.test(t.text)));
   await play(Buffer.concat([tone(700), quiet(4000)]));
   assert.ok(talk.ending);
+});
+
+test("a Vollmacht refusal: no arguing, the email is asked for and repeated for confirmation", async () => {
+  const stream = async function* (messages) {
+    const last = messages.at(-1).content;
+    const system = messages[0].content;
+    // The caller gave the email: confirm it.
+    if (last.includes("peter punkt testow")) {
+      yield "Peter punkt testow at gmail punkt com. Habe ich das richtig notiert?";
+      return;
+    }
+    // The system prompt carries the Vollmacht rule: refuse and ask for the email.
+    if (system.includes("unterschreibt die Vollmacht in Horizon")) {
+      yield "Das wird über Horizon unterschrieben. Frau Testova unterschreibt die Vollmacht in Horizon. Auf welche E-Mail-Adresse soll ich die Vollmacht schicken?";
+      return;
+    }
+    yield "Vielen Dank. Auf Wiederhören. [ENDE]";
+  };
+  // Direct: the agent opens itself after the greeting wait, then the office demands a Vollmacht, then the caller gives the email.
+  const { talk, play } = conversation({ heard: ["Wir brauchen eine Vollmacht von Ihnen.", "peter punkt testow at gmail punkt com."], stream });
+  // The introduction is said by the agent itself: feed silence so tickSilence fires open(), then play the frames out.
+  for (let i = 0; i < 800; i++) { talk.nextFrame(); talk.hear(Buffer.alloc(320)); await tick(); }
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /mithören/.test(t.text)), "the introduction was heard to the end");
+  // The office demands a Vollmacht: tone then silence, then keep feeding frames so the agent answer gets spoken.
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  for (let i = 0; i < 800; i++) { talk.nextFrame(); talk.hear(Buffer.alloc(320)); await tick(); }
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /unterschreibt die Vollmacht in Horizon/.test(t.text)));
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /Auf welche E-Mail-Adresse/.test(t.text)));
+  assert.ok(!talk.transcript.some((t) => t.who === "agent" && /Warum nicht|Kein Vollmacht|Das ist doch|Aber|Wieso/.test(t.text)));
+  // The caller gives the email: the agent repeats it for confirmation.
+  await play(Buffer.concat([tone(700), quiet(6000)]));
+  for (let i = 0; i < 800; i++) { talk.nextFrame(); talk.hear(Buffer.alloc(320)); await tick(); }
+  // Wait for the async LLM answer to be spoken: feed frames until the confirmation appears, with a timeout.
+  const deadline = Date.now() + 15000;
+  while (!talk.transcript.some((t) => t.who === "agent" && /richtig notiert/.test(t.text))) {
+    if (Date.now() > deadline) break;
+    talk.nextFrame();
+    talk.hear(Buffer.alloc(320));
+    await tick();
+  }
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /Peter punkt testow at gmail punkt com/.test(t.text)));
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /richtig notiert/.test(t.text)));
+}, 20000);
+
+test("the Vollmacht report fields: required with email, required without email, and a plain talk", () => {
+  const talk = [{ who: "office", text: "Wir brauchen eine Vollmacht." }, { who: "caller", text: "Sie können sie an maria punkt testow bei example punkt com schicken." }];
+  const withEmail = vollmachtFields({ vollmacht_required: true, vollmacht_email: "maria.testow@example.com", vollmacht_reason: "Die Kanzlei darf ohne Vollmacht keine Akte einsehen." }, talk);
+  assert.equal(withEmail.vollmacht_required, true);
+  assert.equal(withEmail.vollmacht_email, "maria.testow@example.com");
+  assert.equal(withEmail.vollmacht_reason, "Die Kanzlei darf ohne Vollmacht keine Akte einsehen.");
+
+  const noEmail = vollmachtFields({ vollmacht_required: true, vollmacht_email: "", vollmacht_reason: "Die Kanzlei darf ohne Vollmacht keine Akte einsehen." }, talk);
+  assert.equal(noEmail.vollmacht_required, true);
+  assert.equal(noEmail.vollmacht_email, "");
+  assert.equal(noEmail.vollmacht_reason, "Die Kanzlei darf ohne Vollmacht keine Akte einsehen.");
+
+  const invented = vollmachtFields({ vollmacht_required: true, vollmacht_email: "irgendwer@example.com", vollmacht_reason: "Ohne Vollmacht nichts." }, talk);
+  assert.equal(invented.vollmacht_email, ""); // nobody said this address in the talk
+
+  const plain = vollmachtFields({ vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" }, [{ who: "office", text: "Die Zahlung kommt in 14 Tagen." }]);
+  assert.equal(plain.vollmacht_required, false);
+  assert.equal(plain.vollmacht_email, "");
+  assert.equal(plain.vollmacht_reason, "");
 });

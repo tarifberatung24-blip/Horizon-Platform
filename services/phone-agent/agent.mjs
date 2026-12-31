@@ -88,6 +88,27 @@ export function cutShort(report) {
   return cut && "a quotation mark ended a text too early. Write every text whole and without any quotation marks";
 }
 
+/** The Vollmacht fields: an email counts only when someone really said it in the talk, and a reason only with a Vollmacht. */
+export function vollmachtFields(report, transcript) {
+  // The recogniser writes "punkt" for the dot, "at" for the @ and "bei" for nothing.
+  const spoken = transcript.map((t) => t.text).join(" ").toLowerCase()
+    .replace(/\s+(?:punkt|at)\s+/g, (m) => (m.trim() === "at" ? "@" : "."));
+  // "maria punkt testow bei example punkt com" becomes "maria.testow@example.com".
+  const spelled = spoken
+    .replace(/([\w.+-]+)\s+bei\s+([\w-]+(?:\.[\w-]+)+)/g, (all, left, domain) => `${left}@${domain}`)
+    .replace(/([\w.+-]+)\s+(?:punkt|at)\s+([\w-]+(?:\s+(?:punkt|at)\s+[\w-]+)*)/g, (all, left, right) => `${left}@${right.replace(/\s+(?:punkt|at)\s+/g, ".")}`);
+  const said = new Set([...spoken.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map((m) => m[0]));
+  for (const m of spelled.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)) said.add(m[0]);
+  const email = typeof report.vollmacht_email === "string" ? report.vollmacht_email.trim() : "";
+  const known = !email || [...said].some((e) => e.toLowerCase() === email.toLowerCase());
+  const required = report.vollmacht_required === true;
+  return {
+    vollmacht_required: required,
+    vollmacht_email: required && known ? email : "",
+    vollmacht_reason: required ? String(report.vollmacht_reason ?? "").trim() : "",
+  };
+}
+
 /** The report, then a second look that holds every statement against the talk. If that look fails, the first version stays. */
 export async function writeReport(job, plan, transcript, llm, log = () => {}) {
   const wrongScript = (r) => !inScriptOf(r.summary, job.reportLanguage) && `write every text in ${language(job.reportLanguage).name}`;
@@ -110,7 +131,7 @@ export async function writeReport(job, plan, transcript, llm, log = () => {}) {
   } catch (error) {
     log("error", `the second look at the report failed: ${error.message}`);
   }
-  return { ...report, clarified: report.clarified.filter((c) => !unsaidNumbers(c, transcript).length) };
+  return { ...report, ...vollmachtFields(report, transcript), clarified: report.clarified.filter((c) => !unsaidNumbers(c, transcript).length) };
 }
 
 /** What the office offered, each time once, the earliest first. */
