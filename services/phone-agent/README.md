@@ -1,7 +1,7 @@
 # Phone agent
 
 Gets a task in any platform language, phones an office, clears it up in the chosen call language and writes a report
-in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server.mjs`). It has no phone line yet.
+in the user's language. It runs on its own (`agent.mjs`) or for Horizon (`server.mjs`). A phone line is connected with `line-setup.sh`.
 
 ## How a call works
 
@@ -74,6 +74,8 @@ node agent.mjs job.json
 `bash install.sh` as root on Ubuntu 24.04 with an NVIDIA card and its driver installs everything above, `zonos` included, as
 services that listen on 127.0.0.1 only. `bash install.sh secrets` then asks for the OVH AI Endpoints key, checks it and starts
 `phone-agent`. `test/on_server.sh scripted` (or `real`, or `horizon` with jobs made from invented Horizon cases) measures the voice and places three calls to invented offices there.
+`sudo bash line-setup.sh` connects an easybell SIP trunk: it asks for the SIP data (kept on the server only) and your test number,
+runs Asterisk as the `phone-line` service and lets the agent call only that number.
 `test/replay.mjs` writes the report and the retelling again for three finished talks, without a call.
 
 German text goes through `german.mjs` before `zonos` speaks it: numbers, dates and amounts are written out as words.
