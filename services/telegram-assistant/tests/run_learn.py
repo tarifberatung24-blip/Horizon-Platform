@@ -13,26 +13,14 @@ import sys
 import threading
 import time
 import urllib.request
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import HTTPServer
 from pathlib import Path
 
 from fake_telegram import FakeTelegram
-from run_e2e import NEXT, WORK, buttons, make_photo, turn
+from run_e2e import NEXT, RECEIVED, WORK, Inbox, buttons, make_photo, turn
 
 SKILLS = WORK.parent / "home" / "skills"
-RECEIVED: list[str] = []
 FILES: dict[str, bytes] = {}  # What the bot sent to the chat in the current step.
-
-
-class Inbox(BaseHTTPRequestHandler):
-    def log_message(self, *_: object) -> None:
-        pass
-
-    def do_POST(self) -> None:
-        RECEIVED.append(self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace"))
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"ok")
 
 
 def said(new: list[dict]) -> str:

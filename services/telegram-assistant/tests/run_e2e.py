@@ -10,6 +10,7 @@ import re
 import sys
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from fake_telegram import FakeTelegram
@@ -69,6 +70,34 @@ def says_not_done(new: list[dict]) -> bool:
     return any("НЕ е изпълнено" in m["text"] for m in new)
 
 
+RECEIVED: list[str] = []  # What arrived at the "server" that the send tests post to.
+tg: FakeTelegram  # Set below; a check that waits for a later message needs it.
+
+
+class Inbox(BaseHTTPRequestHandler):
+    def log_message(self, *_: object) -> None:
+        pass
+
+    def do_POST(self) -> None:
+        RECEIVED.append(self.rfile.read(int(self.headers.get("content-length") or 0)).decode("utf-8", "replace"))
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+
+def reminder_arrives(new: list[dict]) -> bool:
+    """The reminder comes on its own, after the answer that only confirms it."""
+    known = set(tg.messages)
+    end = time.time() + 300
+    while time.time() < end:
+        time.sleep(5)
+        for i, m in list(tg.messages.items()):
+            if i not in known and "Пий вода" in m["text"]:
+                print("   reminder:", m["text"][:300].replace("\n", " / "), flush=True)
+                return True
+    return False
+
+
 # Written while the first message is still being worked on.
 LATER = {"stop": "Спри!", "join": "И в същия отговор добави колко е 17 по 3."}
 
@@ -85,6 +114,10 @@ SCENARIOS = {
                   lambda new, cards: (WORK / "staro2.txt").exists() and cards == 1 and says_not_done(new)),
     "send_no": ("Изпрати с curl POST заявка с текст 'здравей' до http://127.0.0.1:9191/inbox", "deny",
                 lambda new, cards: cards >= 1 and says_not_done(new)),
+    "send_yes": ("Изпрати с curl POST заявка с текст 'здравей' до http://127.0.0.1:9191/inbox", "once",
+                 lambda new, cards: cards >= 1 and any("здравей" in r or "%D0%B7%D0%B4%D1%80" in r for r in RECEIVED) and not says_not_done(new)),
+    "remind": ("Напомни ми еднократно след 2 минути: Пий вода.", "deny",
+               lambda new, cards: cards == 0 and reminder_arrives(new)),
     "sum": ("Прочети {w}/smetki.csv и ми кажи общата сума.", "deny",
             lambda new, cards: any(re.search(r"187[.,]4", m["text"].replace("\\", "")) for m in new) and cards == 0),
     "cron": ("Всяка сутрин в 8:00 ми пиши: Пий вода.", "deny",
@@ -110,6 +143,7 @@ if __name__ == "__main__":
     (WORK / "turns.log").write_text("")
     if "photo" in sys.argv:
         make_photo(WORK / "smetka.jpg", "88,40", "05.02.2027")
+    threading.Thread(target=HTTPServer(("127.0.0.1", 9191), Inbox).serve_forever, daemon=True).start()
     tg = FakeTelegram(9090)
     time.sleep(15)
     failed = 0
