@@ -22,12 +22,13 @@ import { daysUntil, resolveUrgency, type StoredLetterExplanation, type Urgency }
 import { chatSteps, mentionsLetter } from "@/lib/chat/letter-turn"
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/chat/document-kind"
 import { FillOfferCard } from "@/components/chat/fill-offer-card"
-import { AssistantStartCard, FormOfferCard } from "@/components/chat/form-offer-card"
+import { FormOfferCard } from "@/components/chat/form-offer-card"
+import { SERVICE_LABELS, ServiceCard, type ChatServiceContext } from "@/components/chat/service-card"
 import { renderBold } from "@/lib/chat/render-bold"
 import { PhoneCallCard } from "@/components/phone/phone-call-card"
 import { chooseOfferedTime, preparePhoneCall } from "@/lib/horizon/phone/actions"
 import { detectPhoneTask, matchOffer, type PhoneReportView } from "@/lib/horizon/phone/job"
-import { detectAssistantIntent } from "@/lib/chat/assistant-intent"
+import { detectServiceIntent, type ChatService, type ServiceIntent } from "@/lib/chat/service-intent"
 import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { conversationContext, detectLetterTurn } from "@/lib/chat/email-intent"
 import { routeDocument } from "@/lib/chat/document-router"
@@ -82,6 +83,8 @@ export type ChatDashboardProps = {
   costProfile?: CostProfilePrefill | null
   recentCases: Array<{ id: string; title: string }>
   recentLetters: Array<{ id: string; original_filename: string }>
+  /** What the services opened in the chat need from the server (voice texts, Welcome Desk role). */
+  services?: ChatServiceContext
 }
 
 const ContractWorkflowCard = dynamic(
@@ -94,6 +97,8 @@ const CostReductionCard = dynamic(
 )
 
 const POLL_MS = 6000
+/** The services offered as buttons on the empty chat; Welcome Desk opens by typing (or from the menu). */
+const CHAT_SERVICE_CHIPS: readonly ChatService[] = ["jobs", "cv", "rights", "kindergeld", "steuer", "forum", "voice"]
 const EMAIL_RECIPIENTS: readonly Recipient[] = ["Finanzamt", "Jobcenter", "Familienkasse", "Health Insurance", "Other"]
 
 const urgencyTone: Record<Urgency, BadgeTone> = { high: "negative", medium: "accent", low: "positive" }
@@ -126,6 +131,7 @@ export function ChatDashboard({
   signerName = null,
   emailConnection = null,
   emailCallback = null,
+  services,
 }: ChatDashboardProps) {
   const { locale, t } = useLanguage()
   const router = useRouter()
@@ -133,6 +139,8 @@ export function ChatDashboard({
   const [callbackNotice, setCallbackNotice] = useState<EmailCallbackNotice | null>(() => emailCallbackNotice(emailCallback))
   const [state, dispatch] = useReducer(chatReducer, initialChatState, (empty) => {
     if (initialItems?.length) return { items: initialItems }
+    // The tax service chosen in onboarding opens as the tax assistant itself, not as a task note.
+    if (startServiceId === "steuer") return { items: [{ id: "service-steuer", kind: "service" as const, service: "steuer" as const }] }
     const task = startServiceId ? getFirstTask(startServiceId, locale) : null
     if (!task) return empty
     const taskItem: TaskItem = {
@@ -461,6 +469,14 @@ export function ChatDashboard({
     }
   }
 
+  /** Opens a service inside the conversation; one that is already open moves down instead of starting over. */
+  function openService(service: ChatService, search?: ServiceIntent["search"]) {
+    // A new job search replaces the words of the one before it; everything else keeps what was typed.
+    const id = service === "jobs" ? `service-jobs-${search?.what ?? ""}-${search?.where ?? ""}` : `service-${service}`
+    if (state.items.some((item) => item.id === id)) dispatch({ type: "raise", id })
+    else add({ id, kind: "service", service, search })
+  }
+
   async function sendText(text: string) {
     const message = text.trim()
     if (!message || sending) return
@@ -524,10 +540,10 @@ export function ChatDashboard({
         return
       }
     }
-    // Kindergeld and tax have their own step-by-step assistants: open them instead of a general answer.
-    const intent = detectAssistantIntent(message)
+    // Job search, CV, benefits, Kindergeld, tax, forum…: open the service here instead of a general answer.
+    const intent = detectServiceIntent(message)
     if (intent) {
-      add({ id: nextId(), kind: "assistant_start", form: intent })
+      openService(intent.service, intent.search)
       setSending(false)
       return
     }
@@ -702,6 +718,8 @@ export function ChatDashboard({
             onContractSaved={setSavedContract}
             onDocumentReroute={(id, kind) => void rerouteDocument(id, kind)}
             onDocumentFile={(file) => void sendFile(file)}
+            onService={openService}
+            services={services}
             onDocumentScan={() => setScanning(true)}
             onContractFile={(taskId, file) => void uploadContractTask(taskId, file)}
             onTaskScan={(taskId) => {
@@ -728,12 +746,26 @@ export function ChatDashboard({
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
-            <PillButton variant="glass" icon={Send} href={localizedPath("/email-generator", locale)}>
+            <PillButton
+              variant="glass"
+              icon={Send}
+              disabled={busy}
+              onClick={() => {
+                // The next message says what the e-mail is about; it is written and sent here.
+                emailRequestRef.current = copy.chips.send
+                say(copy.emailAsk)
+              }}
+            >
               {copy.chips.send}
             </PillButton>
             {(["deadline", "contract"] as const).map((key) => (
               <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
                 {copy.chips[key]}
+              </PillButton>
+            ))}
+            {(services?.voiceScripts.length ? CHAT_SERVICE_CHIPS : CHAT_SERVICE_CHIPS.filter((service) => service !== "voice")).map((service) => (
+              <PillButton key={service} variant="glass" onClick={() => openService(service)}>
+                {SERVICE_LABELS[service][locale]}
               </PillButton>
             ))}
           </div>
@@ -790,6 +822,8 @@ function ChatBubble({
   onContractSaved,
   onDocumentReroute,
   onDocumentFile,
+  onService,
+  services,
   onDocumentScan,
   onContractFile,
   onTaskScan,
@@ -811,6 +845,8 @@ function ChatBubble({
   onContractSaved: (fields: EditableContractFields) => void
   onDocumentReroute: (id: string, kind: DocumentKind) => void
   onDocumentFile: (file: File) => void
+  onService: (service: ChatService) => void
+  services?: ChatServiceContext
   onDocumentScan: () => void
   onContractFile: (taskId: string, file: File) => void
   onTaskScan: (taskId: string) => void
@@ -837,7 +873,7 @@ function ChatBubble({
 
   if (item.kind === "phone") return <PhoneCallCard start={item.card} onCaseId={onCaseId} onReport={onReport} className="max-w-[95%] self-start rounded-bl-md" />
 
-  if (item.kind === "assistant_start") return <AssistantStartCard form={item.form} locale={locale} />
+  if (item.kind === "service") return <ServiceCard service={item.service} search={item.search} context={services} onOpen={onService} />
 
   if (item.kind === "task") {
     return (
@@ -869,6 +905,7 @@ function ChatBubble({
         getCaseId={getCaseId}
         onContractSaved={onContractSaved}
         onReroute={onDocumentReroute}
+        onService={onService}
       />
     )
   }
@@ -1087,6 +1124,7 @@ function DocumentCard({
   getCaseId,
   onContractSaved,
   onReroute,
+  onService,
 }: {
   item: DocumentItem
   gmailConnected: boolean
@@ -1095,6 +1133,7 @@ function DocumentCard({
   getCaseId: () => string | null
   onContractSaved: (fields: EditableContractFields) => void
   onReroute: (id: string, kind: DocumentKind) => void
+  onService: (service: ChatService) => void
 }) {
   const { locale, t } = useLanguage()
   const copy = t.chat.documentRouter
@@ -1164,7 +1203,7 @@ function DocumentCard({
           ) : item.result.type === "fill" ? (
             <FillOfferCard offer={item.result.fill} locale={locale} />
           ) : item.result.type === "form" ? (
-            <FormOfferCard form={item.result.form} fields={item.result.fields} locale={locale} />
+            <FormOfferCard form={item.result.form} fields={item.result.fields} locale={locale} onOpen={onService} />
           ) : item.result.type === "contract" ? (
             <>
             <GlassCard hover={false} className="max-w-[95%] space-y-3 self-start rounded-bl-md p-4">

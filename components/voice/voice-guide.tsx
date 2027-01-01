@@ -45,7 +45,13 @@ function startAudio(
   audio.play().catch(onFallback)
 }
 
-export function VoiceGuide({ locale, scripts }: { locale: Locale; scripts: readonly VoiceScript[] }) {
+export function VoiceGuide({ locale, scripts, embedded = false, onOpen }: {
+  locale: Locale
+  scripts: readonly VoiceScript[]
+  embedded?: boolean
+  /** Inside the chat: opens the service there; returns false when it has to open as a page. */
+  onOpen?: (scriptId: string) => boolean
+}) {
   const t = copy[locale]
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
@@ -102,11 +108,13 @@ export function VoiceGuide({ locale, scripts }: { locale: Locale; scripts: reado
   const [intro, ...services] = scripts
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">{t.title}</h1>
-        <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.sub}</p>
-      </header>
+    <div className={embedded ? "flex w-full flex-col gap-4" : "mx-auto flex w-full max-w-3xl flex-col gap-4 p-3 sm:p-4"}>
+      {embedded ? null : (
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--text)]">{t.title}</h1>
+          <p className="mt-1 text-sm text-[color:var(--text-muted)]">{t.sub}</p>
+        </header>
+      )}
 
       {intro ? (
         <AccentCard className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -133,7 +141,12 @@ export function VoiceGuide({ locale, scripts }: { locale: Locale; scripts: reado
                   {playing === script.id ? t.pause : t.play}
                 </PillButton>
                 {script.href ? (
-                  <PillButton variant="glass" href={`/${locale}${script.href}`}>
+                  <PillButton
+                    variant="glass"
+                    {...(onOpen
+                      ? { onClick: () => { if (!onOpen(script.id)) window.location.assign(`/${locale}${script.href}`) } }
+                      : { href: `/${locale}${script.href}` })}
+                  >
                     {t.open}
                   </PillButton>
                 ) : null}

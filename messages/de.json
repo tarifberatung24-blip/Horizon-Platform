@@ -1084,6 +1084,7 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "print": "Drucken oder PDF",
+    "pdfFailed": "Die PDF ging nicht. Kopiere den Text.",
     "edit": "Antworten ändern",
     "mustSignIn": "Melde dich an, um die KI zu nutzen.",
     "profileTitle": "Von Firmen gefunden werden?",

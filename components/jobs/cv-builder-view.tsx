@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Check, Copy, Plus, Printer, Trash2 } from "lucide-react"
+import { Check, Copy, Download, Plus, Printer, Trash2 } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { cvFreeTextHasCyrillic, cvToText, emptyCv, emptyJob, isCvReady, LANGUAGE_LEVELS, type CvData, type CvJob } from "@/lib/jobs/cv"
@@ -19,7 +19,7 @@ const STEPS = ["contact", "goal", "jobs", "schools", "languages", "finish"] as c
  * answers stay in this component (nothing is stored). The CV is made from a German
  * template; if the person agrees, the EU-hosted AI improves the wording first.
  */
-export function CvBuilderView() {
+export function CvBuilderView({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage()
   const copy = t.cv
   const [cv, setCv] = useState<CvData>(() => ({ ...emptyCv(), jobs: [emptyJob()], schools: [{ school: "", degree: "", year: "" }], languages: [{ language: "", level: "A2" }] }))
@@ -109,6 +109,22 @@ export function CvBuilderView() {
     }
   }
 
+  async function downloadPdf() {
+    if (!result) return
+    try {
+      const response = await fetch("/api/documents/text-to-pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: result }) })
+      if (!response.ok) throw new Error("PDF_FAILED")
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement("a")
+      link.href = url
+      link.download = "lebenslauf.pdf"
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    } catch {
+      setNotice(copy.pdfFailed)
+    }
+  }
+
   async function copyText() {
     if (!result) return
     await navigator.clipboard?.writeText(result)
@@ -124,9 +140,9 @@ export function CvBuilderView() {
   )
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8">
+    <div className={embedded ? undefined : "px-4 py-6 sm:px-6 lg:px-8"}>
       <div className={cn(deskRail, "space-y-4")}>
-        <DeskPageHeader surface="glass" eyebrow={t.agency.tabs.jobs} title={copy.title} description={copy.description} />
+        {embedded ? null : <DeskPageHeader surface="glass" eyebrow={t.agency.tabs.jobs} title={copy.title} description={copy.description} />}
 
         {result !== null ? (
           <GlassCard className="space-y-4">
@@ -137,7 +153,12 @@ export function CvBuilderView() {
             <pre data-testid="cv-result" className="whitespace-pre-wrap break-words rounded-lg bg-[var(--chip)] p-4 font-sans text-sm text-[color:var(--text)] print:bg-transparent">{result}</pre>
             <div className="flex flex-wrap gap-2 print:hidden">
               <PillButton variant="accent" onClick={copyText}>{copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}{copied ? copy.copied : copy.copy}</PillButton>
-              <PillButton variant="glass" onClick={() => window.print()}><Printer className="size-4" aria-hidden />{copy.print}</PillButton>
+              {embedded ? (
+                // Printing the chat would print the whole conversation: a PDF of the CV alone instead.
+                <PillButton variant="glass" onClick={downloadPdf}><Download className="size-4" aria-hidden />PDF</PillButton>
+              ) : (
+                <PillButton variant="glass" onClick={() => window.print()}><Printer className="size-4" aria-hidden />{copy.print}</PillButton>
+              )}
               <PillButton variant="glass" onClick={() => setResult(null)}>{copy.edit}</PillButton>
             </div>
           </GlassCard>

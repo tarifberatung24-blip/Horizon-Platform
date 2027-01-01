@@ -21,10 +21,13 @@ export function ForumFeed({
   locale,
   posts,
   comments,
+  onChanged,
 }: {
   locale: Locale
   posts: readonly ForumPost[]
   comments: readonly ForumComment[]
+  /** For a screen that holds the posts itself (the chat): something was written, read them again. */
+  onChanged?: () => void
 }) {
   const copy = getForumCopy(locale)
   const commentsByPost = new Map<string, ForumComment[]>()
@@ -84,7 +87,7 @@ export function ForumFeed({
           ) : null}
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-            <form action={toggleForumReaction}>
+            <form action={onChanged ? async (data) => { await toggleForumReaction(data); onChanged() } : toggleForumReaction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="postId" value={post.id} />
               <Button type="submit" size="sm" variant={post.reacted ? "secondary" : "ghost"}>
@@ -94,7 +97,7 @@ export function ForumFeed({
             <span className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground"><MessageCircle className="size-4" /> {post.commentCount} {copy.comment}</span>
             {post.isLocked ? <span className="text-xs text-muted-foreground">{copy.locked}</span> : null}
             <ReportForm locale={locale} targetType="post" targetId={post.id} />
-            {post.own ? <DeleteForm locale={locale} id={post.id} kind="post" label={copy.deleteMine} /> : null}
+            {post.own ? <DeleteForm locale={locale} id={post.id} kind="post" label={copy.deleteMine} onChanged={onChanged} /> : null}
           </div>
 
           <div className="mt-4 space-y-3 border-l-2 border-border pl-4">
@@ -104,14 +107,14 @@ export function ForumFeed({
                 <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   <span>{copy.member} · {formatDate(comment.createdAt, locale)}</span>
                   <ReportForm locale={locale} targetType="comment" targetId={comment.id} />
-                  {comment.own ? <DeleteForm locale={locale} id={comment.id} kind="comment" label={copy.deleteMine} /> : null}
+                  {comment.own ? <DeleteForm locale={locale} id={comment.id} kind="comment" label={copy.deleteMine} onChanged={onChanged} /> : null}
                 </div>
               </div>
             ))}
           </div>
 
           {!post.isLocked ? (
-            <CommentForm locale={locale} postId={post.id} />
+            <CommentForm locale={locale} postId={post.id} onChanged={onChanged} />
           ) : null}
         </article>
       ))}
@@ -119,9 +122,19 @@ export function ForumFeed({
   )
 }
 
-function DeleteForm({ locale, id, kind, label }: { locale: Locale; id: string; kind: "post" | "comment"; label: string }) {
+/** Tells the screen that holds the posts to read them again once the action succeeded. */
+function reloading(action: typeof createForumComment, onChanged?: () => void): typeof createForumComment {
+  if (!onChanged) return action
+  return async (previous, data) => {
+    const state = await action(previous, data)
+    if (state.ok) onChanged()
+    return state
+  }
+}
+
+function DeleteForm({ locale, id, kind, label, onChanged }: { locale: Locale; id: string; kind: "post" | "comment"; label: string; onChanged?: () => void }) {
   const copy = getForumCopy(locale)
-  const [state, action, pending] = useActionState(kind === "post" ? deleteForumPost : deleteForumComment, initialForumActionState)
+  const [state, action, pending] = useActionState(reloading(kind === "post" ? deleteForumPost : deleteForumComment, onChanged), initialForumActionState)
   return (
     <form action={action}>
       <input type="hidden" name="locale" value={locale} />
@@ -169,9 +182,9 @@ function formatDate(value: string, locale: Locale) {
 
 const initialForumActionState: ForumActionState = { message: null, ok: false }
 
-function CommentForm({ locale, postId }: { locale: Locale; postId: string }) {
+function CommentForm({ locale, postId, onChanged }: { locale: Locale; postId: string; onChanged?: () => void }) {
   const copy = getForumCopy(locale)
-  const [state, action, pending] = useActionState(createForumComment, initialForumActionState)
+  const [state, action, pending] = useActionState(reloading(createForumComment, onChanged), initialForumActionState)
   return (
     <form action={action} className="mt-4 flex flex-col gap-2">
       <div className="flex flex-col gap-2 sm:flex-row">

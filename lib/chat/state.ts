@@ -12,14 +12,15 @@ import type { PhoneCard } from "@/components/phone/phone-call-card"
 import type { DocumentKind } from "./document-kind"
 import type { RoutedDocumentData } from "./document-router"
 import type { LetterFailure } from "./letter-turn"
+import type { ChatService } from "./service-intent"
 
 export type LetterPhase = "uploading" | "reading" | "ready" | "failed"
 
 export type ChatItem =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "assistant"; text: string }
-  /** A typed request for a guided assistant: a card with one button that opens it. */
-  | { id: string; kind: "assistant_start"; form: "kindergeld" | "steuer" }
+  /** A service opened inside the conversation: job search, CV, benefits, Kindergeld, tax, forum… */
+  | { id: string; kind: "service"; service: ChatService; search?: { what: string; where: string } }
   /** The phone consultant: a task to confirm, a call under way, or its report. */
   | { id: string; kind: "phone"; card: PhoneCard }
   | {
@@ -104,6 +105,8 @@ export type ChatState = { items: ChatItem[] }
 
 export type ChatAction =
   | { type: "add"; item: ChatItem }
+  /** Moves an item to the end without losing what the person already typed into it. */
+  | { type: "raise"; id: string }
   | { type: "patch_document"; id: string; patch: Partial<Omit<DocumentItem, "id" | "kind">> }
   | { type: "patch_email"; id: string; patch: Partial<Omit<EmailItem, "id" | "kind">> }
   | { type: "patch_letter"; id: string; patch: Partial<Omit<Extract<ChatItem, { kind: "letter" }>, "id" | "kind">> }
@@ -117,6 +120,10 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "add":
       return state.items.some((item) => item.id === action.item.id) ? state : { items: [...state.items, action.item] }
+    case "raise": {
+      const raised = state.items.find((item) => item.id === action.id)
+      return raised ? { items: [...state.items.filter((item) => item !== raised), raised] } : state
+    }
     case "patch_document":
       return {
         items: state.items.map((item) => (item.kind === "document" && item.id === action.id ? { ...item, ...action.patch } : item)),

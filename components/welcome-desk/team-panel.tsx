@@ -22,9 +22,11 @@ type Org = { id: string; name: string }
 
 type TeamPanelProps = {
   organizations: Org[]
+  /** Inside the chat the panel goes back without leaving the conversation. */
+  onBack?: () => void
 }
 
-export function TeamPanel({ organizations }: TeamPanelProps) {
+export function TeamPanel({ organizations, onBack }: TeamPanelProps) {
   const { locale, t } = useLanguage()
   const copy = t.agency.team
   const [organizationId, setOrganizationId] = useState(organizations[0]?.id ?? "")
@@ -110,10 +112,17 @@ export function TeamPanel({ organizations }: TeamPanelProps) {
           title={copy.title}
           description={copy.description}
           action={
-            <Link href={localizedPath("/welcome-desk/standort", locale)} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              {copy.back}
-            </Link>
+            onBack ? (
+              <button type="button" onClick={onBack} className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {copy.back}
+              </button>
+            ) : (
+              <Link href={localizedPath("/welcome-desk/standort", locale)} className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-900">
+                <ArrowLeft className="size-4" aria-hidden="true" />
+                {copy.back}
+              </Link>
+            )
           }
         />
 

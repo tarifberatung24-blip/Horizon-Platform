@@ -18,11 +18,11 @@ const inputClass =
  * opens its own public search with those words filled in. Nothing is read from
  * or stored for those sites (see lib/jobs/search-links).
  */
-export function JobSearchView() {
+export function JobSearchView({ embedded = false, initial, onOpenCv }: { embedded?: boolean; initial?: { what: string; where: string }; onOpenCv?: () => void }) {
   const { locale, t } = useLanguage()
   const copy = t.jobs
-  const [what, setWhat] = useState("")
-  const [where, setWhere] = useState("")
+  const [what, setWhat] = useState(initial?.what ?? "")
+  const [where, setWhere] = useState(initial?.where ?? "")
   const [touched, setTouched] = useState(false)
 
   const ready = hasJobSearchTerms({ what, where })
@@ -35,9 +35,9 @@ export function JobSearchView() {
   const chatHref = `${localizedPath("/dashboard", locale)}?q=${encodeURIComponent(copy.chatPrompt)}`
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8">
+    <div className={embedded ? undefined : "px-4 py-6 sm:px-6 lg:px-8"}>
       <div className={cn(deskRail, "space-y-4")}>
-        <DeskPageHeader surface="glass" eyebrow={t.agency.tabs.jobs} title={copy.title} description={copy.description} />
+        {embedded ? null : <DeskPageHeader surface="glass" eyebrow={t.agency.tabs.jobs} title={copy.title} description={copy.description} />}
 
         <GlassCard className="space-y-4">
           <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); setTouched(true) }}>
@@ -71,11 +71,11 @@ export function JobSearchView() {
               {sources.map((source) => (
                 <li key={source.id}>
                   {ready ? (
-                    <PillButton variant="accent" icon={Briefcase} href={source.href} className="w-full justify-between">
+                    <PillButton variant="accent" icon={Briefcase} href={source.href} className="h-auto min-h-11 w-full justify-between py-2 text-left [&>span]:whitespace-normal">
                       {labels[source.id]}
                     </PillButton>
                   ) : (
-                    <PillButton variant="glass" icon={Briefcase} onClick={() => setTouched(true)} className="w-full justify-between">
+                    <PillButton variant="glass" icon={Briefcase} onClick={() => setTouched(true)} className="h-auto min-h-11 w-full justify-between py-2 text-left [&>span]:whitespace-normal">
                       {labels[source.id]}
                     </PillButton>
                   )}
@@ -91,6 +91,7 @@ export function JobSearchView() {
           </section>
         </GlassCard>
 
+        {embedded ? null : (
         <GlassCard className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-[color:var(--text)]">{copy.chatHeading}</h2>
@@ -98,13 +99,21 @@ export function JobSearchView() {
           </div>
           <PillButton variant="glass" icon={MessageCircle} href={chatHref} className="shrink-0">{copy.chatCta}</PillButton>
         </GlassCard>
+        )}
 
         <GlassCard className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-[color:var(--text)]">{copy.cvHeading}</h2>
             <p className="mt-1 text-sm text-[color:var(--text-muted)]">{copy.cvText}</p>
           </div>
-          <PillButton variant="accent" icon={FileText} href={`${localizedPath("/dashboard", locale)}?view=cv`} className="shrink-0">{copy.cvCta}</PillButton>
+          <PillButton
+            variant="accent"
+            icon={FileText}
+            {...(onOpenCv ? { onClick: onOpenCv } : { href: `${localizedPath("/dashboard", locale)}?view=cv` })}
+            className="shrink-0"
+          >
+            {copy.cvCta}
+          </PillButton>
         </GlassCard>
       </div>
     </div>
