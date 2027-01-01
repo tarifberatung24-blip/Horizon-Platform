@@ -11,6 +11,7 @@ const de = getDictionary("de")
 const bg = getDictionary("bg")
 
 // Server actions: the browser only ever gets a reference to them.
+vi.mock("@/lib/horizon/inbound/actions", () => ({ explainOfficeReply: async () => null }))
 vi.mock("@/lib/horizon/phone/actions", () => ({}))
 vi.mock("@/lib/horizon/vollmacht/actions", () => ({}))
 vi.mock("next/navigation", () => ({

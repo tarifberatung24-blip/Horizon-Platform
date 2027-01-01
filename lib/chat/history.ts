@@ -20,6 +20,7 @@ import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import { requestRecipient } from "./email-intent"
 import { phoneReportView, type PendingCall } from "@/lib/horizon/phone/job"
 import type { OfferedTime } from "@/lib/horizon/phone/report"
+import { FOLLOW_UP_DAYS, MAIL_READ_KEY, MAIL_REPLY_KEY, MAIL_SENT_TEXT_KEY, parseReading, parseReply } from "@/lib/horizon/inbound/message"
 import type { ChatItem } from "./state"
 import { EMAIL_MESSAGE_KEY, LETTER_MESSAGE_KEY, SENT_MESSAGE_KEY, parseStoredEmail } from "./stored-email"
 
@@ -31,15 +32,16 @@ export type HistoryLetter = { filename: string; result: StoredLetterExplanation;
 
 const HIDDEN_RUN_STATUSES: readonly string[] = ["completed", "cancelled"]
 
-export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[]; signerName?: string | null; letters?: ReadonlyMap<string, HistoryLetter>; pendingCalls?: readonly PendingCall[]; openOffers?: ReadonlyMap<string, OfferedTime[]> }): ChatItem[] {
+export function buildChatHistory(input: { caseId: string; messages: readonly HistoryMessage[]; runs: readonly HistoryRun[]; signerName?: string | null; letters?: ReadonlyMap<string, HistoryLetter>; pendingCalls?: readonly PendingCall[]; openOffers?: ReadonlyMap<string, OfferedTime[]>; /** Set only where answers come back by mail: without that nobody knows whether one came. */ followUps?: boolean; now?: Date }): ChatItem[] {
   const entries: Array<{ at: number; order: number; item: ChatItem }> = []
   // What was sent, and the address it really went to.
   const sent = new Map(input.messages.flatMap((message) => (message.idempotencyKey?.startsWith(SENT_MESSAGE_KEY) ? [[message.idempotencyKey.slice(SENT_MESSAGE_KEY.length), requestRecipient(message.content)] as const] : [])))
   const shownLetters = new Set<string>()
+  const readings = new Map(input.messages.flatMap((message) => (message.idempotencyKey?.startsWith(MAIL_READ_KEY) ? [[message.idempotencyKey.slice(MAIL_READ_KEY.length), parseReading(message.content)] as const] : [])))
   let request = ""
   input.messages.forEach((message, index) => {
     const key = message.role === "assistant" ? message.idempotencyKey ?? "" : ""
-    if (key.startsWith(SENT_MESSAGE_KEY)) return
+    if (key.startsWith(SENT_MESSAGE_KEY) || key.startsWith(MAIL_READ_KEY)) return
     if (message.role === "user") request = message.content
     const card = (item: ChatItem) => entries.push({ at: Date.parse(message.createdAt) || 0, order: index, item })
     if (key.startsWith(EMAIL_MESSAGE_KEY)) {
@@ -55,6 +57,15 @@ export function buildChatHistory(input: { caseId: string; messages: readonly His
         sourceId: message.id,
         sent: sent.has(message.id),
       })
+      return
+    }
+    if (key.startsWith(MAIL_REPLY_KEY)) {
+      card({ id: `reply-${message.id}`, kind: "reply", caseId: input.caseId, messageId: message.id, reply: parseReply(message.content), reading: readings.get(message.id) ?? null, sent: sent.has(message.id) })
+      return
+    }
+    // The text of a letter that opened this conversation reads like any answer.
+    if (key.startsWith(MAIL_SENT_TEXT_KEY)) {
+      card({ id: `answer-${message.id}`, kind: "assistant", text: message.content })
       return
     }
     const report = message.role === "assistant" ? phoneReportView(message, input.openOffers) : null
@@ -88,6 +99,13 @@ export function buildChatHistory(input: { caseId: string; messages: readonly His
       item: { id: `run-${run.id}`, kind: "run", runId: run.id, caseId: input.caseId, status: run.status, busy: false },
     })
   })
+  // The last letter that went out, when nothing came back for a week: offer to ask again.
+  const last = input.messages.filter((message) => message.role === "assistant" && (message.idempotencyKey?.startsWith(SENT_MESSAGE_KEY) || message.idempotencyKey?.startsWith(MAIL_REPLY_KEY))).at(-1)
+  if (input.followUps && last?.idempotencyKey?.startsWith(SENT_MESSAGE_KEY)) {
+    const to = requestRecipient(last.content)
+    const age = (input.now ?? new Date()).getTime() - (Date.parse(last.createdAt) || Number.POSITIVE_INFINITY)
+    if (to && age >= FOLLOW_UP_DAYS * 24 * 60 * 60_000) entries.push({ at: Number.MAX_SAFE_INTEGER, order: 0, item: { id: `followup-${last.id}`, kind: "followup", caseId: input.caseId, sourceId: last.id, to, sentOn: new Date(last.createdAt).toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" }) } })
+  }
   const items: ChatItem[] = (input.pendingCalls ?? []).map((call) => ({ id: `phone-${call.callId}`, kind: "phone", card: { step: "calling", caseId: input.caseId, call } }))
   return [...entries.sort((a, b) => a.at - b.at || a.order - b.order).map((entry) => entry.item), ...items]
 }

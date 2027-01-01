@@ -137,8 +137,8 @@ function crlf(text: string): string {
   return text.replace(/\r\n|\r|\n/g, "\r\n")
 }
 
-export function buildGmailMime(message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }, now: Date = new Date()): string {
-  const head = [`Date: ${now.toUTCString().replace("GMT", "+0000")}`, `From: ${message.from}`, `To: ${message.to}`, `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0"]
+export function buildGmailMime(message: { to: string; from: string; replyTo?: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }, now: Date = new Date()): string {
+  const head = [`Date: ${now.toUTCString().replace("GMT", "+0000")}`, `From: ${message.from}`, `To: ${message.to}`, ...(message.replyTo ? [`Reply-To: ${message.replyTo}`] : []), `Subject: ${encodeMailSubject(message.subject)}`, "MIME-Version: 1.0"]
   const body = crlf(message.body)
   if (message.attachments.length === 0) {
     // A plain letter is one text/plain part, not a multipart wrapper around a single part.
@@ -153,7 +153,7 @@ export function buildGmailMime(message: { to: string; from: string; subject: str
   return lines.join("\r\n")
 }
 
-export async function sendGmail(accessToken: string, message: { to: string; from: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
+export async function sendGmail(accessToken: string, message: { to: string; from: string; replyTo?: string; subject: string; body: string; attachments: readonly { filename: string; contentType: string; bytes: Uint8Array }[] }) {
   const response = await fetch(GMAIL_SEND_ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },

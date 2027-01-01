@@ -30,7 +30,7 @@ export async function createGoogleProvider(userId: string): Promise<EmailProvide
           accessToken = refreshed.access_token
           await supabase.from("user_email_connections").update({ access_token_ciphertext: sealToken(accessToken), access_token_expires_at: new Date(Date.now() + refreshed.expires_in * 1000).toISOString(), updated_at: new Date().toISOString() }).eq("user_id", userId).eq("provider", "google")
         }
-        const sent = await sendGmail(accessToken, { to: message.to, from: connection.email, subject: message.subject, body: message.body, attachments: message.attachments })
+        const sent = await sendGmail(accessToken, { to: message.to, from: connection.email, subject: message.subject, body: message.body, attachments: message.attachments, replyTo: message.replyTo })
         if (!sent.id) return { status: "FAILED", classification: "unknown", detail: "gmail did not return a message id" }
         return { status: "SENT", providerMessageId: sent.id, acceptedAt: new Date().toISOString(), metadata: { provider: "google", attachmentCount: message.attachments.length } }
       } catch {

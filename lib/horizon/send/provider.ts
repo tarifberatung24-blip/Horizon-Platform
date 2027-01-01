@@ -45,6 +45,8 @@ export type OutboundEmail = {
   subject: string
   body: string
   attachments: readonly EmailAttachment[]
+  /** Where the recipient's answer should go, when not to the sender. */
+  replyTo?: string
 }
 
 /**
