@@ -12,6 +12,7 @@ const REQUESTS: Record<ChatService, string[]> = {
   forum: ["отвори форума", "искам да питам във форум", "zeig mir das Forum"],
   voice: ["Какво можеш?", "чуй какво мога", "Was kannst du?"],
   "welcome-desk": ["отвори Welcome Desk", "искам наемане на служители от чужбина", "Mitarbeiter einarbeiten"],
+  vollmacht: ["Искам пълномощно за Jobcenter", "направи ми пълномощно", "Ich brauche eine Vollmacht fürs Amt"],
 }
 
 describe("detectServiceIntent", () => {

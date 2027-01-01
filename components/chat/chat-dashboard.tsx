@@ -44,6 +44,7 @@ import { LetterSendForm } from "@/components/letters/letter-send-form"
 import { FollowUpCard, OfficeReplyCard } from "@/components/chat/office-reply-card"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
+import { mailStamp } from "@/lib/letters/redhead"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
 import type { EditableContractFields } from "@/lib/chat/contract-flow"
 import type { CostProfilePrefill } from "@/lib/chat/cost-reduction-flow"
@@ -465,7 +466,7 @@ export function ChatDashboard({
         return
       }
       if (letter.caseId) rememberCase(letter.caseId)
-      dispatch({ type: "patch_email", id, patch: { phase: "ready", sourceId: letter.messageId ?? null, letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject } } })
+      dispatch({ type: "patch_email", id, patch: { phase: "ready", sourceId: letter.messageId ?? null, letter: { german: letter.german, bulgarian: letter.bulgarian, subject: letter.subject, check: letter.check } } })
     } catch {
       dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: "generic" } })
     }
@@ -1479,7 +1480,8 @@ function EmailCard({ item, gmailConnected, caseId }: { item: EmailItem; gmailCon
     )
   }
   return (
-    <GlassCard hover={false} className="w-full max-w-[95%] self-start rounded-bl-md p-4">
+    <GlassCard hover={false} className="w-full max-w-[95%] space-y-3 self-start rounded-bl-md p-4">
+      {item.letter.check && !item.sent ? <p className="text-sm break-words text-[color:var(--text)]">{mailStamp(item.letter.check, locale)}</p> : null}
       <LetterSendForm
         german={item.letter.german}
         subject={item.letter.subject || defaultSubject("Other")}

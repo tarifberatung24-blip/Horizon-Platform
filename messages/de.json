@@ -1834,6 +1834,10 @@
     "openChat": "Zum Gespräch"
   },
   "caseVollmacht": {
+    "office": "Für welche Stelle?",
+    "officeMail": "E-Mail der Stelle (falls bekannt)",
+    "prepare": "Vollmacht vorbereiten",
+    "notPrepared": "Nicht vorbereitet. Versuch es noch einmal.",
     "title": "Vollmacht",
     "unavailable": "Die Vollmacht kann gerade nicht vorbereitet werden.",
     "missing": "Ich kann keine Vollmacht vorbereiten. Es fehlt:",

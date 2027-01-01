@@ -6,6 +6,7 @@
  * already visible: no document text, no tokens, nothing that is not rendered.
  */
 
+import type { LetterCheck } from "@/lib/letters/redhead"
 import type { OfficeReply, ReplyReading } from "@/lib/horizon/inbound/message"
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
@@ -48,7 +49,7 @@ export type ChatItem =
       kind: "email"
       phase: "writing" | "ready" | "failed"
       to: string | null
-      letter: { german: string; bulgarian: string; subject: string } | null
+      letter: { german: string; bulgarian: string; subject: string; check?: LetterCheck } | null
       /** The stored message with this text. */
       sourceId?: string | null
       sent?: boolean

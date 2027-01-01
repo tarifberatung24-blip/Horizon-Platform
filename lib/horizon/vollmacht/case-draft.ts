@@ -1,5 +1,5 @@
 /**
- * A Vollmacht for one case, prepared when the office asked for one on the phone.
+ * A Vollmacht for one case, prepared when the office asked for one (phone or e-mail) or the person did in the chat.
  *
  * Nothing is invented: name and address come from the profile, the office from the case
  * (else from the number that was rung), the German purpose is a fixed sentence with the
@@ -60,6 +60,7 @@ export function buildCaseVollmachtInput(material: {
   templateId: string
   calledAt: Date
   byMail?: boolean
+  byChat?: boolean
   locale: Locale
   now: Date
 }): { input: VollmachtDraftInput } | { missing: MissingField[] } {
@@ -91,7 +92,10 @@ export function buildCaseVollmachtInput(material: {
       postalCode: profile.postalCode,
       city: profile.city,
       email: material.email,
-      taskDescription: `Auskunft zu meinem laufenden Vorgang, zu dem am ${germanDate(calledAt)} ${material.byMail ? "per E-Mail" : "telefonisch"} angefragt wurde.`,
+      // Asked for in the chat, nobody was phoned or written to yet: the sentence names neither.
+      taskDescription: material.byChat
+        ? "Auskunft zu meinem laufenden Vorgang bei dieser Stelle."
+        : `Auskunft zu meinem laufenden Vorgang, zu dem am ${germanDate(calledAt)} ${material.byMail ? "per E-Mail" : "telefonisch"} angefragt wurde.`,
       expiryDate: validUntil(now),
     },
     authorityScope: ["provider_information"],
@@ -155,6 +159,7 @@ export async function prepareCaseVollmacht(deps: CaseVollmachtDeps, { caseId, ca
     templateId: template.id,
     calledAt: asked ? new Date(asked.createdAt) : other ? new Date(other.createdAt) : now,
     byMail: other?.action === MAIL_VOLLMACHT,
+    byChat: Boolean(other) && other?.action !== MAIL_VOLLMACHT,
     locale,
     now,
   })

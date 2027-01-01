@@ -10,6 +10,8 @@ import { emailDetailsRules } from "@/lib/chat/needed-details"
 import { chatCaseTitle } from "@/lib/chat/turn"
 import { cleanSenderName, finishLetter } from "@/lib/letters/letter-details"
 import { proposedSubject } from "@/lib/letters/outgoing-mail"
+import { checkLetter, secondLook, type LetterCheck } from "@/lib/letters/redhead"
+import { lessons, rememberCatch } from "@/lib/letters/memory"
 
 const letterSchema = z.object({
   german: z.string().trim().min(1).max(8_000),
@@ -146,54 +148,69 @@ export async function POST(request: Request) {
     (context ? `\n\nConversation context:\n${context}` : "")
   const known = context ? `${description}\n${context}` : description
 
-  let completion: Awaited<ReturnType<typeof chatCompletionChain>>
-  try {
-    completion = await chatCompletionChain(providers, {
-      system: systemPrompt,
-      messages: [{ role: "user", content: userPrompt }],
-      signal: AbortSignal.timeout(50_000),
-    })
-  } catch (error) {
-    if (error instanceof ChatModelError) {
-      console.error("[generate-letter] provider failed", { code: error.code, attempts: error.attempts })
-      if (error.code === "CHAT_MODEL_NOT_CONFIGURED") {
-        return missingProviderError()
-      }
-    } else {
-      console.error("[generate-letter] provider failed", { code: "LETTER_PROVIDER_FAILED" })
-    }
-    return NextResponse.json(
-      { code: "AI_PROVIDER_UNAVAILABLE", error: "Letter generation failed. Please try again." },
-      { status: 502 },
-    )
-  }
+  // RedHead's earlier catches for this person are part of the instructions.
+  const learned = await lessons(engine?.repository)
 
-  let result: z.infer<typeof letterSchema>
-  try {
-    let json: unknown
+  const write = async (correction?: string, timeoutMs = 50_000): Promise<{ letter: z.infer<typeof letterSchema>; check: LetterCheck } | NextResponse> => {
+    let completion: Awaited<ReturnType<typeof chatCompletionChain>>
     try {
-      json = JSON.parse(completion.text)
-    } catch {
-      // Models sometimes wrap the JSON in Markdown fences despite the prompt.
-      json = JSON.parse(stripMarkdownCodeFences(completion.text))
+      completion = await chatCompletionChain(providers, {
+        system: [systemPrompt, learned, correction].filter(Boolean).join("\n"),
+        messages: [{ role: "user", content: userPrompt }],
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      if (error instanceof ChatModelError) {
+        console.error("[generate-letter] provider failed", { code: error.code, attempts: error.attempts })
+        if (error.code === "CHAT_MODEL_NOT_CONFIGURED") {
+          return missingProviderError()
+        }
+      } else {
+        console.error("[generate-letter] provider failed", { code: "LETTER_PROVIDER_FAILED" })
+      }
+      return NextResponse.json(
+        { code: "AI_PROVIDER_UNAVAILABLE", error: "Letter generation failed. Please try again." },
+        { status: 502 },
+      )
     }
-    result = letterSchema.parse(json)
-  } catch {
-    console.error("[generate-letter] output rejected", { code: "LETTER_OUTPUT_INVALID" })
-    return NextResponse.json(
-      { code: "LETTER_OUTPUT_INVALID", error: "Letter generation failed. Please try again." },
-      { status: 502 },
-    )
+
+    let letter: z.infer<typeof letterSchema>
+    try {
+      let json: unknown
+      try {
+        json = JSON.parse(completion.text)
+      } catch {
+        // Models sometimes wrap the JSON in Markdown fences despite the prompt.
+        json = JSON.parse(stripMarkdownCodeFences(completion.text))
+      }
+      letter = letterSchema.parse(json)
+    } catch {
+      console.error("[generate-letter] output rejected", { code: "LETTER_OUTPUT_INVALID" })
+      return NextResponse.json(
+        { code: "LETTER_OUTPUT_INVALID", error: "Letter generation failed. Please try again." },
+        { status: 502 },
+      )
+    }
+
+    const identifierCheck = checkNoNewIdentifiers(known, `${letter.german}\n${letter.bulgarian}`)
+    if (!identifierCheck.ok) {
+      console.error("[generate-letter] output rejected", { code: identifierCheck.reason })
+      return NextResponse.json(
+        { code: "LETTER_OUTPUT_REJECTED", error: "Letter generation failed. Please try again." },
+        { status: 502 },
+      )
+    }
+    // RedHead: every date and amount has to come from the person or what the chat showed them.
+    return { letter, check: checkLetter([letter.german, letter.bulgarian], known) }
   }
 
-  const identifierCheck = checkNoNewIdentifiers(known, `${result.german}\n${result.bulgarian}`)
-  if (!identifierCheck.ok) {
-    console.error("[generate-letter] output rejected", { code: identifierCheck.reason })
-    return NextResponse.json(
-      { code: "LETTER_OUTPUT_REJECTED", error: "Letter generation failed. Please try again." },
-      { status: 502 },
-    )
-  }
+  const first = await write()
+  if (first instanceof NextResponse) return first
+  // Returned: one more try that knows what was wrong. A failed second try keeps the first one.
+  const { letter: result, check } = await secondLook(first, async (correction) => {
+    const again = await write(correction, 30_000)
+    return again instanceof NextResponse ? first : again
+  })
 
   const proposed = proposedSubject(result.subject)
   const subject = checkNoNewIdentifiers(known, proposed).ok ? proposed : ""
@@ -248,8 +265,11 @@ export async function POST(request: Request) {
     console.error("[generate-letter] case_failed")
   }
 
+  await rememberCatch(engine?.repository, caseId, "mail", first.check)
+
   return NextResponse.json(
     {
+      check,
       german: finishLetter(result.german, userName),
       bulgarian: finishLetter(result.bulgarian, userName),
       subject,

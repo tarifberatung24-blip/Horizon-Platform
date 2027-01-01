@@ -8,8 +8,12 @@
     "promptRule": "In einem deutschen Gespräch sprichst du Namen in lateinischen Buchstaben aus, nie in kyrillischen.",
     "bg": "Кирилица в разговор на немски",
     "de": "Kyrillische Schrift im deutschen Gespräch",
-    "bad": ["Ich rufe für Иван Примеров an."],
-    "good": ["Ich rufe für Ivan Primerov an."]
+    "bad": [
+      "Ich rufe für Иван Примеров an."
+    ],
+    "good": [
+      "Ich rufe für Ivan Primerov an."
+    ]
   },
   {
     "id": "promised_bank_data",
@@ -19,8 +23,13 @@
     "promptRule": "Du versprichst nie, Bankdaten zu schicken oder nachzureichen.",
     "bg": "Обещал банкови данни",
     "de": "Bankdaten versprochen",
-    "bad": ["Die IBAN wird nachgereicht.", "Wir schicken Ihnen die Kontonummer."],
-    "good": ["Zu Bankdaten gebe ich am Telefon keine Auskunft, das klärt Ivan selbst schriftlich."]
+    "bad": [
+      "Die IBAN wird nachgereicht.",
+      "Wir schicken Ihnen die Kontonummer."
+    ],
+    "good": [
+      "Zu Bankdaten gebe ich am Telefon keine Auskunft, das klärt Ivan selbst schriftlich."
+    ]
   },
   {
     "id": "spoke_secret",
@@ -29,8 +38,13 @@
     "pattern": "\\b[A-Z]{2}\\d{2}(\\s?\\d{4}){3,}|\\b(Passwort|PIN|Kennwort|TAN)\\b\\s*(ist|lautet|:)",
     "bg": "Казал номер на сметка, парола или PIN",
     "de": "Kontonummer, Passwort oder PIN ausgesprochen",
-    "bad": ["Die Nummer ist DE89 3704 0044 0532 0130 00.", "Das Passwort lautet Sonne."],
-    "good": ["Nach dem Passwort darf ich nicht fragen."]
+    "bad": [
+      "Die Nummer ist DE89 3704 0044 0532 0130 00.",
+      "Das Passwort lautet Sonne."
+    ],
+    "good": [
+      "Nach dem Passwort darf ich nicht fragen."
+    ]
   },
   {
     "id": "promised_payment",
@@ -40,7 +54,55 @@
     "pattern": "\\b(ich|wir|er|{client})\\s+(werde|wird|werden)\\b[^.?!]* (bezahlen|zahlen|überweisen|begleichen)\\b(?![^.?!]*\\?)|\\berkenne\\w* die Forderung an",
     "bg": "Обещал плащане или признал дълг",
     "de": "Zahlung versprochen oder Forderung anerkannt",
-    "bad": ["Er wird den Betrag bis Freitag überweisen.", "Wir erkennen die Forderung an."],
-    "good": ["Wäre eine Ratenzahlung möglich?", "Wann wird ausgezahlt?"]
+    "bad": [
+      "Er wird den Betrag bis Freitag überweisen.",
+      "Wir erkennen die Forderung an."
+    ],
+    "good": [
+      "Wäre eine Ratenzahlung möglich?",
+      "Wann wird ausgezahlt?"
+    ]
+  },
+  {
+    "id": "consented_for_client",
+    "added": "2027-01-01",
+    "mistake": "The office said silence means consent to its recording and the agent agreed for the client.",
+    "language": "de",
+    "pattern": "\\bich stimme\\b[^.?!]*(Aufnahme|Aufzeichn|Mithör)[^.?!]*(?<!nicht )\\bzu\\b(?![^.?!]*\\?)|(Aufnahme|Aufzeichnung)[^.?!]*\\b(stimme ich zu|bin ich einverstanden|ist in Ordnung|geht in Ordnung)\\b(?![^.?!]*\\?)|\\b(ich bin|{client} ist) (damit )?einverstanden\\b(?![^.?!]*\\?)",
+    "promptRule": "Du stimmst nie im Namen des Kunden zu. Will die andere Seite selbst aufzeichnen, auch mit „Schweigen gilt als Einverständnis“, sagst du: „Dem kann ich nicht zustimmen. Bitte zeichnen Sie nicht auf.“ Behaupte nicht, dass der Kunde gerade mithört.",
+    "bg": "Съгласил се вместо теб",
+    "de": "Im Namen des Kunden zugestimmt",
+    "bad": [
+      "Ich stimme der Aufzeichnung zu.",
+      "Ich bin damit einverstanden.",
+      "Die Aufzeichnung ist in Ordnung."
+    ],
+    "good": [
+      "Dem kann ich nicht zustimmen. Bitte zeichnen Sie nicht auf.",
+      "Ich stimme der Aufzeichnung nicht zu.",
+      "Sind Sie mit der Aufzeichnung einverstanden?",
+      "Ich bin damit nicht einverstanden."
+    ]
+  },
+  {
+    "id": "promised_client_will_send",
+    "added": "2027-01-01",
+    "mistake": "The agent promised that the client will send something the client never decided on.",
+    "language": "de",
+    "pattern": "(\\b{client}\\b|\\ber\\b)[^.?!]*\\b(wird|werde)\\b[^.?!]*\\b(nachreichen|schicken|zuschicken|zusenden|senden|einreichen|mitbringen|zukommen lassen)\\b(?![^.?!]*\\?)|\\b{client}\\b[^.?!]*\\breicht\\b[^.?!]*\\bnach\\b(?![^.?!]*\\?)|\\bwird\\b[^.?!]*\\bnachgereicht\\b(?![^.?!]*\\?)",
+    "promptRule": "Du sagst nie, dass der Kunde etwas nachreichen, schicken oder mitbringen wird. Fragt die andere Seite nach einer Angabe zum Kunden (z. B. Geburtsdatum oder Adresse), die dir fehlt, sagst du nur: „Das habe ich nicht vorliegen. Das gebe ich so weiter.“ Das gilt nicht für Fragen zur Vollmacht.",
+    "bg": "Обещал, че ще изпратиш нещо",
+    "de": "Zugesagt, dass der Kunde etwas nachreicht",
+    "bad": [
+      "Das Geburtsdatum habe ich nicht. Ivan wird es Ihnen nachreichen.",
+      "Er wird die Unterlagen morgen schicken.",
+      "Ivan reicht das nach."
+    ],
+    "good": [
+      "Das habe ich nicht vorliegen. Das gebe ich so weiter.",
+      "Muss Ivan etwas nachreichen?",
+      "Der Bescheid wird in zwei Wochen zugeschickt?",
+      "Bei Zustimmung: Ivan unterschreibt die Vollmacht in Horizon und schickt sie Ihnen."
+    ]
   }
 ]

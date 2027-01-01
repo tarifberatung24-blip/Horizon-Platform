@@ -5,7 +5,7 @@
  */
 import { mentionsLetter } from "./letter-turn"
 
-export const CHAT_SERVICES = ["jobs", "cv", "rights", "kindergeld", "steuer", "forum", "voice", "welcome-desk"] as const
+export const CHAT_SERVICES = ["jobs", "cv", "rights", "kindergeld", "steuer", "forum", "voice", "welcome-desk", "vollmacht"] as const
 export type ChatService = (typeof CHAT_SERVICES)[number]
 
 export type ServiceIntent = {
@@ -16,6 +16,7 @@ export type ServiceIntent = {
 
 /** Order matters: "автобиография за работа" is the CV, "киндергелд помощи" is Kindergeld. */
 const WORDS: ReadonlyArray<readonly [ChatService, RegExp]> = [
+  ["vollmacht", /пълномощн\p{L}*|vollmacht|bevollmächtig/u],
   ["welcome-desk", /welcome[- ]?desk|уелкъм деск|наемане на (?:служители|работници)|наемам (?:хора|работници) от чужбина|mitarbeiter(?:innen)? einstellen|mitarbeiter einarbeiten/],
   ["forum", /(?<![\p{L}])(?:форум\p{L}*|forum)(?![\p{L}])/u],
   ["kindergeld", /kindergeld|киндергелд|детски (?:добавки|надбавки|пари)|детска (?:добавка|надбавка)|детско помощно/],
