@@ -154,6 +154,70 @@ it("writes the report in the person's language and knows summer time", () => {
   expect(berlinTime("2027-01-14", "10:30")).toBe("2027-01-14T09:30:00.000Z")
 })
 
+describe("the power of attorney (Vollmacht) the office asks for", () => {
+  const withPower = phoneReportSchema.parse({
+    outcome: "partly",
+    recording: false,
+    summary: "Инкасото иска пълномощно.",
+    clarified: [],
+    open: ["Изпрати пълномощно"],
+    appointment: null,
+    offers: [],
+    vollmacht_required: true,
+    vollmacht_email: "vollmacht@muster-inkasso.de",
+    vollmacht_reason: "Представител без пълномощно не говори по дела.",
+  })
+
+  it("keeps the three fields when the schema reads them", () => {
+    expect(withPower).toMatchObject({
+      vollmacht_required: true,
+      vollmacht_email: "vollmacht@muster-inkasso.de",
+      vollmacht_reason: "Представител без пълномощно не говори по дела.",
+    })
+  })
+
+  it("falls back to no power of attorney when the agent says nothing about one", () => {
+    const plain = phoneReportSchema.parse({ outcome: "solved", recording: false, summary: "Готово.", clarified: [], open: [], appointment: null, offers: [] })
+    expect(plain).toMatchObject({ vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" })
+  })
+
+  it("survives the whole trip from the agent to the case", async () => {
+    await startCall(base.repository, agent(), input)
+    const done = await checkCall(base.repository, agent({ state: "done", report: withPower }), "c1", CALL)
+    expect(done).toMatchObject({
+      state: "done",
+      filedNow: true,
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+    // The finished call carries it in the audit, and reading the case back keeps it.
+    const finished = base.store.audit.find((event) => event.action === "phone_call_finished")
+    expect(finished?.metadata).toMatchObject({
+      callId: CALL,
+      outcome: "partly",
+      vollmacht: { required: true, email: "vollmacht@muster-inkasso.de", reason: "Представител без пълномощно не говори по дела." },
+    })
+    const overview = await listCalls(base.repository)
+    expect(overview.reports[0]).toMatchObject({
+      callId: CALL,
+      caseId: "c1",
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+    // A second look at the same call reads it back from the case, not from the agent.
+    const again = await checkCall(base.repository, agent({ state: "calling" }), "c1", CALL)
+    expect(again).toMatchObject({
+      state: "done",
+      filedNow: false,
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+  })
+})
+
 describe("the second call that confirms a chosen time", () => {
   const offers = [{ date: "2099-01-14", time: "10:30", place: "Zimmer 214" }, { date: "2099-01-15", time: "09:00", place: "" }]
   const offered = phoneReportSchema.parse({ outcome: "partly", recording: false, summary: "Има два часа.", clarified: [], open: [], appointment: null, offers })

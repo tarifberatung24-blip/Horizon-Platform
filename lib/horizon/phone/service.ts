@@ -18,6 +18,7 @@ import {
   PHONE_REPORT_KEY,
   phoneReportKey,
   phoneReportView,
+  openVollmacht,
   PHONE_REQUESTED,
   redactNumber,
   suggestCallee,
@@ -191,9 +192,21 @@ async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId:
 }
 
 /** Closes a call once. Returns true for the one caller that closed it. */
-async function finish(repository: CaseEngineRepository, caseId: string, callId: string, outcome: string, offers: OfferedTime[] = []): Promise<boolean> {
+async function finish(
+  repository: CaseEngineRepository,
+  caseId: string,
+  callId: string,
+  outcome: string,
+  offers: OfferedTime[] = [],
+  vollmacht?: { required: boolean; email: string; reason: string },
+): Promise<boolean> {
   const mark = crypto.randomUUID()
-  const saved = await repository.appendAudit(caseId, PHONE_FINISHED, { callId, outcome, mark, ...(offers.length ? { offers } : {}) }, { idempotencyKey: `phone-finished:${callId}` })
+  const saved = await repository.appendAudit(
+    caseId,
+    PHONE_FINISHED,
+    { callId, outcome, mark, ...(offers.length ? { offers } : {}), ...(vollmacht?.required ? { vollmacht } : {}) },
+    { idempotencyKey: `phone-finished:${callId}` },
+  )
   return saved.data?.metadata.mark === mark
 }
 
@@ -233,10 +246,11 @@ export async function listCalls(repository: CaseEngineRepository): Promise<Phone
   const calleeOf = new Map((events.data ?? []).filter((event) => event.action === PHONE_REQUESTED).map((event) => [event.metadata.callId, String(event.metadata.callee ?? "")]))
   const caseOf = new Map((events.data ?? []).flatMap((event) => (event.caseId ? [[String(event.metadata.callId), event.caseId] as const] : [])))
   const offers = openOffers(events.data ?? [])
+  const power = openVollmacht(events.data ?? [])
   return {
     pending: openPhoneCalls(events.data ?? []).flatMap(({ callId, callee }) => (caseOf.has(callId) ? [{ callId, callee, caseId: caseOf.get(callId)! }] : [])),
     reports: (messages.data ?? []).flatMap((message) => {
-      const view = phoneReportView(message, offers)
+      const view = phoneReportView(message, offers, power)
       return view ? [{ ...view, caseId: message.caseId, callee: calleeOf.get(view.callId) ?? "", createdAt: message.createdAt }] : []
     }),
   }
@@ -247,7 +261,7 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   const audit = (await repository.listAudit(caseId)).data ?? []
   const open = openPhoneCalls(audit).find((call) => call.callId === callId)
   if (!open) {
-    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit)) ?? []).find((report) => report.callId === callId)
+    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit), openVollmacht(audit)) ?? []).find((report) => report.callId === callId)
     return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
   }
 
@@ -275,11 +289,24 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   })
   // Not filed: the call stays open and the report is fetched again next time.
   if (saved.error || !saved.data) return { state: "unreachable" }
-  const first = await finish(repository, caseId, callId, report.outcome, report.offers)
+  const power = { required: report.vollmacht_required, email: report.vollmacht_email, reason: report.vollmacht_reason }
+  const first = await finish(repository, caseId, callId, report.outcome, report.offers, power)
   let reminderSaved: boolean | null = null
   if (first && report.appointment) {
     const task = await repository.createTask(caseId, { type: "reminder", dueAt: berlinTime(report.appointment.date, report.appointment.time) })
     reminderSaved = !task.error
   }
-  return { state: "done", filedNow: first, callId, text: saved.data.content, recording: report.recording, retold: report.retold, offers: report.offers.filter((offer) => isAhead(offer)), reminderSaved }
+  return {
+    state: "done",
+    filedNow: first,
+    callId,
+    text: saved.data.content,
+    recording: report.recording,
+    retold: report.retold,
+    offers: report.offers.filter((offer) => isAhead(offer)),
+    vollmachtRequired: power.required,
+    vollmachtEmail: power.email,
+    vollmachtReason: power.reason,
+    reminderSaved,
+  }
 }
