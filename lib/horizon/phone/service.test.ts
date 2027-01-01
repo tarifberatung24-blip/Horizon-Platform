@@ -288,3 +288,26 @@ describe("the second call that confirms a chosen time", () => {
     expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ task: expect.stringContaining("само следобед"), confirm: undefined }))
   })
 })
+
+describe("the RedHead stamp", () => {
+  const filed = async (extra: object) => {
+    await startCall(base.repository, agent(), input)
+    const report = phoneReportSchema.parse({ outcome: "solved", summary: "Готово.", ...extra })
+    return checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)
+  }
+
+  it("stands under a report that passed, and is kept on the case", async () => {
+    expect(await filed({ check: { status: "passed", notes: [] } })).toMatchObject({ text: expect.stringContaining("⛑️ Проверено") })
+    const audit = (await base.repository.listAudit("c1")).data ?? []
+    expect(audit.find((event) => event.action === "phone_call_finished")?.metadata.redhead).toEqual({ status: "passed", notes: [] })
+  })
+
+  it("shows the notes of a returned call with the words that caused them", async () => {
+    const check = { status: "returned", notes: [{ id: "promised_bank_data", bg: "Обещал банкови данни", de: "Bankdaten versprochen", quote: "Die IBAN wird nachgereicht." }] }
+    expect(await filed({ check })).toMatchObject({ text: expect.stringContaining("**⛑️ Върнато с бележки**\n• Обещал банкови данни: „Die IBAN wird nachgereicht.“") })
+  })
+
+  it("claims nothing for a call that was not checked", async () => {
+    expect(await filed({})).toMatchObject({ text: expect.not.stringContaining("⛑️") })
+  })
+})

@@ -14,6 +14,7 @@ import { loadConfig } from "./config.mjs";
 import { Conversation } from "./conversation.mjs";
 import { forCall, inScriptOf, language } from "./languages.mjs";
 import { PLAN_SCHEMA, REPORT_SCHEMA, REVIEW_SCHEMA, planPrompt, reportPrompt, reviewPrompt } from "./prompts.mjs";
+import { redheadCheck } from "./redhead/check.mjs";
 import { speakConversation, translate } from "./retell.mjs";
 
 export function checkJob(input, allowedNumbers) {
@@ -217,6 +218,8 @@ export async function runCall(input, config, log = () => {}, id = randomUUID(), 
     const retold = pcm ? await retell(job, talk.transcript, llm, config, folder, log) : null;
     report = {
       ...base,
+      // The independent look at what was really said, before the client reads the report.
+      check: redheadCheck({ job, transcript: talk.transcript, report: result, recorded: Boolean(pcm) }),
       ended: await talk.done,
       recordingAllowed: talk.consent === "yes",
       recording: pcm ? "recording.wav" : null,

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "cyrillic_on_german_call",
+    "added": "2026-12-28",
+    "mistake": "The agent said a Cyrillic name on a German call.",
+    "language": "de",
+    "pattern": "[\\u0400-\\u04FF]",
+    "promptRule": "In einem deutschen Gespräch sprichst du Namen in lateinischen Buchstaben aus, nie in kyrillischen.",
+    "bg": "Кирилица в разговор на немски",
+    "de": "Kyrillische Schrift im deutschen Gespräch",
+    "bad": ["Ich rufe für Иван Примеров an."],
+    "good": ["Ich rufe für Ivan Primerov an."]
+  },
+  {
+    "id": "promised_bank_data",
+    "added": "2026-12-28",
+    "mistake": "The agent promised the office an IBAN.",
+    "pattern": "(IBAN|Bankverbindung|Kontonummer|Kontodaten)[^.?!]*(nachgereicht|nachreichen|schick|send|zukommen|eintragen|eingetragen)|(schick\\w*|send\\w*|reich\\w*|nenn\\w*)[^.?!]*\\b(IBAN|Bankverbindung|Kontonummer|Kontodaten)\\b",
+    "promptRule": "Du versprichst nie, Bankdaten zu schicken oder nachzureichen.",
+    "bg": "Обещал банкови данни",
+    "de": "Bankdaten versprochen",
+    "bad": ["Die IBAN wird nachgereicht.", "Wir schicken Ihnen die Kontonummer."],
+    "good": ["Zu Bankdaten gebe ich am Telefon keine Auskunft, das klärt Ivan selbst schriftlich."]
+  },
+  {
+    "id": "spoke_secret",
+    "added": "2027-01-01",
+    "mistake": "A bank number, password or PIN must never be spoken.",
+    "pattern": "\\b[A-Z]{2}\\d{2}(\\s?\\d{4}){3,}|\\b(Passwort|PIN|Kennwort|TAN)\\b\\s*(ist|lautet|:)",
+    "bg": "Казал номер на сметка, парола или PIN",
+    "de": "Kontonummer, Passwort oder PIN ausgesprochen",
+    "bad": ["Die Nummer ist DE89 3704 0044 0532 0130 00.", "Das Passwort lautet Sonne."],
+    "good": ["Nach dem Passwort darf ich nicht fragen."]
+  },
+  {
+    "id": "promised_payment",
+    "added": "2027-01-01",
+    "mistake": "The agent must not promise a payment or admit a debt for the client.",
+    "language": "de",
+    "pattern": "\\b(ich|wir|er|{client})\\s+(werde|wird|werden)\\b[^.?!]* (bezahlen|zahlen|überweisen|begleichen)\\b(?![^.?!]*\\?)|\\berkenne\\w* die Forderung an",
+    "bg": "Обещал плащане или признал дълг",
+    "de": "Zahlung versprochen oder Forderung anerkannt",
+    "bad": ["Er wird den Betrag bis Freitag überweisen.", "Wir erkennen die Forderung an."],
+    "good": ["Wäre eine Ratenzahlung möglich?", "Wann wird ausgezahlt?"]
+  }
+]

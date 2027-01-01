@@ -31,7 +31,7 @@ import {
   type PendingCall,
   type PhoneReportView,
 } from "./job"
-import { berlinTime, phoneReportText, timeText, type OfferedTime } from "./report"
+import { type PhoneReport, berlinTime, phoneReportText, timeText, type OfferedTime } from "./report"
 
 /**
  * The phone consultant and the case spine. No table of its own: a call is a
@@ -217,12 +217,13 @@ async function finish(
   outcome: string,
   offers: OfferedTime[] = [],
   vollmacht?: { required: boolean; email: string; reason: string },
+  check?: PhoneReport["check"],
 ): Promise<boolean> {
   const mark = crypto.randomUUID()
   const saved = await repository.appendAudit(
     caseId,
     PHONE_FINISHED,
-    { callId, outcome, mark, ...(offers.length ? { offers } : {}), ...(vollmacht?.required ? { vollmacht } : {}) },
+    { callId, outcome, mark, ...(offers.length ? { offers } : {}), ...(vollmacht?.required ? { vollmacht } : {}), ...(check ? { redhead: { status: check.status, notes: check.notes.map((note) => note.id) } } : {}) },
     { idempotencyKey: `phone-finished:${callId}` },
   )
   return saved.data?.metadata.mark === mark
@@ -308,7 +309,7 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   // Not filed: the call stays open and the report is fetched again next time.
   if (saved.error || !saved.data) return { state: "unreachable" }
   const power = { required: report.vollmacht_required, email: report.vollmacht_email, reason: report.vollmacht_reason }
-  const first = await finish(repository, caseId, callId, report.outcome, report.offers, power)
+  const first = await finish(repository, caseId, callId, report.outcome, report.offers, power, report.check)
   let reminderSaved: boolean | null = null
   if (first && report.appointment) {
     const task = await repository.createTask(caseId, { type: "reminder", dueAt: berlinTime(report.appointment.date, report.appointment.time) })
