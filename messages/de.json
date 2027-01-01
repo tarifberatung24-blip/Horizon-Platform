@@ -1343,6 +1343,7 @@
       "letters": "Briefe",
       "overview": "Übersicht"
     },
+    "shareFailed": "Das Teilen hat nicht geklappt. Bitte teile es noch einmal.",
     "emailAsk": "Was soll in der E-Mail stehen?",
     "emailWriting": "Die E-Mail wird geschrieben …",
     "letterHint": "Wenn du das Schreiben hast, lade es mit 📎 neben dem Eingabefeld hoch. Ich lese Absender, Frist und Rechtsgrundlage und gebe dir eine konkrete Antwort mit Entwurf.",

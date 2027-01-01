@@ -147,6 +147,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/schufa/extract", methods: ["POST"], summary: "Reads the text out of an uploaded SCHUFA data copy." },
   { path: "/api/service-requests", methods: ["POST"], summary: "What actually happened to a persisted request after saving." },
   { path: "/api/service-requests/claim", methods: ["POST"], summary: "" },
+  { path: "/api/share-target", methods: ["POST"], summary: "\"Share\" → HORIZON is handled on the device by `public/sw.js`, which never lets" },
   { path: "/api/steuer/pdf", methods: ["POST"], summary: "Readiness-only endpoint for the legacy Steuer PDF path." },
   { path: "/api/voice/[locale]/[id]", methods: ["GET"], summary: "Serves one recorded voice explanation (`public/audio/guide/<locale>/<id>.mp3`)." },
   { path: "/api/vollmacht/campaign-events", methods: ["POST"], summary: "" },

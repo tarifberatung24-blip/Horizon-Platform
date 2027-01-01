@@ -30,6 +30,7 @@ import { detectPhoneTask, matchOffer, type PhoneReportView } from "@/lib/horizon
 import { detectServiceIntent, type ChatService, type ServiceIntent } from "@/lib/chat/service-intent"
 import { MAX_CHAT_MESSAGE, MAX_PASTED_CHARS, PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { conversationContext, detectLetterTurn } from "@/lib/chat/email-intent"
+import { takeSharedContent } from "@/lib/chat/shared-intake"
 import { routeDocument } from "@/lib/chat/document-router"
 import { chatReducer, initialChatState, isRunActive, type ChatItem, type DocumentItem, type EmailItem, type MissingItem, type TaskItem } from "@/lib/chat/state"
 import { firstTaskUiCopy, getFirstTask } from "@/lib/onboarding/first-task"
@@ -257,6 +258,7 @@ export function ChatDashboard({
 
   const nextId = () => `item-${(counter.current += 1)}`
 
+
   /** Stores what no other route stores, so the conversation reopens complete. */
   function keep(card: ChatCard, title: string) {
     titleRef.current ||= title.slice(0, 60)
@@ -362,6 +364,31 @@ export function ChatDashboard({
       dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "unavailable" } })
     }
   }
+
+  // What was shared to the app from another one: a text waits in the message box
+  // for the user to send, a picture or PDF is read like an attached one.
+  const takingShare = useRef(false)
+  useEffect(() => {
+    if (takingShare.current) return
+    takingShare.current = true
+    try {
+      const url = new URL(window.location.href)
+      if (url.searchParams.get("share") === "failed") {
+        say(copy.shareFailed)
+        url.searchParams.delete("share")
+        window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+      }
+    } catch {
+      // The address is only a convenience.
+    }
+    void takeSharedContent().then(async (shared) => {
+      if (!shared) return
+      if (shared.text) setDraft((current) => [current, shared.text].filter(Boolean).join("\n"))
+      for (const file of shared.files) await sendFile(file)
+    })
+    // Once, when the chat opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function rerouteDocument(id: string, kind: DocumentKind) {
     const file = documentFilesRef.current.get(id)
