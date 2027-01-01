@@ -39,8 +39,8 @@ const render = (props: Partial<React.ComponentProps<typeof ReplyDraftSend>> = {}
 describe("ReplyDraftSend", () => {
   it("shows the Horizon origin line inside the editable reply text", () => {
     const html = render({ suggestedRecipient: "leistungen@jobcenter.de" })
-    expect(html).toContain("Gesendet über Horizon")
-    expect(html).toMatch(/<textarea[^>]*>[^<]*Gesendet über Horizon/)
+    expect(html).toContain("Gesendet über die Plattform HORIZON")
+    expect(html).toMatch(/<textarea[^>]*>[^<]*Gesendet über die Plattform HORIZON/)
   })
 
   it("prefills the suggested recipient in an editable input", () => {
