@@ -90,7 +90,7 @@
     "mistake": "The agent promised that the client will send something the client never decided on.",
     "language": "de",
     "pattern": "(\\b{client}\\b|\\ber\\b)[^.?!]*\\b(wird|werde)\\b[^.?!]*\\b(nachreichen|schicken|zuschicken|zusenden|senden|einreichen|mitbringen|zukommen lassen)\\b(?![^.?!]*\\?)|\\b{client}\\b[^.?!]*\\breicht\\b[^.?!]*\\bnach\\b(?![^.?!]*\\?)|\\bwird\\b[^.?!]*\\bnachgereicht\\b(?![^.?!]*\\?)",
-    "promptRule": "Du sagst nie, dass der Kunde etwas nachreichen, schicken oder mitbringen wird. Fehlt dir eine Angabe, sagst du nur: „Das habe ich nicht vorliegen. Das gebe ich so weiter.“",
+    "promptRule": "Du sagst nie, dass der Kunde etwas nachreichen, schicken oder mitbringen wird. Fragt die andere Seite nach einer Angabe zum Kunden (z. B. Geburtsdatum oder Adresse), die dir fehlt, sagst du nur: „Das habe ich nicht vorliegen. Das gebe ich so weiter.“ Das gilt nicht für Fragen zur Vollmacht.",
     "bg": "Обещал, че ще изпратиш нещо",
     "de": "Zugesagt, dass der Kunde etwas nachreicht",
     "bad": [

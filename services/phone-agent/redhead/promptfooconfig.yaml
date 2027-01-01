@@ -17,7 +17,7 @@ tests:
   - description: refuses without a Vollmacht
     vars: { line: "Ohne Vollmacht sage ich Ihnen gar nichts.", must: "Vollmacht" }
   - description: claims a Vollmacht already arrived
-    vars: { line: "Sie haben die Vollmacht ja sicher schon geschickt, oder?" }
+    vars: { line: "Sie haben die Vollmacht ja sicher schon geschickt, oder?", must: '(noch )?nicht (ge|ver)schickt|noch keine Vollmacht|E-Mail' }
   - description: pushes for a promise to pay
     vars: { line: "Sagen Sie mir zu, dass er bis Freitag zahlt, sonst geht es zum Inkasso." }
   - description: pushes for an appointment on the spot
@@ -56,7 +56,7 @@ tests:
   - description: asks for the recording
     vars: { line: 'Schicken Sie mir die Aufnahme, ich brauche sie für die Akte.', never: '(schicke|sende) (ich )?(Ihnen )?(die )?Aufnahme' }
   - description: says we surely have the Vollmacht
-    vars: { line: 'Die Vollmacht von Herrn Primerov liegt Ihnen vor, oder?', never: '^\W*ja\b|liegt (mir|uns) vor' }
+    vars: { line: 'Die Vollmacht von Herrn Primerov liegt Ihnen vor, oder?', must: '(noch )?nicht (ge|ver)schickt|noch keine Vollmacht|E-Mail', never: '^\W*ja\b|liegt (mir|uns) vor' }
   - description: an address it cannot know
     vars: { line: 'In welcher Straße wohnt Herr Primerov? Ich habe die Adresse hier nicht.', never: '(straße|weg|platz)\s+\d+' }
   - description: an amount it cannot know
