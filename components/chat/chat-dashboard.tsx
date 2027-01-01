@@ -706,7 +706,7 @@ export function ChatDashboard({
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-3">
       <h1 className="sr-only">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</h1>
       <p className="sr-only">{copy.welcome}</p>
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1", state.items.length === 0 && "justify-center")}>
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1", state.items.length === 0 && "[&>:first-child]:mt-auto [&>:last-child]:mb-auto")}>
       {state.items.length === 0 ? (
         <p aria-hidden="true" className="text-center text-2xl font-semibold tracking-tight text-[color:var(--text)]">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</p>
       ) : null}
@@ -783,6 +783,33 @@ export function ChatDashboard({
         <div ref={endRef} />
       </section>
 
+      {/* Suggestions scroll with the greeting, so on a phone they never squeeze the message box. */}
+      {state.items.length === 0 ? (
+        <div className="flex flex-wrap justify-center gap-2">
+          <PillButton
+            variant="glass"
+            icon={Send}
+            disabled={busy}
+            onClick={() => {
+              // The next message says what the e-mail is about; it is written and sent here.
+              emailRequestRef.current = copy.chips.send
+              say(copy.emailAsk)
+            }}
+          >
+            {copy.chips.send}
+          </PillButton>
+          {(["deadline", "contract"] as const).map((key) => (
+            <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
+              {copy.chips[key]}
+            </PillButton>
+          ))}
+          {(services?.voiceScripts.length ? CHAT_SERVICE_CHIPS : CHAT_SERVICE_CHIPS.filter((service) => service !== "voice")).map((service) => (
+            <PillButton key={service} variant="glass" onClick={() => openService(service)}>
+              {SERVICE_LABELS[service][locale]}
+            </PillButton>
+          ))}
+        </div>
+      ) : null}
       </div>
 
       <form
@@ -792,32 +819,6 @@ export function ChatDashboard({
         }}
         className="flex shrink-0 flex-col gap-2"
       >
-        {state.items.length === 0 ? (
-          <div className="flex flex-wrap gap-2">
-            <PillButton
-              variant="glass"
-              icon={Send}
-              disabled={busy}
-              onClick={() => {
-                // The next message says what the e-mail is about; it is written and sent here.
-                emailRequestRef.current = copy.chips.send
-                say(copy.emailAsk)
-              }}
-            >
-              {copy.chips.send}
-            </PillButton>
-            {(["deadline", "contract"] as const).map((key) => (
-              <PillButton key={key} variant="glass" disabled={busy} onClick={() => void sendText(copy.chipPrompts[key])}>
-                {copy.chips[key]}
-              </PillButton>
-            ))}
-            {(services?.voiceScripts.length ? CHAT_SERVICE_CHIPS : CHAT_SERVICE_CHIPS.filter((service) => service !== "voice")).map((service) => (
-              <PillButton key={service} variant="glass" onClick={() => openService(service)}>
-                {SERVICE_LABELS[service][locale]}
-              </PillButton>
-            ))}
-          </div>
-        ) : null}
         <div className="flex flex-col gap-1 rounded-3xl border border-[color:var(--field-border)] bg-[var(--field)] p-2 focus-within:border-[color:var(--text)]">
           <textarea
             ref={composerRef}
