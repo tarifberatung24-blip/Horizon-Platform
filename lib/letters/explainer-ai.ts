@@ -217,10 +217,10 @@ async function explainWithProvider(provider: LetterExplainerProvider, text: stri
   }
 }
 
-export async function explainLetterWithAi(text: string, locale: LetterLocale, today: Date = new Date()): Promise<unknown> {
+export async function explainLetterWithAi(text: string, locale: LetterLocale, today: Date = new Date(), correction = ""): Promise<unknown> {
   const provider = letterExplainerProvider()
   if (!provider) throw new Error("AI_PROVIDER_NOT_CONFIGURED")
-  const system = letterExplainerPrompt(locale, today.toISOString().slice(0, 10))
+  const system = [letterExplainerPrompt(locale, today.toISOString().slice(0, 10)), correction].filter(Boolean).join("\n")
   // The small Groq model now and then returns broken JSON; one more try nearly always works.
   const answer = await explainWithProvider(provider, text, system)
   // The model often sets replyNeeded=false and leaves the draft empty. The draft is part of

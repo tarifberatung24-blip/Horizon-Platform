@@ -1,6 +1,11 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lineFindings, redheadCheck, RULES } from "../redhead/check.mjs";
 import { callPrompt } from "../prompts.mjs";
+import { learn, readLessons } from "../redhead/learned.mjs";
+import { reportPrompt } from "../prompts.mjs";
 import { ownerReport } from "../redhead/report.mjs";
 
 const job = { client: "Ivan Primerov", callee: "Jobcenter Muster", task: "Frag nach dem Bescheid.", context: "", callLanguage: "de", reportLanguage: "bg" };
@@ -59,5 +64,23 @@ describe("the owner's report", () => {
     expect(text).toContain("Проверени разговори: 3. Минали: 1. Върнати с бележки: 2. Без проверка (нямало разговор или стари): 1.");
     expect(text.split("## Остава")[1]).toContain("Не се е представил: 1 пъти, последно 2027-01-02");
     expect(text.split("## Остава")[1]).not.toContain("банкови");
+  });
+});
+
+describe("learning from every check", () => {
+  const plan = { goal: "g", questions: [], constraints: [], facts: [] };
+  const returned = (...list) => ({ status: "returned", notes: list.map((id) => ({ id, quote: "Иван Примеров, 540 Euro" })) });
+
+  it("reminds the next call of what was caught, counting how often", async () => {
+    const folder = await mkdtemp(path.join(tmpdir(), "redhead-"));
+    expect(callPrompt(job, plan)).not.toContain("ACHTUNG");
+    await learn(folder, returned("vollmacht_claimed", "unsaid_number"));
+    await learn(folder, returned("vollmacht_claimed"));
+    await learn(folder, { status: "passed", notes: [] });
+    const next = { ...job, lessons: await readLessons(folder) };
+    expect(callPrompt(next, plan)).toContain("ACHTUNG, das ist schon 2-mal passiert: Behaupte nie, eine Vollmacht");
+    expect(reportPrompt(next, plan, [])[0].content).toContain("das ist schon 1-mal passiert: Schreib in den Bericht nur Zahlen");
+    // Only the kind of mistake is kept, nothing that was said.
+    expect(await readFile(path.join(folder, "lessons.json"), "utf8")).not.toMatch(/Иван|540/);
   });
 });

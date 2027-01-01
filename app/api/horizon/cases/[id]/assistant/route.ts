@@ -1,3 +1,4 @@
+import { checkedStream } from "@/lib/letters/redhead"
 import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { buildCaseAssistantSystemPrompt } from "@/lib/horizon/ai/prompt"
@@ -121,7 +122,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     if (result.notice) headers["x-horizon-provider-notice"] = result.notice
     if (gate.apply) headers["x-horizon-disclosure-lang"] = gate.language
-    return new Response(result.stream, { headers })
+    // RedHead: a date or amount that is in neither the case nor the talk gets a note under the answer.
+    const known = [system, ...forwarded.map((message) => message.content)].join("\n")
+    return new Response(checkedStream(result.stream, known, context.data.conversationLocale === "de" ? "de" : "bg"), { headers })
   } catch (error) {
     const known = error instanceof ProviderCallError
       || (error instanceof Error && /^(AI_PROVIDER_[A-Z0-9_]+|AI_CREDENTIAL_[A-Z0-9_]+)$/.test(error.message))
