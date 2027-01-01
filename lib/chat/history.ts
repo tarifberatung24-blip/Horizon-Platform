@@ -21,6 +21,9 @@ import { requestRecipient } from "./email-intent"
 import { phoneReportView, type PendingCall } from "@/lib/horizon/phone/job"
 import type { OfferedTime } from "@/lib/horizon/phone/report"
 import { FOLLOW_UP_DAYS, MAIL_READ_KEY, MAIL_REPLY_KEY, MAIL_SENT_TEXT_KEY, parseReading, parseReply } from "@/lib/horizon/inbound/message"
+import { CHAT_CARD_KEY, parseChatCard } from "./chat-card"
+import type { RoutedDocumentData } from "./document-router"
+import type { DocumentKind } from "./document-kind"
 import type { ChatItem } from "./state"
 import { EMAIL_MESSAGE_KEY, LETTER_MESSAGE_KEY, SENT_MESSAGE_KEY, parseStoredEmail } from "./stored-email"
 
@@ -40,6 +43,18 @@ export function buildChatHistory(input: { caseId: string; messages: readonly His
   const readings = new Map(input.messages.flatMap((message) => (message.idempotencyKey?.startsWith(MAIL_READ_KEY) ? [[message.idempotencyKey.slice(MAIL_READ_KEY.length), parseReading(message.content)] as const] : [])))
   let request = ""
   input.messages.forEach((message, index) => {
+    if (message.idempotencyKey?.startsWith(CHAT_CARD_KEY)) {
+      const stored = parseChatCard(message.content)
+      if (!stored) return
+      const item: ChatItem =
+        stored.kind === "user"
+          ? { id: `msg-${message.id}`, kind: "user", text: stored.text }
+          : stored.kind === "service"
+            ? { id: stored.id, kind: "service", service: stored.service, search: stored.search, restored: true }
+            : { id: `document-${stored.documentId}`, kind: "document", filename: stored.filename, documentId: stored.documentId, phase: "ready", documentKind: stored.documentKind as DocumentKind | null, result: stored.result as unknown as RoutedDocumentData, failure: null, uploadCode: null }
+      if (!entries.some((entry) => entry.item.id === item.id)) entries.push({ at: Date.parse(message.createdAt) || 0, order: index, item })
+      return
+    }
     const key = message.role === "assistant" ? message.idempotencyKey ?? "" : ""
     if (key.startsWith(SENT_MESSAGE_KEY) || key.startsWith(MAIL_READ_KEY)) return
     if (message.role === "user") request = message.content

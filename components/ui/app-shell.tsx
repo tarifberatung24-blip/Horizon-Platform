@@ -26,6 +26,7 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { HorizonWordmark } from "@/components/brand/horizon-wordmark"
 import { glassSurface } from "@/components/ui/desk"
+import { ShellHistoryContext, ShellHistoryList, type ShellHistory } from "@/components/ui/shell-history"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath, stripLocale } from "@/lib/i18n/routing"
 import { isDestinationActive, navGroups, type NavDestinationId } from "@/lib/navigation/horizon-nav"
@@ -109,6 +110,9 @@ export function LightAppShell({
   const view = useSearchParams()?.get("view") ?? null
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
+  const [history, setHistory] = useState<ShellHistory | null>(null)
+  // The chat fills the screen like a chat app: its history sits in the sidebar, only the messages scroll.
+  const isChat = activePath === "/dashboard" && !view
 
   useEffect(() => {
     try {
@@ -188,9 +192,13 @@ export function LightAppShell({
           ) : null}
         </div>
 
+        {history && !iconOnly ? <ShellHistoryList history={history} onNavigate={() => setMobileOpen(false)} /> : null}
+
+        {(() => {
+          const nav = (
         <nav
           aria-label={t.appShell.navigation}
-          className={cn("no-scrollbar min-h-0 flex-1 overflow-y-auto", iconOnly ? "w-full" : "")}
+          className={cn("no-scrollbar min-h-0 overflow-y-auto", history && !iconOnly ? "max-h-[40dvh]" : "flex-1", iconOnly ? "w-full" : "")}
         >
           {navGroups.map((group, index) => (
             <div key={group.id} className={cn(iconOnly ? "flex flex-col items-center" : "mb-3")}>
@@ -227,6 +235,15 @@ export function LightAppShell({
           ))}
           {iconOnly ? null : navExtra}
         </nav>
+          )
+          // Beside the history the other pages fold into one line, so the conversations keep the room.
+          return history && !iconOnly ? (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center rounded-full px-3.5 text-sm font-semibold text-[color:var(--text)] hover:bg-[var(--chip-hover)]">{t.chat.history.menu}</summary>
+              {nav}
+            </details>
+          ) : nav
+        })()}
 
         <div className={cn("w-full space-y-2 border-t border-[color:var(--glass-border)] pt-3", iconOnly && "flex flex-col items-center")}>
           {iconOnly ? null : sidebarFooter}
@@ -261,8 +278,9 @@ export function LightAppShell({
   }
 
   return (
-    <div className="horizon-light min-h-dvh p-3 sm:p-4">
-      <div className="mx-auto flex w-full max-w-[1440px] items-start gap-4">
+    <ShellHistoryContext.Provider value={setHistory}>
+    <div className={cn("horizon-light p-3 sm:p-4", isChat ? "flex h-dvh flex-col overflow-hidden" : "min-h-dvh")}>
+      <div className={cn("mx-auto flex w-full max-w-[1440px] gap-4", isChat ? "min-h-0 flex-1 items-stretch" : "items-start")}>
         <aside
           aria-label={t.appShell.navigation}
           className={cn(
@@ -276,11 +294,12 @@ export function LightAppShell({
           {renderSidebar(collapsed)}
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className={cn("flex min-w-0 flex-1 flex-col gap-4", isChat && "min-h-0")}>
           <header
             className={cn(
               glassSurface,
               "flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius)] px-4 py-3 sm:px-5",
+              isChat && "border-0 bg-transparent p-0 shadow-none backdrop-blur-none sm:px-0",
             )}
           >
             <div className="flex min-w-0 items-center gap-3">
@@ -292,7 +311,7 @@ export function LightAppShell({
               >
                 <PanelLeftOpen className="size-5" aria-hidden="true" />
               </button>
-              <div className="min-w-0">
+              <div className={cn("min-w-0", isChat && "sr-only")}>
                 <p className="truncate text-base font-semibold text-[color:var(--text)] sm:text-lg">{greeting}</p>
                 {activePath === "/dashboard" ? (
                   <p className="hidden truncate text-xs text-[color:var(--text-muted)] sm:block">{t.chat.welcome}</p>
@@ -338,7 +357,7 @@ export function LightAppShell({
             </Link>
           ) : null}
 
-          <main id={mainId} tabIndex={-1} className="min-w-0 flex-1 focus-visible:outline-none">
+          <main id={mainId} tabIndex={-1} className={cn("min-w-0 flex-1 focus-visible:outline-none", isChat && "min-h-0")}>
             {children}
           </main>
         </div>
@@ -356,5 +375,6 @@ export function LightAppShell({
         </SheetContent>
       </Sheet>
     </div>
+    </ShellHistoryContext.Provider>
   )
 }

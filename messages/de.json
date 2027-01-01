@@ -1329,6 +1329,14 @@
     },
     "themeLight": "Helles Design",
     "themeDark": "Dunkles Design",
+    "history": {
+      "new": "Neuer Chat",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "week": "Letzte 7 Tage",
+      "older": "Älter",
+      "menu": "Menü"
+    },
     "recent": {
       "title": "Zuletzt",
       "cases": "Offene Fälle",

@@ -71,6 +71,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
   { path: "/api/horizon/cases/[id]/letter", methods: ["GET"], summary: "P14 — owner-scoped download of the newest generated Kündigung letter." },
   { path: "/api/horizon/cases/[id]/tax-form", methods: ["GET"], summary: "P15 — owner-scoped download of the newest generated tax form." },
   { path: "/api/horizon/chat", methods: ["POST"], summary: "POST /api/horizon/chat — one text turn of the chat-first dashboard." },
+  { path: "/api/horizon/chat/card", methods: ["POST"], summary: "Title of a conversation this card opens." },
   { path: "/api/horizon/chat/letter", methods: ["POST"], summary: "POST /api/horizon/chat/letter — files an already explained letter in the chat's case." },
   { path: "/api/horizon/jobs/cv", methods: ["POST"], summary: "POST /api/horizon/jobs/cv — improves the wording of a CV with the EU-hosted AI." },
   { path: "/api/horizon/jobs/profile", methods: ["GET", "POST", "DELETE"], summary: "/api/horizon/jobs/profile — the signed-in person's own job seeker profile." },

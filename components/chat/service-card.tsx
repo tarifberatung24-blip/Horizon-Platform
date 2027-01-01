@@ -97,8 +97,11 @@ export function ServiceCard({
   search,
   context,
   onOpen,
+  restored = false,
 }: {
   service: ChatService
+  /** Read back from the history: the chat itself decides where to scroll. */
+  restored?: boolean
   search?: ServiceIntent["search"]
   context?: ChatServiceContext
   onOpen: (service: ChatService) => void
@@ -108,9 +111,10 @@ export function ServiceCard({
 
   // A service is taller than a message: show its beginning, not its end.
   useEffect(() => {
+    if (restored) return
     const timer = window.setTimeout(() => ref.current?.scrollIntoView?.({ block: "start" }), 60)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [restored])
 
   return (
     <div ref={ref} data-service={service} className="w-full scroll-mt-4">
