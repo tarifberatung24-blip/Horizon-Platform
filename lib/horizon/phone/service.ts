@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto"
 import type { CaseEngineRepository } from "@/lib/horizon/case"
+import type { CaseAuditEvent } from "@/lib/horizon/case/contract"
+import { mandateLine, type SentMandate } from "@/lib/horizon/vollmacht/mandate"
 import { chatCaseTitle } from "@/lib/chat/turn"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import type { CallState, PhoneJob, StartResult } from "./agent-client"
@@ -8,6 +10,7 @@ import {
   CALL_CAP_MS,
   callCapExceeded,
   callStartedAt,
+  CONTEXT_MAX,
   isAhead,
   matchCase,
   normalizePhoneNumber,
@@ -18,6 +21,7 @@ import {
   PHONE_REPORT_KEY,
   phoneReportKey,
   phoneReportView,
+  openVollmacht,
   PHONE_REQUESTED,
   redactNumber,
   suggestCallee,
@@ -27,7 +31,7 @@ import {
   type PendingCall,
   type PhoneReportView,
 } from "./job"
-import { berlinTime, phoneReportText, timeText, type OfferedTime } from "./report"
+import { type PhoneReport, berlinTime, phoneReportText, timeText, type OfferedTime } from "./report"
 
 /**
  * The phone consultant and the case spine. No table of its own: a call is a
@@ -35,6 +39,8 @@ import { berlinTime, phoneReportText, timeText, type OfferedTime } from "./repor
  * reminder on the case. Everything goes through the caller's own session (RLS).
  */
 export type PhoneAgent = { send(job: PhoneJob): Promise<StartResult>; read(callId: string): Promise<CallState> }
+/** The signed and sent Vollmacht of a case, null when there is none that still holds. */
+export type MandateLookup = (caseId: string) => Promise<SentMandate | null>
 
 export type PhonePreview = {
   caseId: string | null
@@ -92,10 +98,10 @@ export type StartCallInput = {
 
 export type StartCallResult =
   | { status: "started"; caseId: string }
-  | { status: "invalid_number" | "case_not_found" | "not_saved" | "number_not_allowed" | "rejected" | "line_busy" }
+  | { status: "invalid_number" | "case_not_found" | "not_saved" | "number_not_allowed" | "rejected" | "line_busy" | "vollmacht_missing" }
 
 /** The person said yes: record it, then hand the job over. Nothing rings without the record. */
-export async function startCall(repository: CaseEngineRepository, agent: PhoneAgent, input: StartCallInput): Promise<StartCallResult> {
+export async function startCall(repository: CaseEngineRepository, agent: PhoneAgent, input: StartCallInput, mandate?: MandateLookup): Promise<StartCallResult> {
   const number = normalizePhoneNumber(input.number)
   if (!number) return { status: "invalid_number" }
 
@@ -117,7 +123,7 @@ export async function startCall(repository: CaseEngineRepository, agent: PhoneAg
   const material = await loadMaterial(repository, caseId)
   if (!material) return { status: "case_not_found" }
 
-  return ring(repository, agent, caseId, material, { ...input, number }, { number: redactNumber(number) })
+  return ring(repository, agent, caseId, material, { ...input, number }, { number: redactNumber(number) }, mandate)
 }
 
 export type ChooseTimeInput = {
@@ -137,7 +143,7 @@ const choiceText = {
 }
 
 /** The person chose one of the offered times (or none of them): the consultant rings the same office again. */
-export async function chooseTime(repository: CaseEngineRepository, agent: PhoneAgent, { caseId, callId, choice, locale, client }: ChooseTimeInput): Promise<ChooseTimeResult> {
+export async function chooseTime(repository: CaseEngineRepository, agent: PhoneAgent, { caseId, callId, choice, locale, client }: ChooseTimeInput, mandate?: MandateLookup): Promise<ChooseTimeResult> {
   const audit = (await repository.listAudit(caseId)).data ?? []
   const first = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)
   if (!first) return { status: "case_not_found" }
@@ -153,7 +159,7 @@ export async function chooseTime(repository: CaseEngineRepository, agent: PhoneA
   const callee = String(first.metadata.callee ?? "")
   const task = "wish" in choice ? choiceText[locale].wish(choice.wish) : choiceText[locale].time(timeText(choice))
   const callLanguage = first.metadata.callLanguage as CallLanguage
-  const started = await ring(repository, agent, caseId, material, { callId: next, follows: callId, confirm, client, callee, task, callLanguage, locale }, { number: first.metadata.number, follows: callId })
+  const started = await ring(repository, agent, caseId, material, { callId: next, follows: callId, confirm, client, callee, task, callLanguage, locale }, { number: first.metadata.number, follows: callId }, mandate)
   return started.status === "started" ? { ...started, call: { callId: next, callee } } : { status: started.status }
 }
 
@@ -165,8 +171,14 @@ function nextCallId(callId: string, tries: number): string {
 type Ring = Pick<StartCallInput, "callId" | "callee" | "task" | "callLanguage" | "locale" | "client"> & Pick<PhoneJob, "number" | "follows" | "confirm">
 
 /** Records the person's yes, then hands the job over. */
-async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId: string, material: CaseMaterial, input: Ring, record: Record<string, unknown>): Promise<StartCallResult> {
+async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId: string, material: CaseMaterial, input: Ring, record: Record<string, unknown>, mandate?: MandateLookup): Promise<StartCallResult> {
   const { callId, callee, task, callLanguage, locale, client, number, follows, confirm } = input
+  // An office that asked for a Vollmacht is rung again only once a valid one has gone out to it.
+  let sent_mandate: SentMandate | null = null
+  if (askedForVollmacht((await repository.listAudit(caseId)).data ?? [], callee)) {
+    sent_mandate = (await mandate?.(caseId)) ?? null
+    if (!sent_mandate) return { status: "vollmacht_missing" }
+  }
   const recorded = await repository.appendAudit(caseId, PHONE_REQUESTED, { callId, callee, callLanguage, locale, ...record }, { idempotencyKey: `phone-call:${callId}` })
   if (recorded.error) return { status: "not_saved" }
 
@@ -178,7 +190,7 @@ async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId:
     client,
     callee,
     task,
-    context: buildCallContext(material),
+    context: sent_mandate ? `${mandateLine(sent_mandate)}\n\n${buildCallContext(material)}`.slice(0, CONTEXT_MAX) : buildCallContext(material),
     callLanguage,
     reportLanguage: locale,
   })
@@ -190,15 +202,35 @@ async function ring(repository: CaseEngineRepository, agent: PhoneAgent, caseId:
   return { status: "started", caseId }
 }
 
+/** Whether an earlier call of this case to this office brought back a wish for a Vollmacht. */
+function askedForVollmacht(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[], callee: string): boolean {
+  const name = (value: unknown) => String(value ?? "").trim().toLowerCase()
+  const asked = openVollmacht(audit)
+  return audit.some((event) => event.action === PHONE_REQUESTED && asked.has(String(event.metadata.callId)) && name(event.metadata.callee) === name(callee))
+}
+
 /** Closes a call once. Returns true for the one caller that closed it. */
-async function finish(repository: CaseEngineRepository, caseId: string, callId: string, outcome: string, offers: OfferedTime[] = []): Promise<boolean> {
+async function finish(
+  repository: CaseEngineRepository,
+  caseId: string,
+  callId: string,
+  outcome: string,
+  offers: OfferedTime[] = [],
+  vollmacht?: { required: boolean; email: string; reason: string },
+  check?: PhoneReport["check"],
+): Promise<boolean> {
   const mark = crypto.randomUUID()
-  const saved = await repository.appendAudit(caseId, PHONE_FINISHED, { callId, outcome, mark, ...(offers.length ? { offers } : {}) }, { idempotencyKey: `phone-finished:${callId}` })
+  const saved = await repository.appendAudit(
+    caseId,
+    PHONE_FINISHED,
+    { callId, outcome, mark, ...(offers.length ? { offers } : {}), ...(vollmacht?.required ? { vollmacht } : {}), ...(check ? { redhead: { status: check.status, notes: check.notes.map((note) => note.id) } } : {}) },
+    { idempotencyKey: `phone-finished:${callId}` },
+  )
   return saved.data?.metadata.mark === mark
 }
 
 /**
- * The cap: a call that stayed open past 15 minutes is closed as failed, with the reason in the
+ * The cap: a call that stayed open past it is closed as failed, with the reason in the
  * audit event. The age comes from the trail, so a restart cannot reset it.
  */
 async function giveUp(repository: CaseEngineRepository, caseId: string, callId: string, startedAt: string): Promise<boolean> {
@@ -227,16 +259,17 @@ export type PhoneOverview = { pending: (PendingCall & { caseId: string })[]; rep
 /** The person's calls across all their cases, newest first. */
 export async function listCalls(repository: CaseEngineRepository): Promise<PhoneOverview> {
   const [events, messages] = await Promise.all([
-    repository.listMyAudit([PHONE_REQUESTED, PHONE_FINISHED], 200),
+    repository.listMyAudit([PHONE_REQUESTED, PHONE_FINISHED, PHONE_GAVE_UP], 200),
     repository.listMyMessagesByKey(PHONE_REPORT_KEY, 30),
   ])
   const calleeOf = new Map((events.data ?? []).filter((event) => event.action === PHONE_REQUESTED).map((event) => [event.metadata.callId, String(event.metadata.callee ?? "")]))
   const caseOf = new Map((events.data ?? []).flatMap((event) => (event.caseId ? [[String(event.metadata.callId), event.caseId] as const] : [])))
   const offers = openOffers(events.data ?? [])
+  const power = openVollmacht(events.data ?? [])
   return {
     pending: openPhoneCalls(events.data ?? []).flatMap(({ callId, callee }) => (caseOf.has(callId) ? [{ callId, callee, caseId: caseOf.get(callId)! }] : [])),
     reports: (messages.data ?? []).flatMap((message) => {
-      const view = phoneReportView(message, offers)
+      const view = phoneReportView(message, offers, power)
       return view ? [{ ...view, caseId: message.caseId, callee: calleeOf.get(view.callId) ?? "", createdAt: message.createdAt }] : []
     }),
   }
@@ -247,24 +280,23 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   const audit = (await repository.listAudit(caseId)).data ?? []
   const open = openPhoneCalls(audit).find((call) => call.callId === callId)
   if (!open) {
-    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit)) ?? []).find((report) => report.callId === callId)
+    const stored = ((await repository.listMessages(caseId)).data ?? []).flatMap((message) => phoneReportView(message, openOffers(audit), openVollmacht(audit)) ?? []).find((report) => report.callId === callId)
     return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
   }
 
-  // The cap: past 15 minutes the call is closed as failed. The age comes from the audit trail,
-  // so a restart cannot reset it, and the reason lives in the event.
-  const startedAt = callStartedAt(audit, callId)
-  if (startedAt && callCapExceeded(startedAt)) {
-    await giveUp(repository, caseId, callId, startedAt)
-    return { state: "failed" }
-  }
-
+  // The consultant is always asked first: a report that is ready is filed however late we look.
   const now = await agent.read(callId)
   if (now.state === "failed" || now.state === "unknown") {
     await finish(repository, caseId, callId, now.state)
     return { state: now.state }
   }
-  if (now.state !== "done") return { state: now.state }
+  if (now.state !== "done") {
+    // The cap: the age comes from the audit trail, so a restart cannot reset it.
+    const startedAt = callStartedAt(audit, callId)
+    if (!startedAt || !callCapExceeded(startedAt)) return { state: now.state }
+    await giveUp(repository, caseId, callId, startedAt)
+    return { state: "failed" }
+  }
 
   const { report } = now
   const saved = await repository.addMessage(caseId, {
@@ -275,11 +307,24 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
   })
   // Not filed: the call stays open and the report is fetched again next time.
   if (saved.error || !saved.data) return { state: "unreachable" }
-  const first = await finish(repository, caseId, callId, report.outcome, report.offers)
+  const power = { required: report.vollmacht_required, email: report.vollmacht_email, reason: report.vollmacht_reason }
+  const first = await finish(repository, caseId, callId, report.outcome, report.offers, power, report.check)
   let reminderSaved: boolean | null = null
   if (first && report.appointment) {
     const task = await repository.createTask(caseId, { type: "reminder", dueAt: berlinTime(report.appointment.date, report.appointment.time) })
     reminderSaved = !task.error
   }
-  return { state: "done", filedNow: first, callId, text: saved.data.content, recording: report.recording, retold: report.retold, offers: report.offers.filter((offer) => isAhead(offer)), reminderSaved }
+  return {
+    state: "done",
+    filedNow: first,
+    callId,
+    text: saved.data.content,
+    recording: report.recording,
+    retold: report.retold,
+    offers: report.offers.filter((offer) => isAhead(offer)),
+    vollmachtRequired: power.required,
+    vollmachtEmail: power.email,
+    vollmachtReason: power.reason,
+    reminderSaved,
+  }
 }

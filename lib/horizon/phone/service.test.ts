@@ -33,7 +33,7 @@ function spine() {
       store.cases.push(row)
       return { data: row, error: null }
     },
-    listMyAudit: async () => ({ data: [...store.audit].reverse(), error: null }),
+    listMyAudit: async (actions: string[]) => ({ data: store.audit.filter((event) => actions.includes(String(event.action))).reverse(), error: null }),
     listMyMessagesByKey: async (prefix: string) => ({ data: store.messages.filter((item) => String(item.idempotencyKey).startsWith(prefix)).reverse(), error: null }),
     findCaseByServiceRequestId: async () => ({ data: null, error: null }),
   }
@@ -109,18 +109,34 @@ describe("a call from a case", () => {
     expect(await listCalls(base.repository)).toMatchObject({ pending: [] })
   })
 
-  it("closes a call that stayed open past the cap, once, with the reason in the audit", async () => {
+  const age = (ms: number) => {
+    base.store.audit.find((event) => event.action === "phone_call_requested")!.createdAt = new Date(Date.now() - ms).toISOString()
+  }
+
+  it.each([16 * 60_000, 30 * 60 * 60_000])("files a ready report however late the person looks (%i ms)", async (ms) => {
     await startCall(base.repository, agent(), input)
-    const started = base.store.audit.find((event) => event.action === "phone_call_requested")!
-    started.createdAt = new Date(Date.now() - 16 * 60_000).toISOString()
-    const phone = agent({ state: "calling" })
-    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
-    expect(phone.read).not.toHaveBeenCalled()
-    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
+    age(ms)
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", filedNow: true, reminderSaved: true })
+    expect(base.store.audit.some((event) => event.action === "phone_call_gave_up")).toBe(false)
+  })
+
+  it.each(["waiting", "calling", "unreachable"] as const)("keeps a %s call open after 16 minutes", async (state) => {
+    await startCall(base.repository, agent(), input)
+    age(16 * 60_000)
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state })
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(true)
+  })
+
+  it.each(["calling", "unreachable"] as const)("closes a %s call past the cap once, and it leaves the pending list", async (state) => {
+    await startCall(base.repository, agent(), input)
+    age(25 * 60 * 60_000)
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state: "failed" })
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state: "failed" })
     const gaveUp = base.store.audit.filter((event) => event.action === "phone_call_gave_up")
     expect(gaveUp).toHaveLength(1)
-    expect(gaveUp[0]).toMatchObject({ metadata: { callId: CALL, reason: "cap_exceeded", capMs: 15 * 60_000 } })
+    expect(gaveUp[0]).toMatchObject({ metadata: { callId: CALL, reason: "cap_exceeded", capMs: 24 * 60 * 60_000 } })
     expect(await isOpenCall(base.repository, "c1", CALL)).toBe(false)
+    expect(await listCalls(base.repository)).toMatchObject({ pending: [] })
   })
 
   it("finishes a call normally when the agent comes back before the cap", async () => {
@@ -152,6 +168,103 @@ it("writes the report in the person's language and knows summer time", () => {
   for (const part of ["**Разговор с Jobcenter**", "14.01.2027, 10:30, Zimmer 214", "• 60 евро", "• Прати молба"]) expect(text).toContain(part)
   expect(berlinTime("2027-07-14", "10:30")).toBe("2027-07-14T08:30:00.000Z")
   expect(berlinTime("2027-01-14", "10:30")).toBe("2027-01-14T09:30:00.000Z")
+})
+
+describe("the power of attorney (Vollmacht) the office asks for", () => {
+  const withPower = phoneReportSchema.parse({
+    outcome: "partly",
+    recording: false,
+    summary: "Инкасото иска пълномощно.",
+    clarified: [],
+    open: ["Изпрати пълномощно"],
+    appointment: null,
+    offers: [],
+    vollmacht_required: true,
+    vollmacht_email: "vollmacht@muster-inkasso.de",
+    vollmacht_reason: "Представител без пълномощно не говори по дела.",
+  })
+
+  it("keeps the three fields when the schema reads them", () => {
+    expect(withPower).toMatchObject({
+      vollmacht_required: true,
+      vollmacht_email: "vollmacht@muster-inkasso.de",
+      vollmacht_reason: "Представител без пълномощно не говори по дела.",
+    })
+  })
+
+  it("falls back to no power of attorney when the agent says nothing about one", () => {
+    const plain = phoneReportSchema.parse({ outcome: "solved", recording: false, summary: "Готово.", clarified: [], open: [], appointment: null, offers: [] })
+    expect(plain).toMatchObject({ vollmacht_required: false, vollmacht_email: "", vollmacht_reason: "" })
+  })
+
+  it("survives the whole trip from the agent to the case", async () => {
+    await startCall(base.repository, agent(), input)
+    const done = await checkCall(base.repository, agent({ state: "done", report: withPower }), "c1", CALL)
+    expect(done).toMatchObject({
+      state: "done",
+      filedNow: true,
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+    // The finished call carries it in the audit, and reading the case back keeps it.
+    const finished = base.store.audit.find((event) => event.action === "phone_call_finished")
+    expect(finished?.metadata).toMatchObject({
+      callId: CALL,
+      outcome: "partly",
+      vollmacht: { required: true, email: "vollmacht@muster-inkasso.de", reason: "Представител без пълномощно не говори по дела." },
+    })
+    const overview = await listCalls(base.repository)
+    expect(overview.reports[0]).toMatchObject({
+      callId: CALL,
+      caseId: "c1",
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+    // A second look at the same call reads it back from the case, not from the agent.
+    const again = await checkCall(base.repository, agent({ state: "calling" }), "c1", CALL)
+    expect(again).toMatchObject({
+      state: "done",
+      filedNow: false,
+      vollmachtRequired: true,
+      vollmachtEmail: "vollmacht@muster-inkasso.de",
+      vollmachtReason: "Представител без пълномощно не говори по дела.",
+    })
+  })
+})
+
+describe("ringing an office again that asked for a Vollmacht", () => {
+  const asked = phoneReportSchema.parse({ outcome: "partly", summary: "Иска пълномощно.", offers: [{ date: "2099-01-14", time: "10:30", place: "" }], vollmacht_required: true, vollmacht_email: "post@example.com" })
+  const sent = { sentAt: "2027-01-02T09:00:00Z", recipient: "post@example.com", reference: "HZN-1" }
+  const second = { ...input, callId: "33333333-3333-4333-8333-333333333333" }
+  const first = async () => {
+    await startCall(base.repository, agent(), input)
+    await checkCall(base.repository, agent({ state: "done", report: asked }), "c1", CALL)
+  }
+
+  it("does not ring before a signed Vollmacht has gone out, also not for a chosen time", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, second)).toEqual({ status: "vollmacht_missing" })
+    expect(await startCall(base.repository, phone, second, async () => null)).toEqual({ status: "vollmacht_missing" })
+    expect(await chooseTime(base.repository, phone, { caseId: "c1", callId: CALL, choice: { date: "2099-01-14", time: "10:30" }, locale: "bg", client: "Ivan Primerov" })).toEqual({ status: "vollmacht_missing" })
+    expect(phone.send).not.toHaveBeenCalled()
+  })
+
+  it("rings with the date and address of the sending in what the consultant knows", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, second, async () => sent)).toMatchObject({ status: "started" })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ context: expect.stringContaining("am 02.01.2027 per E-Mail an post@example.com geschickt") }))
+  })
+
+  it("leaves other offices alone", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, { ...second, callee: "Stadtwerke Muster" })).toMatchObject({ status: "started" })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ context: expect.not.stringContaining("Vollmacht verschickt") }))
+  })
 })
 
 describe("the second call that confirms a chosen time", () => {
@@ -189,5 +302,28 @@ describe("the second call that confirms a chosen time", () => {
     expect(phone.send).not.toHaveBeenCalled()
     await chooseTime(base.repository, phone, { ...choose, choice: { wish: "само следобед" } })
     expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ task: expect.stringContaining("само следобед"), confirm: undefined }))
+  })
+})
+
+describe("the RedHead stamp", () => {
+  const filed = async (extra: object) => {
+    await startCall(base.repository, agent(), input)
+    const report = phoneReportSchema.parse({ outcome: "solved", summary: "Готово.", ...extra })
+    return checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)
+  }
+
+  it("stands under a report that passed, and is kept on the case", async () => {
+    expect(await filed({ check: { status: "passed", notes: [] } })).toMatchObject({ text: expect.stringContaining("⛑️ Проверено") })
+    const audit = (await base.repository.listAudit("c1")).data ?? []
+    expect(audit.find((event) => event.action === "phone_call_finished")?.metadata.redhead).toEqual({ status: "passed", notes: [] })
+  })
+
+  it("shows the notes of a returned call with the words that caused them", async () => {
+    const check = { status: "returned", notes: [{ id: "promised_bank_data", bg: "Обещал банкови данни", de: "Bankdaten versprochen", quote: "Die IBAN wird nachgereicht." }] }
+    expect(await filed({ check })).toMatchObject({ text: expect.stringContaining("**⛑️ Върнато с бележки**\n• Обещал банкови данни: „Die IBAN wird nachgereicht.“") })
+  })
+
+  it("claims nothing for a call that was not checked", async () => {
+    expect(await filed({})).toMatchObject({ text: expect.not.stringContaining("⛑️") })
   })
 })

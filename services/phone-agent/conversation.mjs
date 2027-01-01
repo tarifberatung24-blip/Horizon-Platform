@@ -20,7 +20,7 @@ const CLOSING_MS = 15_000; // the longest a last sentence may take once the call
 const LIVE_START_FRAMES = 50; // a new listener starts this close to now
 const LIVE_MAX_FRAMES = 500; // and one who was away misses the rest
 const MAX_UTTERANCE_MS = 45_000;
-const RECORDING_WORDS = /mithör|mitzuhör|zuhör|слуша|przysłuch|ascult|listen|aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
+export const RECORDING_WORDS = /mithör|mitzuhör|zuhör|слуша|przysłuch|ascult|listen|aufnahme|aufnehm|aufgenommen|aufzeichn|mitschn|запис|запиш|nagr|înregistr|record/iu;
 
 export class Conversation {
   constructor({ job, plan, stt, tts, llm, maxCallMs = 15 * 60_000, log = () => {} }) {

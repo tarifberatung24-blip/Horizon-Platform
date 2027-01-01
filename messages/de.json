@@ -1237,6 +1237,7 @@
       "unknown": "Der Anruf bei {callee} hat nicht begonnen."
     },
     "problems": {
+      "vollmacht_missing": "Erst die Vollmacht unterschreiben und an die Stelle senden, dann rufe ich wieder an.",
       "answered": "Für diese Termine ist schon gewählt.",
       "invalid": "Prüfe die Felder.",
       "invalid_number": "Prüfe die Nummer. Möglich ist nur eine normale deutsche Nummer.",
@@ -1814,5 +1815,55 @@
         }
       ]
     }
+  },
+  "caseVollmacht": {
+    "title": "Vollmacht",
+    "unavailable": "Die Vollmacht kann gerade nicht vorbereitet werden.",
+    "missing": "Ich kann keine Vollmacht vorbereiten. Es fehlt:",
+    "notSaved": "Die Angaben wurden nicht gespeichert. Versuch es noch einmal.",
+    "save": "Speichern und vorbereiten",
+    "fields": {
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "street": "Straße und Nummer",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "institution": "Stelle",
+      "email": "E-Mail"
+    },
+    "status": {
+      "draft": "Entwurf, noch nicht unterschrieben",
+      "signed": "Unterschrieben. Nicht versendet.",
+      "revoked": "Widerrufen",
+      "expired": "Abgelaufen",
+      "unknown": "Status unklar"
+    },
+    "explain": [
+      "Du bevollmächtigst Vilislav Gitsov (VZG CONSULT), bei der Stelle zu diesem Vorgang nachzufragen.",
+      "Keine Anträge, Widersprüche, Kündigungen, Zahlungen oder Geldempfang.",
+      "Gilt 3 Monate und ist jederzeit widerrufbar.",
+      "Mit der Unterschrift wird nichts an die Stelle gesendet."
+    ],
+    "reason": "Warum die Stelle sie verlangt:",
+    "officeEmail": "E-Mail der Stelle:",
+    "download": "PDF öffnen",
+    "warning": "Das ist eine einfache elektronische Signatur. Bei Sozial- und Gesundheitsdaten kann die Stelle eine handschriftliche oder stärkere Signatur verlangen.",
+    "consent": "Ich habe das Dokument gelesen und will es mit einer einfachen elektronischen Signatur unterschreiben.",
+    "typeName": "Schreib deinen Namen:",
+    "draw": "Mit Finger oder Maus unterschreiben",
+    "clear": "Löschen",
+    "sign": "Ich unterschreibe",
+    "nameMismatch": "Der Name muss genau lauten: {name}",
+    "sent": "Unterschrieben und versendet",
+    "send": "An die Stelle senden",
+    "noGmail": "Gmail ist nicht verbunden.",
+    "connect": "Gmail verbinden",
+    "sendFailed": "Nicht gesendet. Versuch es noch einmal.",
+    "sendUnclear": "Unklar, ob die E-Mail raus ist. Sieh in „Gesendet“ nach, bevor du es wiederholst.",
+    "revoke": "Vollmacht widerrufen",
+    "revokeYes": "Ja, widerrufen",
+    "revokeWarning": "Die Stelle wird nicht automatisch informiert. Teile ihr den Widerruf mit.",
+    "revokeFailed": "Nicht widerrufen. Versuch es noch einmal.",
+    "signFailed": "Die Unterschrift wurde nicht gespeichert. Versuch es noch einmal."
   }
 }

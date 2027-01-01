@@ -27,6 +27,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const representativeInput = representative.kind === "vzg-consult"
       ? { kind: "vzg-consult" as const }
       : { kind: "other" as const, firstName: representative.firstName, lastName: representative.lastName, organization: representative.organization ?? "", address: representative.address, email: representative.email, phone: representative.phone }
+    // `mandatePurpose` is stored beside the customer fields and is not one of them.
+    const customer = { ...(document.customer_data as Record<string, unknown>) }
+    delete customer.mandatePurpose
     const input = vollmachtDraftSchema.safeParse({
       locale: "de",
       templateId: document.template_id,
@@ -34,7 +37,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       providerName: document.provider_name,
       providerContactEmail: document.provider_contact_email ?? "",
       representative: representativeInput,
-      customer: document.customer_data,
+      customer,
       authorityScope: document.authority_scope,
     })
     if (template && input.success) {

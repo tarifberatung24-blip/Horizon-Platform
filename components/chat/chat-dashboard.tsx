@@ -1,5 +1,6 @@
 "use client"
 
+import { letterStamp } from "@/lib/letters/redhead"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
@@ -1669,6 +1670,7 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
         <p className="text-xs text-[color:var(--text-muted)]">{[copy.senderTypes[e.senderType], e.senderName].filter(Boolean).join(" · ")}</p>
       </div>
       <p className="text-sm text-[color:var(--text)]">{e.meaning}</p>
+      {e.check ? <p className="text-xs text-[color:var(--text-muted)]">{letterStamp(e.check, locale === "de" ? "de" : "bg")}</p> : null}
       {e.legalBasis ? (
         <p className="text-sm text-[color:var(--text)]">
           <span className="font-semibold">{copy.legalBasis}: </span>

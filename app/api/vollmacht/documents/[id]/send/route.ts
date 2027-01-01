@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createVollmachtServiceDb } from "@/lib/horizon/vollmacht/service-db"
+import { CaseEngineRepository } from "@/lib/horizon/case/repository"
+import { CASE_TEMPLATE_KEY } from "@/lib/horizon/vollmacht/case-draft"
+import { effectiveStatus } from "@/lib/horizon/vollmacht/mvp"
 import { resolveGoogleProvider } from "@/lib/horizon/send/registry"
 import { sha256 } from "@/lib/horizon/vollmacht/template"
 import { vollmachtSendSchema } from "@/lib/horizon/vollmacht/schema"
@@ -24,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: document, error } = await supabase
     .from("vollmacht_documents")
-    .select("id,user_id,status,send_status,provider_name,document_reference,document_sha256,storage_path")
+    .select("id,user_id,case_id,template_id,template_version,customer_data,status,send_status,provider_name,document_reference,document_sha256,storage_path")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle()
@@ -32,20 +35,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (document.status !== "signed" || !document.document_sha256 || !document.storage_path) return NextResponse.json({ code: "SIGNED_DOCUMENT_REQUIRED" }, { status: 409 })
   if (document.send_status === "sent" || document.send_status === "sending") return NextResponse.json({ code: "SEND_ALREADY_PROCESSED", status: document.send_status }, { status: 409 })
 
+  const expiryDate = (document.customer_data as { expiryDate?: string } | null)?.expiryDate ?? null
+  if (effectiveStatus({ status: document.status, expiryDate }) === "expired") return NextResponse.json({ code: "VOLLMACHT_EXPIRED" }, { status: 409 })
+  const { data: template } = await supabase.from("vollmacht_templates").select("template_key").eq("id", document.template_id).maybeSingle()
+  const fromCall = template?.template_key === CASE_TEMPLATE_KEY
+  if (!fromCall && !parsed.data.recipientSourceUrl) return NextResponse.json({ code: "SEND_CONFIRMATION_REQUIRED" }, { status: 400 })
+
   const { data: pdf, error: pdfError } = await supabase.storage.from("generated-documents").download(document.storage_path)
   if (pdfError || !pdf) return NextResponse.json({ code: "VOLLMACHT_PDF_UNAVAILABLE" }, { status: 503 })
   const bytes = new Uint8Array(await pdf.arrayBuffer())
   if (sha256(bytes) !== document.document_sha256) return NextResponse.json({ code: "DOCUMENT_HASH_MISMATCH" }, { status: 409 })
-  const { error: contactError } = await supabase.from("vollmacht_provider_contacts").insert({
-    user_id: user.id,
-    provider_name: document.provider_name,
-    contact_type: "customer_service_email",
-    contact_value: parsed.data.recipientEmail,
-    source_url: parsed.data.recipientSourceUrl,
-    verified_at: new Date().toISOString(),
-    confidence: "user_confirmed",
-  })
-  if (contactError) return NextResponse.json({ code: "RECIPIENT_EVIDENCE_SAVE_FAILED" }, { status: 503 })
+  if (!fromCall) {
+    const { error: contactError } = await supabase.from("vollmacht_provider_contacts").insert({
+      user_id: user.id,
+      provider_name: document.provider_name,
+      contact_type: "customer_service_email",
+      contact_value: parsed.data.recipientEmail,
+      source_url: parsed.data.recipientSourceUrl!,
+      verified_at: new Date().toISOString(),
+      confidence: "user_confirmed",
+    })
+    if (contactError) return NextResponse.json({ code: "RECIPIENT_EVIDENCE_SAVE_FAILED" }, { status: 503 })
+  }
 
   let provider = null
   let senderEmail: string | null = null
@@ -78,7 +89,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       p_subject: parsed.data.subject,
       p_provider_message_id: providerMessageId,
       p_event_id: eventId,
-      p_event_data: { provider: "google-gmail", sender: senderEmail, recipient: redactEmail(parsed.data.recipientEmail), recipientSourceUrl: parsed.data.recipientSourceUrl, contactConfidence: "user_confirmed", ...eventData },
+      p_event_data: { provider: "google-gmail", sender: senderEmail, recipient: redactEmail(parsed.data.recipientEmail), ...(fromCall ? { recipientSource: "phone_call" } : { recipientSourceUrl: parsed.data.recipientSourceUrl }), contactConfidence: "user_confirmed", ...eventData },
     })
     return !recordError
   }
@@ -110,6 +121,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   if (outcome.status === "SENT") {
     const recorded = await finishAttempt("sent", outcome.providerMessageId, { providerMessageId: outcome.providerMessageId, acceptedAt: outcome.acceptedAt })
+    // The case keeps what went out: which document, which template version, when and to whom.
+    await new CaseEngineRepository(supabase, user.id).appendAudit(document.case_id, "vollmacht_sent", { documentId: id, reference: document.document_reference, templateVersion: document.template_version, sha256: document.document_sha256, sentAt: outcome.acceptedAt, recipient: redactEmail(parsed.data.recipientEmail) }, { idempotencyKey: `vollmacht-sent:${id}` })
     if (recorded) await writeVollmachtCampaignEvent({ userId: user.id, event: "sent", locale: parsed.data.locale, referenceId: id, attribution: campaignAttributionFromMetadata(user.user_metadata) })
     return NextResponse.json({ status: recorded ? "sent" : "result_pending", providerMessageId: outcome.providerMessageId, recorded }, { status: recorded ? 200 : 202 })
   }

@@ -16,6 +16,7 @@
 
 import { z } from "zod"
 import { completeLegalBasis, repairLawBookNumerals } from "./legal-basis"
+import { checkLetter, type LetterCheck } from "./redhead"
 
 export const LETTER_EXPLANATION_KIND = "letter_explanation"
 export const LETTER_EXPLANATION_VERSION = 1
@@ -95,6 +96,8 @@ export type LetterExplanation = {
   /** What the draft says, in the reader's language. Older stored rows have none. */
   replyMeaning?: string
   confidence: number
+  /** RedHead: amounts and dates held against the letter. Older stored rows have none. */
+  check?: LetterCheck
 }
 
 /** What is stored in `document_analysis_results.result`. */
@@ -195,7 +198,7 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
   const deadline = parseIsoDate(value.deadline)
   // The draft is kept whenever the model wrote one; `replyNeeded` only says whether a reply is required.
   const reply = clipMultiline(value.replyDraftDe, 3000)
-  return {
+  const explanation: LetterExplanation = {
     senderType: value.senderType,
     senderName: clip(value.senderName, 160),
     subject: clip(value.subject, 160),
@@ -211,6 +214,9 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
     replyMeaning: reply ? clipMultiline(value.replyMeaning, 800) : "",
     confidence: Math.min(1, Math.max(0, Number.isFinite(value.confidence) ? value.confidence : 0)),
   }
+  if (!letterText) return explanation
+  const e = explanation
+  return { ...explanation, check: checkLetter([e.meaning, e.consequences, ...e.options, ...e.nextSteps, e.replyDraftDe ?? "", e.replyMeaning ?? "", e.deadline ?? ""], letterText, today) }
 }
 
 /** Read a stored row back; anything that is not a current explanation is ignored. */

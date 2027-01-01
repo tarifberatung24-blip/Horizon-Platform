@@ -585,7 +585,7 @@ test("a Vollmacht refusal: no arguing, the email is asked for and repeated for c
     }
     // The system prompt carries the Vollmacht rule: refuse and ask for the email.
     if (system.includes("unterschreibt die Vollmacht in Horizon")) {
-      yield "Das wird über Horizon unterschrieben. Frau Testova unterschreibt die Vollmacht in Horizon. Auf welche E-Mail-Adresse soll ich die Vollmacht schicken?";
+      yield "Das entscheidet Frau Testova selbst. Bei Zustimmung: Frau Testova unterschreibt die Vollmacht in Horizon und schickt sie Ihnen. An welche E-Mail-Adresse soll die Vollmacht gehen?";
       return;
     }
     yield "Vielen Dank. Auf Wiederhören. [ENDE]";
@@ -599,7 +599,7 @@ test("a Vollmacht refusal: no arguing, the email is asked for and repeated for c
   await play(Buffer.concat([tone(700), quiet(6000)]));
   for (let i = 0; i < 800; i++) { talk.nextFrame(); talk.hear(Buffer.alloc(320)); await tick(); }
   assert.ok(talk.transcript.some((t) => t.who === "agent" && /unterschreibt die Vollmacht in Horizon/.test(t.text)));
-  assert.ok(talk.transcript.some((t) => t.who === "agent" && /Auf welche E-Mail-Adresse/.test(t.text)));
+  assert.ok(talk.transcript.some((t) => t.who === "agent" && /An welche E-Mail-Adresse/.test(t.text)));
   assert.ok(!talk.transcript.some((t) => t.who === "agent" && /Warum nicht|Kein Vollmacht|Das ist doch|Aber|Wieso/.test(t.text)));
   // The caller gives the email: the agent repeats it for confirmation.
   await play(Buffer.concat([tone(700), quiet(6000)]));

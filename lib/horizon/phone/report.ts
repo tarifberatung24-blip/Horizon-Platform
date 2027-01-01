@@ -18,6 +18,17 @@ export const phoneReportSchema = z.object({
   open: z.array(text).max(12).default([]),
   appointment: time.nullable().default(null),
   offers: offeredTimesSchema.default([]),
+  /** The office needs a power of attorney (Vollmacht) before it will speak about the case. */
+  vollmacht_required: z.boolean().default(false),
+  /** The email the power of attorney goes to. */
+  vollmacht_email: z.string().max(320).default(""),
+  /** Why the office needs it. */
+  vollmacht_reason: text.default(""),
+  /** RedHead, the independent check of the call. Absent: the call was not checked. */
+  check: z.object({
+    status: z.enum(["passed", "returned"]),
+    notes: z.array(z.object({ id: z.string().max(80), bg: text, de: text, quote: text.default("") })).max(30).default([]),
+  }).optional(),
 })
 export type PhoneReport = z.infer<typeof phoneReportSchema>
 
@@ -29,6 +40,8 @@ const copy = {
     open: "Какво да направиш",
     appointment: "Потвърден час",
     offers: "Свободни часове, още не са запазени",
+    checked: "⛑️ Проверено",
+    returned: "⛑️ Върнато с бележки",
   },
   de: {
     title: "Gespräch mit",
@@ -37,6 +50,8 @@ const copy = {
     open: "Was du tun solltest",
     appointment: "Bestätigter Termin",
     offers: "Freie Termine, noch nicht gebucht",
+    checked: "⛑️ Geprüft",
+    returned: "⛑️ Mit Anmerkungen zurück",
   },
 } as const
 
@@ -57,6 +72,7 @@ export function phoneReportText(report: PhoneReport, callee: string, locale: Loc
     list(c.offers, report.offers.map(withPlace)),
     list(c.clarified, report.clarified),
     list(c.open, report.open),
+    !report.check ? "" : report.check.status === "passed" ? c.checked : list(c.returned, report.check.notes.map((note) => `${note[locale]}${note.quote ? `: „${note.quote}“` : ""}`)),
   ].filter(Boolean).join("\n\n")
 }
 

@@ -14,6 +14,8 @@ import { loadConfig } from "./config.mjs";
 import { Conversation } from "./conversation.mjs";
 import { forCall, inScriptOf, language } from "./languages.mjs";
 import { PLAN_SCHEMA, REPORT_SCHEMA, REVIEW_SCHEMA, planPrompt, reportPrompt, reviewPrompt } from "./prompts.mjs";
+import { redheadCheck } from "./redhead/check.mjs";
+import { learn, readLessons } from "./redhead/learned.mjs";
 import { speakConversation, translate } from "./retell.mjs";
 
 export function checkJob(input, allowedNumbers) {
@@ -157,7 +159,8 @@ async function retell(job, transcript, llm, config, folder, log) {
 }
 
 export async function runCall(input, config, log = () => {}, id = randomUUID(), control = new CallControl()) {
-  const job = checkJob(input, config.allowedNumbers);
+  // What earlier checks caught goes into this call.
+  const job = { ...checkJob(input, config.allowedNumbers), lessons: await readLessons(config.dataDir) };
   const llm = createLlm(config.llm);
   const stt = createStt(config.stt);
   const tts = createTts(config.tts(job.callLanguage));
@@ -215,8 +218,12 @@ export async function runCall(input, config, log = () => {}, id = randomUUID(), 
     const pcm = talk.recording();
     if (pcm) await writeFile(path.join(folder, "recording.wav"), pcmToWav(pcm), { mode: 0o600 });
     const retold = pcm ? await retell(job, talk.transcript, llm, config, folder, log) : null;
+    // The independent look at what was really said, before the client reads the report.
+    const check = redheadCheck({ job, transcript: talk.transcript, report: result, recorded: Boolean(pcm) });
+    await learn(config.dataDir, check).catch((error) => log("error", `could not keep the lesson: ${error.message}`));
     report = {
       ...base,
+      check,
       ended: await talk.done,
       recordingAllowed: talk.consent === "yes",
       recording: pcm ? "recording.wav" : null,
