@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 import { Check, Copy, Mail, Send } from "lucide-react"
 
 import { PillButton } from "@/components/ui/desk"
@@ -19,7 +19,7 @@ export type LetterSendFormProps = {
   /** What the German text says, in the reader's language. */
   meaning?: string | null
   /** Shown under the recipient, e.g. where the suggestion comes from. */
-  recipientNote?: string | null
+  recipientNote?: ReactNode
   gmailConnected?: boolean
   /** The stored message or document this text belongs to; its conversation remembers that it was sent. */
   source?: { caseId: string | null; id: string } | null

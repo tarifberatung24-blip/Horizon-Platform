@@ -39,6 +39,7 @@ import { SCHUFA_CATEGORY_LABEL, type SchufaCategory, type SchufaPlan } from "@/l
 import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
+import { RecipientFinder } from "@/components/letters/recipient-finder"
 import { LetterSendForm } from "@/components/letters/letter-send-form"
 import { FollowUpCard, OfficeReplyCard } from "@/components/chat/office-reply-card"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
@@ -1486,6 +1487,7 @@ function EmailCard({ item, gmailConnected, caseId }: { item: EmailItem; gmailCon
         subject={item.letter.subject || defaultSubject("Other")}
         recipient={item.to}
         meaning={locale === "bg" ? item.letter.bulgarian : null}
+        recipientNote={item.to ? null : <RecipientFinder text={`${item.letter.subject}\n${item.letter.german}`} />}
         gmailConnected={gmailConnected}
         source={item.sourceId ? { caseId, id: item.sourceId } : null}
         sent={item.sent}

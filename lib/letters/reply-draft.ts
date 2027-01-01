@@ -16,6 +16,9 @@ export type SuggestLetterRecipientInput = {
 
 // Same conservative shape as the send pipeline's recipient check: a plausible
 // mailbox, with a letter-only TLD so trailing punctuation is not swallowed.
+/** Mailboxes nobody answers from, or that are only for data protection questions. */
+const NOT_FOR_LETTERS = /^(?:no-?reply|do-?not-?reply|nicht-?antworten|datenschutz|dsb|privacy|newsletter|mailer-daemon|postmaster)(?=[.\-_+@])/i
+
 const EMAIL_PATTERN = /[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}/g
 
 function nameTokens(value: string | null | undefined): string[] {
@@ -43,7 +46,7 @@ export function suggestLetterRecipient(input: SuggestLetterRecipientInput): stri
   for (const match of text.matchAll(EMAIL_PATTERN)) {
     const email = match[0].replace(/[.,;:]+$/, "")
     const key = email.toLowerCase()
-    if (ownEmail && key === ownEmail) continue
+    if (NOT_FOR_LETTERS.test(email) || (ownEmail && key === ownEmail)) continue
     if (seen.has(key)) continue
     seen.add(key)
     candidates.push({ email, index: match.index ?? 0 })

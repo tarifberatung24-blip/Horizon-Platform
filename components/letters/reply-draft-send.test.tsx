@@ -99,3 +99,11 @@ describe("ReplyDraftSend", () => {
     expect(html).not.toContain(bg.letterExplainer.reply.connectGmail)
   })
 })
+
+describe("ReplyDraftSend without an address in the letter", () => {
+  it("offers the official finder of the office, and no address", () => {
+    const html = render()
+    expect(html).toContain('href="https://www.arbeitsagentur.de/ueber-uns/ansprechpartner"')
+    expect(html).toContain(bg.letterExplainer.reply.recipientFind)
+  })
+})
