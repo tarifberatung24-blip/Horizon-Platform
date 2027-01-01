@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ChevronDown, Phone, PhoneOff } from "lucide-react"
 import { LiveSound } from "@/components/phone/live-sound"
+import { CaseVollmachtCard } from "@/components/vollmacht/case-vollmacht-card"
 import { GlassCard, PillButton } from "@/components/ui/desk"
 import { renderBold } from "@/lib/chat/render-bold"
 import { checkPhoneCall, chooseOfferedTime, preparePhoneCall, startPhoneCall, stopPhoneCall } from "@/lib/horizon/phone/actions"
@@ -202,6 +203,7 @@ export function PhoneReport({ caseId, report, onReport }: { caseId: string; repo
       <p className="text-sm whitespace-pre-wrap text-[color:var(--text)]">{renderBold(report.text)}</p>
       {report.retold ? <Sound label={copy.retold} src={`${src}?sound=retold`} /> : null}
       {report.recording ? <Sound label={copy.recording} src={src} /> : null}
+      <CaseVollmachtCard key={report.callId} caseId={caseId} callId={report.callId} />
       {report.offers.length ? <Offers caseId={caseId} report={report} onReport={onReport} /> : null}
     </>
   )

@@ -8,6 +8,7 @@ import { appendSignatureEvidencePdf, createVollmachtPdf, germanSigningDate, rend
 import { isMandatePurpose, parseDrawnSignature, withMandatePurpose } from "@/lib/horizon/vollmacht/mvp"
 import type { VollmachtDraftInput } from "@/lib/horizon/vollmacht/schema"
 import type { RepresentativeSnapshot } from "@/lib/horizon/vollmacht/representatives"
+import { CASE_TEMPLATE_KEY } from "@/lib/horizon/vollmacht/case-draft"
 import { vollmachtSignatureConsent } from "@/lib/horizon/vollmacht/copy"
 import { campaignAttributionFromMetadata } from "@/lib/horizon/vollmacht/campaign-attribution"
 import { writeVollmachtCampaignEvent } from "@/lib/horizon/vollmacht/campaign-events"
@@ -84,7 +85,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const storedPurpose = (customerData as { mandatePurpose?: unknown }).mandatePurpose
     const purpose = isMandatePurpose(storedPurpose) ? storedPurpose : "auskunft"
-    const signedLegalText = withMandatePurpose(renderLockedLegalText(template as ApprovedTemplate, draftInput, signedAt), purpose)
+    const locked = renderLockedLegalText(template as ApprovedTemplate, draftInput, signedAt)
+    // The case template states its own purpose; the generic line would name insurers and energy suppliers.
+    const signedLegalText = template.template_key === CASE_TEMPLATE_KEY ? locked : withMandatePurpose(locked, purpose)
     const identifiers = [
       ["Kundennummer", customerData.customerNumber],
       ["Vertragsnummer", customerData.contractNumber],
