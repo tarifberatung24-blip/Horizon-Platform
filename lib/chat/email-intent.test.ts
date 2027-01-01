@@ -75,3 +75,24 @@ describe("conversationContext", () => {
     expect(detectLetterTurn("Напиши имейла", { hasContext: Boolean(context) })).toEqual({ kind: "email", to: null, complete: true })
   })
 })
+
+describe("time off asked for in the chat", () => {
+  it.each([
+    "Искам отпуск от 4 до 8 януари",
+    "искам да си взема отпуска за новата година от 4.01 до 8.01",
+    "Трябва ми отпуск на 4 и 5 януари, кажи на фирмата",
+    "молба за отпуск от 04.01.2027 до 08.01.2027",
+    "Ich möchte vom 4. bis 8. Januar Urlaub nehmen",
+  ])("writes the e-mail for %s", (message) => {
+    expect(detectLetterTurn(message)).toMatchObject({ kind: "email", complete: true })
+  })
+
+  it.each([
+    "Колко отпуск ми се полага за годината?",
+    "Имам ли право на отпуск в пробния период",
+    "Искам да знам колко дни отпуск имам",
+    "Искам работа с повече отпуск",
+  ])("leaves the question %s to the chat", (message) => {
+    expect(detectLetterTurn(message)).toBeNull()
+  })
+})

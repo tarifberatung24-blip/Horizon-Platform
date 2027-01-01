@@ -54,6 +54,20 @@ function asksToWrite(words: string): boolean {
   return Boolean(match && !ASKS_WHAT.test(match[1] ?? ""))
 }
 
+/** "Искам отпуск от 4 до 8 януари" is already a request for the e-mail to the employer, without the word "write". */
+const LEAVE_WISH = new RegExp(
+  `${WORD_START}(?:искам|искаме|трябва ми|нужен ми е|нужна ми е|молба за|заявление за|заявка за|пусни|пуснете|да си взема|да взема|iskam|molba za)${WORD_END}` +
+    `(?:(?!работ)[^!?\\n]){0,40}?${WORD_START}(?:отпуск\\p{L}*|otpusk\\p{L}*)` +
+    `|urlaubsantrag|urlaub (?:beantragen|einreichen)|(?:möchte|will|brauche)${WORD_END}[^!?\\n]{0,40}?${WORD_START}urlaub${WORD_END}`,
+  "iu",
+)
+/** "Колко отпуск ми се полага?" is a question about rights, not a request to the employer. */
+const ASKS_ABOUT_LEAVE = /полага|имам ли|правото на|на колко|anspruch|steht mir/iu
+
+function asksForLeave(words: string): boolean {
+  return LEAVE_WISH.test(words) && !WANTS_EXPLANATION.test(words) && !ASKS_WHAT.test(words) && !ASKS_ABOUT_LEAVE.test(words)
+}
+
 /** The recipient the person typed: "до …" wins over any other address in the text. */
 export function namedRecipient(message: string): string | null {
   return ADDRESSED.exec(message)?.[1] ?? null
@@ -82,6 +96,7 @@ export function detectLetterTurn(message: string, options: { hasContext?: boolea
   const addressed = namedRecipient(text)
   const wanted =
     asksToWrite(rest) ||
+    asksForLeave(rest) ||
     Boolean(addressed && (HAS_VERB.test(rest) || !WANTS_EXPLANATION.test(rest))) ||
     Boolean(to && HAS_VERB.test(rest) && !WANTS_EXPLANATION.test(rest)) ||
     Boolean(to && words === 0 && options.hasContext)

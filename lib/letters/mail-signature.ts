@@ -12,11 +12,14 @@
  */
 import { SITE_URL } from "@/lib/seo/site"
 
-export const HORIZON_SIGNATURE_LINE = "Gesendet über Horizon"
+export const HORIZON_SIGNATURE_LINE = "Gesendet über die Plattform HORIZON"
 
-/** The signature block, separated from the letter by the conventional "-- " rule. */
+/**
+ * The signature block. No "-- " separator, because mail programs fold away what follows it
+ * and the line should be seen; the full https address so every mail program makes it a link.
+ */
 export function horizonSignature(siteUrl: string = SITE_URL): string {
-  return `-- \n${HORIZON_SIGNATURE_LINE} · ${siteUrl.replace(/^https?:\/\//, "")}`
+  return `${HORIZON_SIGNATURE_LINE}: ${siteUrl}`
 }
 
 export function hasHorizonSignature(body: string): boolean {
