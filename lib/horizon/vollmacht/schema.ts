@@ -82,7 +82,8 @@ export const vollmachtSignSchema = z.object({
 export const vollmachtSendSchema = z.object({
   locale: z.enum(["bg", "de"]),
   recipientEmail: z.string().trim().email().max(254),
-  recipientSourceUrl: z.string().trim().url().max(2048).refine((value) => value.startsWith("https://")),
+  /** Where the address was found. A case Vollmacht goes to the address named on the call and has none. */
+  recipientSourceUrl: z.string().trim().url().max(2048).refine((value) => value.startsWith("https://")).optional(),
   subject: z.string().trim().min(3).max(180),
   body: z.string().trim().min(10).max(6000),
   recipientConfirmed: z.literal(true),

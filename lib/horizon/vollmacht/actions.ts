@@ -38,7 +38,7 @@ export async function loadCaseVollmacht(input: z.input<typeof target>): Promise<
       async existing(caseId, templateId) {
         const { data, error } = await supabase
           .from("vollmacht_documents")
-          .select("id,status,customer_data")
+          .select("id,status,customer_data,created_at")
           .eq("case_id", caseId)
           .eq("user_id", userId)
           .eq("template_id", templateId)
@@ -47,7 +47,7 @@ export async function loadCaseVollmacht(input: z.input<typeof target>): Promise<
           .maybeSingle()
         // Without this answer a second draft could be written beside a signed one.
         if (error) throw new Error("vollmacht_lookup_failed")
-        return data ? { id: data.id, status: data.status, expiryDate: (data.customer_data as { expiryDate?: string }).expiryDate ?? null } : null
+        return data ? { id: data.id, status: data.status, expiryDate: (data.customer_data as { expiryDate?: string }).expiryDate ?? null, createdAt: data.created_at } : null
       },
       async profile() {
         const { data, error } = await supabase.from("profiles").select("first_name,last_name,street,postal_code,city").eq("id", userId).maybeSingle()

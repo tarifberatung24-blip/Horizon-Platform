@@ -85,7 +85,7 @@ it("knows open calls and reads reports back", () => {
   ]
   expect(openPhoneCalls(audit)).toEqual([{ callId: "2", callee: "Bank", locale: "bg" }])
   expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: true, retold: true }) })).toEqual({ callId: "1", text: "t", recording: true, retold: true, offers: [], vollmachtRequired: false, vollmachtEmail: "", vollmachtReason: "" })
-  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: false, retold: false }) }, undefined, new Map([["1", { required: true, email: "v@muster.de", reason: "Vollmacht nötig" }]])).toMatchObject({ vollmachtRequired: true, vollmachtEmail: "v@muster.de", vollmachtReason: "Vollmacht nötig" })
+  expect(phoneReportView({ content: "t", idempotencyKey: phoneReportKey("1", { recording: false, retold: false }) }, undefined, new Map([["1", { required: true, email: "v@muster.de", reason: "Vollmacht nötig" }]]))).toMatchObject({ vollmachtRequired: true, vollmachtEmail: "v@muster.de", vollmachtReason: "Vollmacht nötig" })
   expect(phoneReportView({ content: "t", idempotencyKey: "phone-report:1:recorded" })).toMatchObject({ recording: true, retold: false })
   expect(phoneReportView({ content: "t", idempotencyKey: "letter:1" })).toBeNull()
 })

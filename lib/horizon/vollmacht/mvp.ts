@@ -6,6 +6,9 @@
  * request's IP and user agent. It is not a qualified electronic signature.
  */
 
+/** The template of a Vollmacht written for one case after a phone call asked for it. */
+export const CASE_TEMPLATE_KEY = "vollmacht.fall.de"
+
 export const MANDATE_PURPOSES = ["tarifwechsel", "kuendigung", "auskunft"] as const
 export type MandatePurpose = (typeof MANDATE_PURPOSES)[number]
 

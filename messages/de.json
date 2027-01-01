@@ -1237,6 +1237,7 @@
       "unknown": "Der Anruf bei {callee} hat nicht begonnen."
     },
     "problems": {
+      "vollmacht_missing": "Erst die Vollmacht unterschreiben und an die Stelle senden, dann rufe ich wieder an.",
       "answered": "Für diese Termine ist schon gewählt.",
       "invalid": "Prüfe die Felder.",
       "invalid_number": "Prüfe die Nummer. Möglich ist nur eine normale deutsche Nummer.",
@@ -1853,6 +1854,16 @@
     "clear": "Löschen",
     "sign": "Ich unterschreibe",
     "nameMismatch": "Der Name muss genau lauten: {name}",
+    "sent": "Unterschrieben und versendet",
+    "send": "An die Stelle senden",
+    "noGmail": "Gmail ist nicht verbunden.",
+    "connect": "Gmail verbinden",
+    "sendFailed": "Nicht gesendet. Versuch es noch einmal.",
+    "sendUnclear": "Unklar, ob die E-Mail raus ist. Sieh in „Gesendet“ nach, bevor du es wiederholst.",
+    "revoke": "Vollmacht widerrufen",
+    "revokeYes": "Ja, widerrufen",
+    "revokeWarning": "Die Stelle wird nicht automatisch informiert. Teile ihr den Widerruf mit.",
+    "revokeFailed": "Nicht widerrufen. Versuch es noch einmal.",
     "signFailed": "Die Unterschrift wurde nicht gespeichert. Versuch es noch einmal."
   }
 }

@@ -87,10 +87,16 @@ describe("preparing it", () => {
 
   it("does not write a second one, also not after signing, expiry or revocation", async () => {
     for (const [status, expiryDate, shown] of [["draft", null, "draft"], ["signed", "01.04.2027", "signed"], ["signed", "01.12.2026", "expired"], ["revoked", null, "revoked"]] as const) {
-      const { all, save } = deps({ existing: async () => ({ id: "d0", status, expiryDate }) })
+      const { all, save } = deps({ existing: async () => ({ id: "d0", status, expiryDate, createdAt: "2027-01-01T00:00:00Z" }) })
       expect(await run(all)).toMatchObject({ state: "ready", documentId: "d0", status: shown })
       expect(save).not.toHaveBeenCalled()
     }
+  })
+
+  it("writes a new one when the office asks again after a revocation", async () => {
+    const { all, save } = deps({ existing: async () => ({ id: "d0", status: "revoked", expiryDate: null, createdAt: "2026-12-01T00:00:00Z" }) })
+    expect(await run(all)).toMatchObject({ state: "ready", documentId: "d1", status: "draft" })
+    expect(save).toHaveBeenCalledTimes(1)
   })
 
   it("does nothing when no Vollmacht was asked for or the case is not the person's", async () => {

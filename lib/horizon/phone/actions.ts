@@ -4,11 +4,12 @@ import { after } from "next/server"
 import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { checkRateLimitDurable } from "@/lib/rate-limit-durable"
+import { sentMandate } from "@/lib/horizon/vollmacht/mandate"
 import { createClient } from "@/lib/supabase/server"
 import { cancelPhoneJob, isPhoneAvailable, readPhoneCall, sendPhoneJob } from "./agent-client"
 import { CALL_LANGUAGES } from "./job"
 import { keepRecordings } from "./recordings"
-import { checkCall, chooseTime, isOpenCall, previewCall, startCall, type CallProgress, type ChooseTimeResult, type PhonePreview, type StartCallResult } from "./service"
+import { checkCall, chooseTime, isOpenCall, previewCall, startCall, type CallProgress, type ChooseTimeResult, type MandateLookup, type PhonePreview, type StartCallResult } from "./service"
 
 const DAY = 24 * 60 * 60_000
 const agent = { send: sendPhoneJob, read: readPhoneCall }
@@ -46,7 +47,12 @@ export async function startPhoneCall(input: z.input<typeof startInput>): Promise
   if (!engine) return { status: "unavailable" }
   const caller = await callerOf(engine.userId)
   if (typeof caller === "string") return { status: caller }
-  return startCall(engine.repository, agent, { ...parsed.data, ...caller })
+  return startCall(engine.repository, agent, { ...parsed.data, ...caller }, await mandateOf(engine.userId))
+}
+
+async function mandateOf(userId: string): Promise<MandateLookup> {
+  const supabase = await createClient()
+  return (caseId) => sentMandate(supabase, userId, caseId)
 }
 
 /** Name and daily limit, the same for a first and for a second call. */
@@ -75,7 +81,7 @@ export async function chooseOfferedTime(input: z.input<typeof chooseInput>): Pro
   if (!engine) return { status: "unavailable" }
   const caller = await callerOf(engine.userId)
   if (typeof caller === "string") return { status: caller }
-  return chooseTime(engine.repository, agent, { ...parsed.data, ...caller })
+  return chooseTime(engine.repository, agent, { ...parsed.data, ...caller }, await mandateOf(engine.userId))
 }
 
 export async function checkPhoneCall(caseId: string, callId: string): Promise<CallProgress | null> {

@@ -218,6 +218,39 @@ describe("the power of attorney (Vollmacht) the office asks for", () => {
   })
 })
 
+describe("ringing an office again that asked for a Vollmacht", () => {
+  const asked = phoneReportSchema.parse({ outcome: "partly", summary: "Иска пълномощно.", offers: [{ date: "2099-01-14", time: "10:30", place: "" }], vollmacht_required: true, vollmacht_email: "post@example.com" })
+  const sent = { sentAt: "2027-01-02T09:00:00Z", recipient: "post@example.com", reference: "HZN-1" }
+  const second = { ...input, callId: "33333333-3333-4333-8333-333333333333" }
+  const first = async () => {
+    await startCall(base.repository, agent(), input)
+    await checkCall(base.repository, agent({ state: "done", report: asked }), "c1", CALL)
+  }
+
+  it("does not ring before a signed Vollmacht has gone out, also not for a chosen time", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, second)).toEqual({ status: "vollmacht_missing" })
+    expect(await startCall(base.repository, phone, second, async () => null)).toEqual({ status: "vollmacht_missing" })
+    expect(await chooseTime(base.repository, phone, { caseId: "c1", callId: CALL, choice: { date: "2099-01-14", time: "10:30" }, locale: "bg", client: "Ivan Primerov" })).toEqual({ status: "vollmacht_missing" })
+    expect(phone.send).not.toHaveBeenCalled()
+  })
+
+  it("rings with the date and address of the sending in what the consultant knows", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, second, async () => sent)).toMatchObject({ status: "started" })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ context: expect.stringContaining("am 02.01.2027 per E-Mail an post@example.com geschickt") }))
+  })
+
+  it("leaves other offices alone", async () => {
+    await first()
+    const phone = agent()
+    expect(await startCall(base.repository, phone, { ...second, callee: "Stadtwerke Muster" })).toMatchObject({ status: "started" })
+    expect(phone.send).toHaveBeenCalledWith(expect.objectContaining({ context: expect.not.stringContaining("Vollmacht verschickt") }))
+  })
+})
+
 describe("the second call that confirms a chosen time", () => {
   const offers = [{ date: "2099-01-14", time: "10:30", place: "Zimmer 214" }, { date: "2099-01-15", time: "09:00", place: "" }]
   const offered = phoneReportSchema.parse({ outcome: "partly", recording: false, summary: "Има два часа.", clarified: [], open: [], appointment: null, offers })

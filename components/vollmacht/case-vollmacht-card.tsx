@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { PenLine } from "lucide-react"
+import { Mail, PenLine } from "lucide-react"
 import { SignaturePad } from "@/components/vollmacht/signature-pad"
 import { PillButton } from "@/components/ui/desk"
 import { loadCaseVollmacht, saveProfileAddress } from "@/lib/horizon/vollmacht/actions"
@@ -33,7 +33,7 @@ export function CaseVollmachtCard({ caseId, callId }: { caseId: string; callId: 
       <h4 className="text-sm font-semibold text-[color:var(--text)]">{copy.title}</h4>
       {state.state === "unavailable" ? <p role="alert" className="text-sm text-[color:var(--text)]">{copy.unavailable}</p> : null}
       {state.state === "missing" ? <Missing state={state} onSaved={load} /> : null}
-      {state.state === "ready" ? <Document state={state} onSigned={load} /> : null}
+      {state.state === "ready" ? <Document key={`${state.documentId}:${state.status}`} state={state} onSigned={load} /> : null}
     </section>
   )
 }
@@ -76,7 +76,7 @@ function Missing({ state, onSaved }: { state: Extract<CaseVollmacht, { state: "m
   )
 }
 
-type Loaded = { legalText: string | null; draftSha256: string | null; downloadUrl: string }
+type Loaded = { legalText: string | null; draftSha256: string | null; downloadUrl: string; reference: string; sendStatus: string }
 
 function Document({ state, onSigned }: { state: Extract<CaseVollmacht, { state: "ready" }>; onSigned: () => Promise<void> }) {
   const { locale, t } = useLanguage()
@@ -96,7 +96,7 @@ function Document({ state, onSigned }: { state: Extract<CaseVollmacht, { state: 
       const response = await fetch(`/api/vollmacht/documents/${state.documentId}`).catch(() => null)
       const body = response?.ok ? await response.json().catch(() => null) : null
       if (!active) return
-      if (body) setLoaded({ legalText: body.document.legalText, draftSha256: body.document.draftSha256, downloadUrl: body.downloadUrl })
+      if (body) setLoaded({ legalText: body.document.legalText, draftSha256: body.document.draftSha256, downloadUrl: body.downloadUrl, reference: body.document.documentReference, sendStatus: body.document.sendStatus })
       setFailed(!body)
     })()
     return () => {
@@ -122,7 +122,7 @@ function Document({ state, onSigned }: { state: Extract<CaseVollmacht, { state: 
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-semibold text-[color:var(--text)]">{copy.status[state.status]}</p>
+      <p className="text-sm font-semibold text-[color:var(--text)]">{loaded?.sendStatus === "sent" && state.status === "signed" ? copy.sent : copy.status[state.status]}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm text-[color:var(--text)]">
         {copy.explain.map((line) => <li key={line}>{line}</li>)}
       </ul>
@@ -132,6 +132,8 @@ function Document({ state, onSigned }: { state: Extract<CaseVollmacht, { state: 
       {loaded ? (
         <a href={loaded.downloadUrl} className="inline-flex min-h-11 items-center text-sm font-semibold text-[color:var(--text)] underline">{copy.download}</a>
       ) : null}
+      {state.status === "signed" && loaded ? <Send state={state} loaded={loaded} onSent={() => setLoaded({ ...loaded, sendStatus: "sent" })} /> : null}
+      {state.status === "signed" ? <Revoke documentId={state.documentId} onRevoked={onSigned} /> : null}
       {draft && loaded?.legalText ? (
         <form
           className="space-y-3"
@@ -155,6 +157,79 @@ function Document({ state, onSigned }: { state: Extract<CaseVollmacht, { state: 
           <PillButton type="submit" variant="accent" icon={PenLine} disabled={busy || !agreed || !signature || name.trim().length < 3} className="w-full sm:w-auto">{copy.sign}</PillButton>
         </form>
       ) : null}
+    </div>
+  )
+}
+
+/** The person sees address and text, and their press sends the signed PDF from their own Gmail. */
+function Send({ state, loaded, onSent }: { state: Extract<CaseVollmacht, { state: "ready" }>; loaded: Loaded; onSent: () => void }) {
+  const { locale, t } = useLanguage()
+  const copy = t.caseVollmacht
+  const [to, setTo] = useState(state.request.email)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  if (loaded.sendStatus === "sent") return null
+  // The letter to the office is German whatever language the app speaks.
+  const subject = `Vollmacht ${loaded.reference} – ${state.signatureName}`
+  const body = `Sehr geehrte Damen und Herren,\n\nim Anhang erhalten Sie meine unterschriebene Vollmacht (${loaded.reference}).\n\nMit freundlichen Grüßen\n${state.signatureName}`
+
+  async function send() {
+    setBusy(true)
+    setProblem(null)
+    const response = await fetch(`/api/vollmacht/documents/${state.documentId}/send`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ locale, recipientEmail: to.trim(), subject, body, recipientConfirmed: true, sendConfirmed: true }),
+    }).catch(() => null)
+    const answer = await response?.json().catch(() => null)
+    if (answer?.status === "sent") onSent()
+    else setProblem(answer?.code === "CUSTOMER_GMAIL_UNAVAILABLE" ? copy.noGmail : answer?.status === "result_pending" ? copy.sendUnclear : copy.sendFailed)
+    setBusy(false)
+  }
+
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!busy) void send()
+      }}
+    >
+      <label className="block space-y-1">
+        <span className={muted}>{copy.officeEmail}</span>
+        <input type="email" required value={to} onChange={(event) => setTo(event.target.value)} maxLength={254} className={field} />
+      </label>
+      <p lang="de" className="rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] p-3 text-sm break-words whitespace-pre-wrap text-[color:var(--text)]">{`${subject}\n\n${body}`}</p>
+      {problem ? (
+        <p role="alert" className="text-sm text-[color:var(--text)]">
+          {problem}{" "}
+          {problem === copy.noGmail ? <a href={`/${locale}/konto/integrationen`} className="underline">{copy.connect}</a> : null}
+        </p>
+      ) : null}
+      <PillButton type="submit" variant="accent" icon={Mail} disabled={busy || !to.includes("@")} className="w-full sm:w-auto">{copy.send}</PillButton>
+    </form>
+  )
+}
+
+function Revoke({ documentId, onRevoked }: { documentId: string; onRevoked: () => Promise<void> }) {
+  const copy = useLanguage().t.caseVollmacht
+  const [asked, setAsked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  async function revoke() {
+    setBusy(true)
+    const response = await fetch(`/api/vollmacht/documents/${documentId}/revoke`, { method: "POST" }).catch(() => null)
+    setFailed(!response?.ok)
+    if (response?.ok) await onRevoked()
+    setBusy(false)
+  }
+
+  return (
+    <div className="space-y-2">
+      {asked ? <p className={muted}>{copy.revokeWarning}</p> : null}
+      {failed ? <p role="alert" className="text-sm text-[color:var(--text)]">{copy.revokeFailed}</p> : null}
+      <PillButton variant="glass" disabled={busy} onClick={() => (asked ? void revoke() : setAsked(true))} className="w-full sm:w-auto">{asked ? copy.revokeYes : copy.revoke}</PillButton>
     </div>
   )
 }

@@ -10,12 +10,12 @@ import type { CaseEngineRepository } from "@/lib/horizon/case"
 import type { CaseAuditEvent } from "@/lib/horizon/case/contract"
 import { PHONE_FINISHED, PHONE_REQUESTED } from "@/lib/horizon/phone/job"
 import type { Locale } from "@/lib/i18n/dictionaries"
-import { effectiveStatus, type VollmachtStatus } from "./mvp"
+import { CASE_TEMPLATE_KEY, effectiveStatus, type VollmachtStatus } from "./mvp"
 import type { SaveDraftResult } from "./save-draft"
 import { vollmachtDraftSchema, type VollmachtDraftInput } from "./schema"
 import { renderLockedLegalText, type ApprovedTemplate } from "./template"
 
-export const CASE_TEMPLATE_KEY = "vollmacht.fall.de"
+export { CASE_TEMPLATE_KEY }
 export const VALID_MONTHS = 3
 
 export type VollmachtRequest = { email: string; reason: string }
@@ -91,7 +91,7 @@ export function buildCaseVollmachtInput(material: {
   return { input: parsed.data }
 }
 
-export type CaseDocument = { id: string; status: string; expiryDate: string | null }
+export type CaseDocument = { id: string; status: string; expiryDate: string | null; createdAt: string }
 
 export type CaseVollmachtDeps = {
   repository: Pick<CaseEngineRepository, "getMine" | "listAudit">
@@ -124,7 +124,13 @@ export async function prepareCaseVollmacht(deps: CaseVollmachtDeps, { caseId, ca
   const signatureName = `${profile.firstName} ${profile.lastName}`.trim()
 
   const existing = await deps.existing(caseId, template.id)
-  if (existing) return { state: "ready", request, documentId: existing.id, status: effectiveStatus(existing, now), signatureName }
+  if (existing) {
+    const status = effectiveStatus(existing, now)
+    // A revoked or expired one is replaced only when the office asked again after it was made.
+    const askedAt = audit.find((event) => event.action === PHONE_FINISHED && event.metadata.callId === callId)!.createdAt
+    const spent = status === "revoked" || status === "expired"
+    if (!spent || new Date(askedAt) <= new Date(existing.createdAt)) return { state: "ready", request, documentId: existing.id, status, signatureName }
+  }
 
   const asked = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)
   const built = buildCaseVollmachtInput({
