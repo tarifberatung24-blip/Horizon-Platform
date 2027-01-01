@@ -1,12 +1,13 @@
 "use client"
 
 import { LetterSendForm, type LetterSendFormProps } from "@/components/letters/letter-send-form"
+import { RecipientFinder } from "@/components/letters/recipient-finder"
 import { useLanguage } from "@/lib/i18n/language-context"
 import type { LetterExplanation } from "@/lib/letters/explanation"
 import { fillKnownDates, replyDraftBody, replyDraftSubject } from "@/lib/letters/reply-draft"
 
 export type ReplyDraftSendProps = {
-  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning"> & Partial<Pick<LetterExplanation, "deadline">>
+  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning"> & Partial<Pick<LetterExplanation, "deadline" | "senderType">>
   suggestedRecipient?: string | null
   gmailConnected?: boolean
   /** The person's name from the profile; signs the reply. */
@@ -26,7 +27,7 @@ export function ReplyDraftSend({ explanation, suggestedRecipient = null, gmailCo
       subject={replyDraftSubject({ ...explanation, body: draft })}
       recipient={suggestedRecipient}
       meaning={fillKnownDates(explanation.replyMeaning ?? "", explanation.deadline)}
-      recipientNote={suggestedRecipient ? copy.recipientHint : copy.recipientMissing}
+      recipientNote={suggestedRecipient ? copy.recipientHint : <>{copy.recipientMissing}<RecipientFinder senderType={explanation.senderType} text={explanation.senderName} /></>}
       gmailConnected={gmailConnected}
       source={source}
       sent={sent}

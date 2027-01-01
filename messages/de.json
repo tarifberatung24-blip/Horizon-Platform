@@ -1647,7 +1647,8 @@
       "meaning": "Das steht in der vorgeschlagenen Antwort",
       "textLabel": "Text auf Deutsch (änderbar)",
       "fillIn": "Bitte noch ausfüllen",
-      "recipientMissing": "Im Brief steht keine E-Mail-Adresse. Bitte beim Absender nachsehen."
+      "recipientMissing": "Im Brief steht keine E-Mail-Adresse. HORIZON rät keine Adressen.",
+      "recipientFind": "Amt über Ihre Postleitzahl finden (offizielle Seite)"
     },
     "senderTypes": {
       "authority": "Behörde",
