@@ -8,6 +8,7 @@ import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { unwrapFilledGaps } from "@/lib/letters/letter-details"
+import { clearMailDraft, gmailConnectHref, readMailDraft, saveMailDraft } from "@/lib/letters/mail-draft"
 import { withHorizonSignature } from "@/lib/letters/mail-signature"
 import { OUTGOING_MAX_BODY, OUTGOING_MAX_SUBJECT, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
 
@@ -52,6 +53,31 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
   const [error, setError] = useState<string | null>(null)
   const [gmailLost, setGmailLost] = useState(false)
   const [copied, setCopied] = useState(false)
+
+  // What was typed stays in this browser until the e-mail is out: connecting Gmail leaves the page.
+  const draftId = source?.id ?? null
+  const [restored, setRestored] = useState(false)
+  useEffect(() => {
+    // After hydration only: the server does not know what this browser kept.
+    const timer = window.setTimeout(() => {
+      const draft = draftId && !sent ? readMailDraft(draftId) : null
+      if (draft) {
+        setTo(draft.to)
+        setSubject(draft.subject)
+        setBody(draft.body)
+        setValues(draft.values)
+      }
+      setRestored(true)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [draftId, sent])
+  useEffect(() => {
+    if (!draftId || !restored) return
+    if (phase === "sent") clearMailDraft(draftId)
+    else saveMailDraft(draftId, { to, subject, body, values })
+  }, [draftId, restored, phase, to, subject, body, values])
+  // Google sends the person back to this same conversation, not to the settings page.
+  const connectHref = source?.caseId ? gmailConnectHref(locale, source.caseId) : localizedPath("/konto/integrationen/email", locale)
 
   const viaGmail = gmailConnected && !gmailLost
   /** Where the answer goes is said before the press. */
@@ -224,7 +250,7 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
       ) : (
         <div className="space-y-2">
           <OwnMailButtons to={to} subject={subject} body={text} disabled={!ready} />
-          <a href={localizedPath("/konto/integrationen/email", locale)} className={SECONDARY}>
+          <a href={connectHref} className={SECONDARY}>
             <Mail className="size-3.5" aria-hidden="true" />
             {copy.connectGmail}
           </a>
