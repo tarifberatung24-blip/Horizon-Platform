@@ -28,7 +28,7 @@ const connection = {
   unavailableReason: null as "oauth_not_configured" | "connection_lookup_failed" | null,
 }
 
-const base: ChatDashboardProps = { firstName: "Ana", recentCases: [], recentLetters: [] }
+const base: ChatDashboardProps = { firstName: "Ana" }
 
 const render = (props: Partial<ChatDashboardProps> = {}, locale: "de" | "bg" = "de") =>
   renderToStaticMarkup(
@@ -153,23 +153,10 @@ describe("ChatDashboard", () => {
   })
 
   it("has no stat tiles, next-step card or action grid any more", () => {
-    const html = render({ recentCases: [{ id: "c1", title: "Fall" }] })
+    const html = render({ history: [{ id: "c1", title: "Fall", at: "2026-12-31T10:00:00Z" }] })
     expect(html).not.toContain(de.dashboard.stats.monthlyCosts)
     expect(html).not.toContain(de.dashboard.nextAction.eyebrow)
     expect(html).not.toContain(de.dashboard.actions.newCase)
-  })
-
-  it("keeps cases, letters, the overview and Mehr one tap away", () => {
-    const html = render({
-      recentCases: [{ id: "c1", title: "Kündigung Strom" }],
-      recentLetters: [{ id: "d1", original_filename: "brief.pdf" }],
-    })
-    expect(html).toContain("Kündigung Strom")
-    expect(html).toContain("/de/dashboard?case=c1")
-    expect(html).toContain("brief.pdf")
-    expect(html).toContain("view=brief&amp;doc=d1")
-    expect(html).toContain("view=overview")
-    expect(html).toContain("view=mehr")
   })
 
   it("shows the case a user continues, linked to its guide", () => {
@@ -179,7 +166,7 @@ describe("ChatDashboard", () => {
   })
 
   it("speaks Bulgarian on the Bulgarian page, with no German interface words", () => {
-    const html = render({ recentLetters: [{ id: "d1", original_filename: "brief.pdf" }] }, "bg")
+    const html = render({}, "bg")
     expect(html).toContain(bg.uploadEntry.label)
     expect(html).toContain(bg.chat.placeholder)
     expect(html).not.toContain(de.uploadEntry.label)

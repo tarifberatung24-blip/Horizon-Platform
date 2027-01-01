@@ -49,7 +49,7 @@ const CALLS_VIEW = "calls"
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string; start?: string; q?: string; email?: string; email_error?: string }>
+  searchParams?: Promise<{ error?: string; claim?: string; view?: string; doc?: string; from?: string; case?: string; new?: string; start?: string; q?: string; email?: string; email_error?: string }>
 }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -146,9 +146,9 @@ export default async function DashboardPage({
   // the worker "Agency" view are unchanged.
   if (!agencyOrganizationId && params.view !== "mehr" && params.view !== OVERVIEW_VIEW) {
     const chatEngine = await createCaseEngine()
-    const [chatCases, chatLetters, chatProfile, emailConnection] = await Promise.all([
-      chatEngine.repository ? chatEngine.repository.listMine(20) : Promise.resolve({ data: [], error: null }),
-      supabase.from("documents").select("id,original_filename").eq("household_id", householdId).order("created_at", { ascending: false }).limit(3),
+    const [chatCases, conversations, chatProfile, emailConnection] = await Promise.all([
+      chatEngine.repository ? chatEngine.repository.listMine(200) : Promise.resolve({ data: [], error: null }),
+      chatEngine.repository ? chatEngine.repository.listMyConversations(100) : Promise.resolve({ data: [], error: null }),
       supabase.from("profiles").select("first_name,last_name").eq("id", user.id).maybeSingle(),
       loadEmailConnection(),
     ])
@@ -165,7 +165,7 @@ export default async function DashboardPage({
     if (continued?.data && chatEngine.repository) {
       const runEngine = await createAgentRunService()
       const [messages, audit, runs] = await Promise.all([
-        chatEngine.repository.listMessages(continued.data.id),
+        chatEngine.repository.listMessages(continued.data.id, { withChatCards: true }),
         chatEngine.repository.listAudit(continued.data.id),
         runEngine.service && runEngine.schemaReady
           ? runEngine.service.runs.listRuns({ caseId: continued.data.id, limit: 20 })
@@ -202,7 +202,14 @@ export default async function DashboardPage({
       ? await Promise.all([chatEngine.repository.listMyMessagesByKey(MAIL_REPLY_KEY, 5), chatEngine.repository.listMyMessagesByKey(MAIL_READ_KEY, 30)])
       : null
     const readKeys = new Set((answered?.[1].data ?? []).map((message) => message.idempotencyKey))
-    const unread = [...new Map((answered?.[0].data ?? []).filter((message) => !readKeys.has(`${MAIL_READ_KEY}${message.id}`)).map((message) => [message.caseId, { id: message.caseId, title: `✉️ ${parseReply(message.content).name}` }])).values()]
+    const unreadIds = new Set((answered?.[0].data ?? []).filter((message) => !readKeys.has(`${MAIL_READ_KEY}${message.id}`)).map((message) => message.caseId))
+    const unreadTitles = new Map((answered?.[0].data ?? []).filter((message) => unreadIds.has(message.caseId)).map((message) => [message.caseId, `✉️ ${parseReply(message.content).name}`]))
+    // The history beside the chat: every conversation that holds something, latest first.
+    const titles = new Map((chatCases.data ?? []).map((item) => [item.id, item.title]))
+    const history = (conversations.data ?? []).flatMap(({ caseId, at }) => {
+      const title = unreadTitles.get(caseId) ?? titles.get(caseId)
+      return title ? [{ id: caseId, title, at }] : []
+    })
     // The Welcome Desk opens inside the chat for company staff; the API checks the role again.
     const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
     const access = resolveAgencyAccess(memberships ?? [])
@@ -210,6 +217,8 @@ export default async function DashboardPage({
     const managed = managedIds.length ? (await supabase.from("organizations").select("id, name").in("id", managedIds)).data ?? [] : []
 
     return <ChatDashboard
+      // A different conversation is a different screen: nothing typed or shown carries over.
+      key={continued?.data?.id ?? params.new ?? "new"}
       services={{
         voiceScripts: liveVoiceScripts(),
         welcomeDesk: { access: access.kind, organizations: managedIds.map((id) => (managed as Array<{ id: string; name: string }>).find((org) => org.id === id) ?? { id, name: id.slice(0, 8) }) },
@@ -232,10 +241,7 @@ export default async function DashboardPage({
       }}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
-      recentCases={[...unread, ...(chatCases.data ?? [])
-        .filter((item) => item.status !== "completed" && item.status !== "cancelled" && !unread.some((answer) => answer.id === item.id))
-        .map((item) => ({ id: item.id, title: item.title }))].slice(0, 3)}
-      recentLetters={chatLetters.data ?? []}
+      history={history}
     />
   }
 

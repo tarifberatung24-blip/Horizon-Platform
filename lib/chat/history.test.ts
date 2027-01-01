@@ -64,3 +64,22 @@ describe("buildChatHistory", () => {
     ])
   })
 })
+
+describe("buildChatHistory with stored chat cards", () => {
+  it("brings back what was typed, the service card and the document result", () => {
+    const card = (id: string, second: number, value: object) => ({ id, role: "assistant" as const, content: JSON.stringify(value), createdAt: `2027-01-01T10:00:0${second}Z`, idempotencyKey: `chat-card:${CASE}:${id}` })
+    const documentId = "11111111-1111-4111-8111-111111111111"
+    const items = buildChatHistory({
+      caseId: CASE,
+      messages: [
+        card("u", 1, { kind: "user", id: "msg-a", text: "търся работа" }),
+        card("s", 2, { kind: "service", id: "service-jobs--", service: "jobs", search: { what: "", where: "" } }),
+        card("d", 3, { kind: "document", id: `document-${documentId}-contract`, filename: "dogovor.pdf", documentId, documentKind: "contract", result: { type: "contract", fields: { provider: "Test GmbH" } } }),
+        card("bad", 4, { kind: "nothing" }),
+      ],
+      runs: [],
+    })
+    expect(items.map((item) => item.kind)).toEqual(["user", "service", "document"])
+    expect(items[2]).toMatchObject({ filename: "dogovor.pdf", phase: "ready", result: { fields: { provider: "Test GmbH" } } })
+  })
+})

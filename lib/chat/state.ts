@@ -22,7 +22,7 @@ export type ChatItem =
   | { id: string; kind: "user"; text: string }
   | { id: string; kind: "assistant"; text: string }
   /** A service opened inside the conversation: job search, CV, benefits, Kindergeld, tax, forum… */
-  | { id: string; kind: "service"; service: ChatService; search?: { what: string; where: string } }
+  | { id: string; kind: "service"; service: ChatService; search?: { what: string; where: string }; restored?: boolean }
   /** The phone consultant: a task to confirm, a call under way, or its report. */
   | { id: string; kind: "phone"; card: PhoneCard }
   /** An office's e-mail answer, and the offer to ask again when none came. */

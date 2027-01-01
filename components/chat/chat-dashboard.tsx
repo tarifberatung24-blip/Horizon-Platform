@@ -3,15 +3,14 @@
 import { letterStamp } from "@/lib/letters/redhead"
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, Settings2, X } from "lucide-react"
+import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, SendHorizontal, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
+import { useShellHistory } from "@/components/ui/shell-history"
+import type { ChatCard } from "@/lib/chat/chat-card"
 import { localizedPath } from "@/lib/i18n/routing"
 import { useRouter } from "next/navigation"
-import Image from "next/image"
-import { ThemeToggle } from "@/components/theme-toggle"
-import styles from "./chat-dashboard.module.css"
 import { Badge, GlassCard, PillButton, glassSurface, pillClassName, type BadgeTone } from "@/components/ui/desk"
 import { DocumentScanner } from "@/components/scanner/document-scanner"
 import { UploadEntry } from "@/components/upload/upload-entry"
@@ -84,8 +83,8 @@ export type ChatDashboardProps = {
   initialDraft?: string | null
   /** Profile values used to prefill chat forms; never tokens. */
   costProfile?: CostProfilePrefill | null
-  recentCases: Array<{ id: string; title: string }>
-  recentLetters: Array<{ id: string; original_filename: string }>
+  /** Every conversation that holds something, latest first; shown beside the chat. */
+  history?: Array<{ id: string; title: string; at: string }>
   /** What the services opened in the chat need from the server (voice texts, Welcome Desk role). */
   services?: ChatServiceContext
 }
@@ -117,8 +116,8 @@ const asJson = (value: unknown): Json => (value && typeof value === "object" && 
  * needed, instead of in a form up front.
  *
  * Files go straight to private storage through the existing upload route; the
- * screen has no file manager. Everything else the old home offered (cases,
- * letters, "Mehr") stays one tap away below the conversation.
+ * screen has no file manager. Earlier conversations are listed in the
+ * sidebar, and each reopens with its messages and cards.
  */
 export function ChatDashboard({
   firstName,
@@ -128,8 +127,7 @@ export function ChatDashboard({
   startServiceId = null,
   initialDraft = null,
   costProfile = null,
-  recentCases,
-  recentLetters,
+  history = [],
   gmailConnected = false,
   signerName = null,
   emailConnection = null,
@@ -179,6 +177,23 @@ export function ChatDashboard({
   const counter = useRef(0)
   const endRef = useRef<HTMLDivElement | null>(null)
   const claimStatus = useClaimRequest(claimRequestId, locale)
+  const [conversations, setConversations] = useState(history)
+  /** Words a conversation opened from here is listed under. */
+  const titleRef = useRef("")
+  /** Saves run one after another, and anything that needs the case waits for them. */
+  const saving = useRef<Promise<void>>(Promise.resolve())
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const publishHistory = useShellHistory()
+  useEffect(() => {
+    publishHistory?.({ items: conversations, activeId: currentCaseId })
+    return () => publishHistory?.(null)
+  }, [publishHistory, conversations, currentCaseId])
+  useEffect(() => {
+    const box = composerRef.current
+    if (!box) return
+    box.style.height = "auto"
+    box.style.height = `${Math.min(box.scrollHeight, window.innerHeight * 0.4)}px`
+  }, [draft])
   const connection: ChatEmailConnection = emailConnection ?? {
     connected: gmailConnected,
     email: null,
@@ -198,6 +213,8 @@ export function ChatDashboard({
   const rememberCase = (id: string) => {
     caseIdRef.current = id
     setCurrentCaseId(id)
+    const title = titleRef.current || initialCase?.title || t.chat.history.new
+    setConversations((list) => (list.some((entry) => entry.id === id) ? list : [{ id, title, at: new Date().toISOString() }, ...list]))
     try {
       const url = new URL(window.location.href)
       if (url.searchParams.get("case") !== id) {
@@ -239,6 +256,25 @@ export function ChatDashboard({
   }, [router])
 
   const nextId = () => `item-${(counter.current += 1)}`
+
+  /** Stores what no other route stores, so the conversation reopens complete. */
+  function keep(card: ChatCard, title: string) {
+    titleRef.current ||= title.slice(0, 60)
+    saving.current = saving.current.then(async () => {
+      try {
+        const response = await fetch("/api/horizon/chat/card", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ card, title: title.slice(0, 200), locale, ...(caseIdRef.current ? { caseId: caseIdRef.current } : {}) }),
+        })
+        const payload = asJson(await response.json().catch(() => null))
+        if (typeof payload.caseId === "string") rememberCase(payload.caseId)
+      } catch {
+        // The screen keeps it; only the reload would miss it.
+      }
+    })
+  }
+  const keepText = (text: string) => keep({ kind: "user", id: `msg-${crypto.randomUUID()}`, text }, text)
   const add = useCallback((item: ChatItem) => dispatch({ type: "add", item }), [])
   const say = useCallback((text: string) => add({ id: nextId(), kind: "assistant", text }), [add])
   const errorText = (code: unknown) =>
@@ -253,6 +289,8 @@ export function ChatDashboard({
   )
 
   async function attachToCase(file: File): Promise<string | null> {
+    await saving.current
+    titleRef.current ||= file.name
     const form = new FormData()
     form.append("file", file)
     form.append("kind", file.type === "application/pdf" ? "pdf" : "photo")
@@ -297,6 +335,8 @@ export function ChatDashboard({
         return
       }
       dispatch({ type: "patch_document", id, patch: { phase: "ready", documentKind: outcome.kind, result: outcome.data, failure: null } })
+      // An explained letter is filed by its own route; every other result is kept here.
+      if (outcome.data.type !== "letter") keep({ kind: "document", id: `document-${documentId}-${outcome.kind}`, filename: file.name, documentId, documentKind: outcome.kind, result: outcome.data }, file.name)
     } catch {
       dispatch({ type: "patch_document", id, patch: { phase: "failed", failure: "unavailable" } })
     }
@@ -408,6 +448,8 @@ export function ChatDashboard({
   /** One turn to the chat route. Returns whether the engine took it, or the server wants data first. */
   async function postTurn(message: string, clientTurnId: string, options: { fields?: Record<string, string>; missingId?: string } = {}) {
     try {
+      await saving.current
+      titleRef.current ||= message.slice(0, 60)
       const serviceId = caseIdRef.current ? null : serviceIdRef.current
       serviceIdRef.current = null
       const response = await fetch("/api/horizon/chat", {
@@ -460,6 +502,8 @@ export function ChatDashboard({
     const id = nextId()
     add({ id, kind: "email", phase: "writing", to, letter: null, failure: null })
     try {
+      await saving.current
+      titleRef.current ||= request.slice(0, 60)
       const letter = await requestLetter({ description: request, recipient: "Other", locale, caseId: caseIdRef.current, context })
       if ("error" in letter || !letter.german.trim()) {
         dispatch({ type: "patch_email", id, patch: { phase: "failed", failure: ("error" in letter && letter.code) || "generic" } })
@@ -477,7 +521,10 @@ export function ChatDashboard({
     // A new job search replaces the words of the one before it; everything else keeps what was typed.
     const id = service === "jobs" ? `service-jobs-${search?.what ?? ""}-${search?.where ?? ""}` : `service-${service}`
     if (state.items.some((item) => item.id === id)) dispatch({ type: "raise", id })
-    else add({ id, kind: "service", service, search })
+    else {
+      add({ id, kind: "service", service, search })
+      keep({ kind: "service", id, service, ...(search ? { search } : {}) }, SERVICE_LABELS[service][locale])
+    }
   }
 
   async function sendText(text: string) {
@@ -504,7 +551,10 @@ export function ChatDashboard({
     }
     if (turn || long) {
       // A pasted letter goes the way an uploaded letter goes: as a PDF made from the text.
-      if (!long) add({ id: nextId(), kind: "user", text: message })
+      if (!long) {
+        add({ id: nextId(), kind: "user", text: message })
+        keepText(message)
+      }
       try {
         const response = await fetch("/api/documents/text-to-pdf", {
           method: "POST",
@@ -526,6 +576,7 @@ export function ChatDashboard({
     const offered = openOffer.current ?? latestOffer(state.items)
     const chosen = offered ? matchOffer(message, offered.report.offers) : null
     if (offered && chosen) {
+      keepText(message)
       const result = await chooseOfferedTime({ caseId: offered.caseId, callId: offered.report.callId, choice: { date: chosen.date, time: chosen.time }, locale }).catch(() => null)
       if (result?.status === "started") {
         openOffer.current = null
@@ -538,6 +589,7 @@ export function ChatDashboard({
     if (detectPhoneTask(message)) {
       const preview = await preparePhoneCall({ task: message, caseId: caseIdRef.current }).catch(() => null)
       if (preview) {
+        keepText(message)
         add({ id: nextId(), kind: "phone", card: { step: "ask", task: message, preview } })
         setSending(false)
         return
@@ -546,6 +598,7 @@ export function ChatDashboard({
     // Job search, CV, benefits, Kindergeld, tax, forum…: open the service here instead of a general answer.
     const intent = detectServiceIntent(message)
     if (intent) {
+      keepText(message)
       openService(intent.service, intent.search)
       setSending(false)
       return
@@ -650,23 +703,13 @@ export function ChatDashboard({
   const iconButton = "disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none size-11 min-h-11 shrink-0 cursor-pointer px-0"
 
   return (
-    <div className={cn(styles.stage, "mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4")}>
-      {/* Same Berlin photos as the Control Tower; CSS picks one by the theme class on <html>. */}
-      <div className={styles.backdrop} aria-hidden="true">
-        <div className={cn(styles.photo, styles.photoNight)}>
-          <Image src="/images/control-tower/berlin-night.webp" alt="" fill priority sizes="100vw" className="object-cover" />
-        </div>
-        <div className={cn(styles.photo, styles.photoDay)}>
-          <Image src="/images/control-tower/berlin-day.webp" alt="" fill sizes="100vw" className="object-cover" />
-        </div>
-        <div className={styles.shade} />
-      </div>
-
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="sr-only">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</h1>
-        <p className="sr-only">{copy.welcome}</p>
-        <ThemeToggle className={cn(styles.themeToggle, "rounded-full")} labels={{ light: copy.themeLight, dark: copy.themeDark }} />
-      </header>
+    <div className="mx-auto flex h-full w-full max-w-3xl flex-col gap-3">
+      <h1 className="sr-only">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</h1>
+      <p className="sr-only">{copy.welcome}</p>
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1", state.items.length === 0 && "justify-center")}>
+      {state.items.length === 0 ? (
+        <p aria-hidden="true" className="text-center text-2xl font-semibold tracking-tight text-[color:var(--text)]">{name ? `${t.dashboard.greeting}, ${name}` : t.dashboard.greeting}</p>
+      ) : null}
 
       {initialCase ? (
         <Link
@@ -689,7 +732,7 @@ export function ChatDashboard({
           disabled={busy}
           onFile={(file) => void sendFile(file)}
           onScan={() => setScanning(true)}
-          className={cn(glassSurface, styles.panel, "flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-[var(--radius)] p-4 text-left text-[color:var(--text)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
+          className={cn(glassSurface, "flex min-h-24 w-full cursor-pointer items-center gap-4 rounded-[var(--radius)] p-4 text-left text-[color:var(--text)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none")}
         >
           <span className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent)] text-white" aria-hidden="true">
             <ScanLine className="size-7" />
@@ -698,7 +741,7 @@ export function ChatDashboard({
         </UploadEntry>
       ) : null}
 
-      <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-3">
+      <section role="log" aria-label={copy.logLabel} aria-live="polite" className="flex flex-col gap-5">
         {callbackNotice ? <EmailCallbackCard notice={callbackNotice} email={connection.email} connectHref={connectHref} /> : null}
         {state.items.map((item) => (
           <ChatBubble
@@ -740,12 +783,14 @@ export function ChatDashboard({
         <div ref={endRef} />
       </section>
 
+      </div>
+
       <form
         onSubmit={(event) => {
           event.preventDefault()
           void sendText(draft)
         }}
-        className={cn(glassSurface, styles.panel, "sticky bottom-3 z-10 flex flex-col gap-2 rounded-[var(--radius)] p-3")}
+        className="flex shrink-0 flex-col gap-2"
       >
         {state.items.length === 0 ? (
           <div className="flex flex-wrap gap-2">
@@ -773,16 +818,9 @@ export function ChatDashboard({
             ))}
           </div>
         ) : null}
-        <div className="flex items-end gap-2">
-          <UploadEntry
-            disabled={busy}
-            onFile={(file) => void sendFile(file)}
-            onScan={() => setScanning(true)}
-            className={pillClassName("accent", iconButton)}
-          >
-            <Paperclip className="size-5" aria-hidden="true" />
-          </UploadEntry>
+        <div className="flex flex-col gap-1 rounded-3xl border border-[color:var(--field-border)] bg-[var(--field)] p-2 focus-within:border-[color:var(--text)]">
           <textarea
+            ref={composerRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -794,16 +832,25 @@ export function ChatDashboard({
             aria-label={copy.inputLabel}
             placeholder={copy.placeholder}
             maxLength={MAX_PASTED_CHARS}
-            rows={2}
-            className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-[color:var(--field-border)] bg-[var(--field)] px-3 py-2 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[color:var(--text)] focus-visible:outline-none"
+            rows={1}
+            className="max-h-[40dvh] min-h-12 w-full resize-none border-0 bg-transparent px-2 py-2 text-base text-[color:var(--text)] placeholder:text-[color:var(--text-muted)] focus-visible:outline-none"
           />
+          <div className="flex items-center justify-between gap-2">
+          <UploadEntry
+            disabled={busy}
+            onFile={(file) => void sendFile(file)}
+            onScan={() => setScanning(true)}
+            className={pillClassName("accent", iconButton)}
+          >
+            <Paperclip className="size-5" aria-hidden="true" />
+          </UploadEntry>
           <PillButton type="submit" variant="accent" icon={SendHorizontal} disabled={busy || !draft.trim()} className="shrink-0 border border-[color:var(--field-border)] px-4 disabled:bg-[var(--field)] disabled:text-[color:var(--text-muted)] disabled:opacity-100" aria-label={copy.send}>
             <span className="max-sm:sr-only">{copy.send}</span>
           </PillButton>
+          </div>
         </div>
       </form>
 
-      <RecentStrip cases={recentCases} letters={recentLetters} />
     </div>
   )
 }
@@ -860,7 +907,7 @@ function ChatBubble({
 
   if (item.kind === "user") {
     return (
-      <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm whitespace-pre-wrap text-white">
+      <p className="max-w-[85%] self-end rounded-3xl bg-[var(--chip-hover)] px-4 py-3 text-base whitespace-pre-wrap text-[color:var(--text)]">
         {item.text}
       </p>
     )
@@ -868,7 +915,7 @@ function ChatBubble({
 
   if (item.kind === "assistant") {
     return (
-      <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm whitespace-pre-wrap text-[color:var(--text)]")}>
+      <p className="text-base leading-7 whitespace-pre-wrap text-[color:var(--text)]">
         {renderBold(item.text)}
       </p>
     )
@@ -880,7 +927,7 @@ function ChatBubble({
 
   if (item.kind === "phone") return <PhoneCallCard start={item.card} onCaseId={onCaseId} onReport={onReport} className="max-w-[95%] self-start rounded-bl-md" />
 
-  if (item.kind === "service") return <ServiceCard service={item.service} search={item.search} context={services} onOpen={onService} />
+  if (item.kind === "service") return <ServiceCard service={item.service} restored={item.restored} search={item.search} context={services} onOpen={onService} />
 
   if (item.kind === "task") {
     return (
@@ -922,7 +969,7 @@ function ChatBubble({
     const label = copy.letter.fileLabel.replace("{name}", item.filename)
     return (
       <div className="flex flex-col gap-2">
-        <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>
+        <p className="max-w-[85%] self-end rounded-3xl bg-[var(--chip-hover)] px-4 py-3 text-sm break-all text-[color:var(--text)]">{label}</p>
         {item.phase === "uploading" || item.phase === "reading" ? (
           <p className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text)]")}>
             {item.phase === "uploading" ? copy.letter.uploading : copy.letter.reading}
@@ -1163,7 +1210,7 @@ function DocumentCard({
 
   return (
     <div className="flex flex-col gap-2">
-      {item.pasted ? null : <p className="max-w-[85%] self-end rounded-[var(--radius)] rounded-br-md bg-[var(--accent)] px-4 py-3 text-sm break-all text-white">{label}</p>}
+      {item.pasted ? null : <p className="max-w-[85%] self-end rounded-3xl bg-[var(--chip-hover)] px-4 py-3 text-sm break-all text-[color:var(--text)]">{label}</p>}
       {busy ? (
         <p role="status" className={cn(glassSurface, "max-w-[90%] self-start rounded-[var(--radius)] rounded-bl-md px-4 py-3 text-sm text-[color:var(--text-muted)]")}>
           {item.phase === "uploading" ? t.chat.letter.uploading : copy.reading}
@@ -1763,45 +1810,6 @@ function LetterAnswer({ result, documentId, gmailConnected, signerName, suggeste
       {e.confidence < 0.6 ? <p role="status" className="text-xs text-[color:var(--text-muted)]">{copy.lowConfidence}</p> : null}
       <PillButton variant="glass" icon={ArrowRight} href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${documentId}`}>{t.chat.letter.details}</PillButton>
       <p className="text-xs text-[color:var(--text-muted)]">{copy.disclaimer}</p>
-    </GlassCard>
-  )
-}
-
-/** Open cases and recent letters, plus "Mehr": nothing the old home offered is lost. */
-function RecentStrip({ cases, letters }: { cases: ChatDashboardProps["recentCases"]; letters: ChatDashboardProps["recentLetters"] }) {
-  const { locale, t } = useLanguage()
-  const copy = t.chat.recent
-  const link = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-[color:var(--text)] transition-colors hover:bg-[var(--chip-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-inset focus-visible:outline-none"
-  return (
-    <GlassCard hover={false} className="p-0">
-      {cases.length > 0 || letters.length > 0 ? (
-        <div className="divide-y divide-[color:var(--glass-border)]">
-          <h2 className="px-4 pt-3 pb-1 text-xs font-medium tracking-[0.14em] text-[color:var(--text-muted)] uppercase">{copy.title}</h2>
-          {cases.map((item) => (
-            <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?case=${item.id}`} className={link}>
-              <span className="min-w-0 flex-1 truncate">{item.title}</span>
-              <Badge>{copy.cases}</Badge>
-            </Link>
-          ))}
-          {letters.map((item) => (
-            <Link key={item.id} href={`${localizedPath("/dashboard", locale)}?view=brief&doc=${item.id}`} className={link}>
-              <FileText className="size-4 shrink-0 text-[color:var(--text-muted)]" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{item.original_filename}</span>
-              <Badge>{copy.letters}</Badge>
-            </Link>
-          ))}
-        </div>
-      ) : null}
-      <div className={cn("flex flex-wrap", cases.length > 0 || letters.length > 0 ? "border-t border-[color:var(--glass-border)]" : "")}>
-        <Link href={`${localizedPath("/dashboard", locale)}?view=overview`} className={cn(link, "flex-1")}>
-          <ArrowRight className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
-          {copy.overview}
-        </Link>
-        <Link href={`${localizedPath("/dashboard", locale)}?view=mehr`} className={cn(link, "flex-1")}>
-          <Settings2 className="size-4 text-[color:var(--text-muted)]" aria-hidden="true" />
-          {t.dashboard.more}
-        </Link>
-      </div>
     </GlassCard>
   )
 }

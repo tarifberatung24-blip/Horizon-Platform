@@ -1,4 +1,5 @@
 import type { CaseMessage } from "../contract"
+import { CHAT_CARD_KEY } from "../../../chat/chat-card"
 import { computeContentHash } from "../approval"
 import { normalizeTextIntake, textIntakeAuditMetadata, type TextIntakeKind } from "../../intake/text"
 import { CaseFactsRepository } from "./facts"
@@ -107,7 +108,7 @@ export class CaseMessagesRepository extends CaseFactsRepository {
     return ok((data ?? []).map(mapMessage))
   }
 
-  async listMessages(caseId: string): Promise<RepoResult<CaseMessage[]>> {
+  async listMessages(caseId: string, options: { withChatCards?: boolean } = {}): Promise<RepoResult<CaseMessage[]>> {
     const { data, error } = await this.client
       .from("case_messages")
       .select("*")
@@ -115,6 +116,24 @@ export class CaseMessagesRepository extends CaseFactsRepository {
       .eq("owner_id", this.userId)
       .order("created_at", { ascending: true })
     if (error) return fail(error.message)
-    return ok((data ?? []).map(mapMessage))
+    const messages = (data ?? []).map(mapMessage)
+    // Chat cards are screen records (JSON), not conversation: only the chat itself asks for them.
+    return ok(options.withChatCards ? messages : messages.filter((message) => !message.idempotencyKey?.startsWith(CHAT_CARD_KEY)))
+  }
+
+  /** The caller's conversations that hold something, the latest activity first. */
+  async listMyConversations(limit = 100): Promise<RepoResult<Array<{ caseId: string; at: string }>>> {
+    const { data, error } = await this.client
+      .from("case_messages")
+      .select("case_id,created_at")
+      .eq("owner_id", this.userId)
+      .order("created_at", { ascending: false })
+      .limit(2000)
+    if (error) return fail(error.message)
+    const last = new Map<string, string>()
+    for (const row of (data ?? []) as Array<{ case_id: string; created_at: string }>) {
+      if (!last.has(row.case_id)) last.set(row.case_id, row.created_at)
+    }
+    return ok([...last].slice(0, limit).map(([caseId, at]) => ({ caseId, at })))
   }
 }
