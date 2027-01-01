@@ -65,7 +65,11 @@ export function planPendingMigrations({ migrationFiles, ledgerRows }) {
 
   const ledgerVersions = [...appliedByVersion.keys()].sort()
   const latestAppliedVersion = ledgerVersions.at(-1) ?? ""
-  const pending = migrations.filter((migration) => !appliedByVersion.has(migration.version))
+  // A file applied by hand is recorded under the time it ran: same name, later version that no
+  // file has. An older row with the same name is not it, so a reused name stays pending.
+  const appliedLater = (migration) => [...appliedByVersion].some(([version, name]) =>
+    name === migration.name && version > migration.version && !repoByVersion.has(version))
+  const pending = migrations.filter((migration) => !appliedByVersion.has(migration.version) && !appliedLater(migration))
 
   for (const migration of pending) {
     if (latestAppliedVersion && migration.version <= latestAppliedVersion) {

@@ -80,3 +80,24 @@ test("parses PostgreSQL TSV output and rejects malformed rows", () => {
   ])
   assert.throws(() => parseLedgerTsv("20261201090000 only-one-column"), /exactly version<TAB>name/)
 })
+
+test("a file recorded under the later time it ran is applied; an older row with its name is not", () => {
+  const later = planPendingMigrations({
+    migrationFiles: files,
+    ledgerRows: [
+      { version: "20261201090000", name: "first" },
+      { version: "20261202222136", name: "second" },
+    ],
+  })
+  assert.deepEqual(later.pending.map((item) => item.file), ["20261203090000_third.sql"])
+
+  const reused = planPendingMigrations({
+    migrationFiles: files,
+    ledgerRows: [
+      { version: "20261101090000", name: "third" },
+      { version: "20261201090000", name: "first" },
+      { version: "20261202090000", name: "second" },
+    ],
+  })
+  assert.deepEqual(reused.pending.map((item) => item.file), ["20261203090000_third.sql"])
+})
