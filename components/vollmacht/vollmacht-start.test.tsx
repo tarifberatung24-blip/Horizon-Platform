@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act } from "react"
+import { createRoot, type Root } from "react-dom/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { VollmachtStart } from "./vollmacht-start"
 import { loadChatVollmachten, requestChatVollmacht } from "@/lib/horizon/vollmacht/request-actions"
@@ -11,37 +12,53 @@ vi.mock("@/lib/i18n/language-context", async () => {
   return { useLanguage: () => ({ locale: "bg", t: bg }) }
 })
 
-beforeEach(() => {
-  vi.mocked(loadChatVollmachten).mockResolvedValue([])
-})
-afterEach(cleanup)
+let host: HTMLDivElement
+let root: Root
 
-const fill = (office: string, mail = "") => {
-  fireEvent.change(screen.getByLabelText("Към коя служба?"), { target: { value: office } })
-  fireEvent.change(screen.getByLabelText("Имейл на службата (ако го знаеш)"), { target: { value: mail } })
-  fireEvent.click(screen.getByRole("button", { name: "Подготви пълномощно" }))
+beforeEach(() => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.mocked(loadChatVollmachten).mockResolvedValue([])
+  host = document.body.appendChild(document.createElement("div"))
+  root = createRoot(host)
+})
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+})
+
+const show = () => act(async () => root.render(<VollmachtStart />))
+
+/** Types like a person does: React only sees a value set through the native setter. */
+const type = (input: HTMLInputElement, value: string) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value)
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+}
+const fill = async (office: string) => {
+  const [name] = host.querySelectorAll("input")
+  await act(async () => type(name, office))
+  await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })))
 }
 
 describe("VollmachtStart", () => {
   it.each(["Jobcenter Dortmund", "Familienkasse Nord", "AOK Beispielstadt"])("names %s and shows its card", async (office) => {
     vi.mocked(requestChatVollmacht).mockResolvedValue({ caseId: "case-9", requestId: "r", institution: office })
-    render(<VollmachtStart />)
-    fill(office)
-    await waitFor(() => expect(screen.getByText("card case-9")).toBeTruthy())
-    expect(requestChatVollmacht).toHaveBeenCalledWith({ institution: office, email: "", locale: "bg" })
-    expect(screen.getByRole("heading", { name: office })).toBeTruthy()
+    await show()
+    await fill(office)
+    expect(host.textContent).toContain("card case-9")
+    expect(requestChatVollmacht).toHaveBeenLastCalledWith({ institution: office, email: "", locale: "bg" })
+    expect(host.querySelector("h3")?.textContent).toBe(office)
   })
 
   it("shows what was asked before, so it can be revoked later", async () => {
     vi.mocked(loadChatVollmachten).mockResolvedValue([{ caseId: "case-1", requestId: "r", institution: "Finanzamt Bonn" }])
-    render(<VollmachtStart />)
-    await waitFor(() => expect(screen.getByText("card case-1")).toBeTruthy())
+    await show()
+    expect(host.textContent).toContain("card case-1")
   })
 
   it("says when nothing was prepared", async () => {
     vi.mocked(requestChatVollmacht).mockResolvedValue(null)
-    render(<VollmachtStart />)
-    fill("Jobcenter Bonn")
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Не се подготви"))
+    await show()
+    await fill("Jobcenter Bonn")
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Не се подготви")
   })
 })
