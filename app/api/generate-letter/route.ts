@@ -69,6 +69,9 @@ function missingProviderError() {
   )
 }
 
+/** The date in Germany, so "4 January" gets the right year. */
+const today = () => new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date())
+
 export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -123,6 +126,8 @@ export async function POST(request: Request) {
     "Style: for an authority, health insurance or company use formal, administratively correct German (Sie-Form), polite but firm. For a friend or a private person write a short, natural, friendly e-mail; use du when the request is addressed to a friend.\n" +
     "It is an e-mail, not a paper letter: start with the greeting and end with a closing line and [Name] on the next line. No sender or recipient address, no date line, no customer number line, no subject line inside the e-mail.\n" +
     "[Name] is the only placeholder you normally use, and only as the signature. If you do not know the recipient's name, greet without a name.\n" +
+    `Today is ${today()}. A date named without a year is the next such date from today; "the new year" is the year that is just starting or about to start. Write dates as TT.MM.JJJJ and a period as "vom TT.MM.JJJJ bis TT.MM.JJJJ".\n` +
+    "A request for time off (отпуск, Urlaub) is a short formal application to the employer: state the period exactly as requested and politely ask for written confirmation. Never add or change days.\n" +
     "Keep how the request addresses the recipient. A named role stays in the greeting, for example \"Уважаеми господин хазяин\" becomes \"Sehr geehrter Herr Vermieter\". Use \"Sehr geehrte Damen und Herren\" only when the request addresses nobody in particular.\n" +
     "Write only what the request says. Do not invent facts or personal data, and phrase the sentence so that a missing detail is not needed. Only when the e-mail makes no sense without a detail, put a short German description of it in square brackets, for example [Vertragsnummer].\n" +
     `${emailDetailsRules(locale)}\n` +

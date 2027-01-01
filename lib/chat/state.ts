@@ -6,6 +6,7 @@
  * already visible: no document text, no tokens, nothing that is not rendered.
  */
 
+import type { OfficeReply, ReplyReading } from "@/lib/horizon/inbound/message"
 import type { StoredLetterExplanation } from "@/lib/letters/explanation"
 import type { ContractExtractedData } from "@/lib/onboarding/contract-extraction"
 import type { PhoneCard } from "@/components/phone/phone-call-card"
@@ -23,6 +24,9 @@ export type ChatItem =
   | { id: string; kind: "service"; service: ChatService; search?: { what: string; where: string } }
   /** The phone consultant: a task to confirm, a call under way, or its report. */
   | { id: string; kind: "phone"; card: PhoneCard }
+  /** An office's e-mail answer, and the offer to ask again when none came. */
+  | { id: string; kind: "reply"; caseId: string; messageId: string; reply: OfficeReply; reading: ReplyReading | null; sent?: boolean }
+  | { id: string; kind: "followup"; caseId: string; sourceId: string; to: string; sentOn: string }
   | {
       id: string
       kind: "document"

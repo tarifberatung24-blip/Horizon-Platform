@@ -5,7 +5,7 @@ import { OUTGOING_MAX_BODY, remainingPlaceholders } from "./outgoing-mail"
 describe("mail signature", () => {
   it("is a neutral German origin line with a link and no placeholder", () => {
     const line = horizonSignature("https://horizon-platform.de")
-    expect(line).toBe("-- \nGesendet über Horizon · horizon-platform.de")
+    expect(line).toBe("Gesendet über die Plattform HORIZON: https://horizon-platform.de")
     expect(remainingPlaceholders(line)).toEqual([])
   })
 

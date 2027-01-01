@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { Check, Copy, Mail, Send } from "lucide-react"
 
 import { PillButton } from "@/components/ui/desk"
@@ -54,6 +54,20 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
   const [copied, setCopied] = useState(false)
 
   const viaGmail = gmailConnected && !gmailLost
+  /** Where the answer goes is said before the press. */
+  const [replyInChat, setReplyInChat] = useState(false)
+  const [replyCaseId, setReplyCaseId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!viaGmail || sent) return
+    let active = true
+    void (async () => {
+      const answer = await fetch("/api/letters/send").then((response) => response.json()).catch(() => null)
+      if (active && answer?.replyInChat === true) setReplyInChat(true)
+    })()
+    return () => {
+      active = false
+    }
+  }, [viaGmail, sent])
   const openGaps = gaps.filter((gap) => body.includes(gap))
   /** The text as it leaves: typed gap values filled in, brackets the person typed into dropped. */
   const text = unwrapFilledGaps(
@@ -91,10 +105,11 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
     }
     try {
       const response = await fetch("/api/letters/send", { method: "POST", body: form })
-      const payload = (await response.json().catch(() => null)) as { status?: string; code?: string } | null
+      const payload = (await response.json().catch(() => null)) as { status?: string; code?: string; replyCaseId?: string } | null
       if (response.ok && payload?.status === "sent") {
         setBody(text)
         setPhase("sent")
+        setReplyCaseId(payload.replyCaseId ?? null)
         return
       }
       // A lost connection is no dead end: the form switches to the person's own mail app.
@@ -191,6 +206,11 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
       ) : null}
 
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
+
+      {replyInChat ? <p className="text-xs text-[color:var(--text-muted)]">{t.officeReply.note}</p> : null}
+      {replyCaseId && source?.caseId !== replyCaseId ? (
+        <a href={localizedPath(`/dashboard?case=${replyCaseId}`, locale)} className={SECONDARY}>{t.officeReply.openChat}</a>
+      ) : null}
 
       {phase === "sent" ? (
         <p role="status" className="flex min-h-11 items-center gap-2 text-sm font-semibold text-[color:var(--text)]">

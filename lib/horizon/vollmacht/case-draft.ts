@@ -22,10 +22,22 @@ export type VollmachtRequest = { email: string; reason: string }
 export type ProfileAddress = { firstName: string; lastName: string; street: string; postalCode: string; city: string }
 export type MissingField = keyof ProfileAddress | "institution" | "email"
 
-/** What the office asked for on that call: kept on the call's `phone_call_finished` event. */
+/**
+ * A Vollmacht asked for without a call. `mail_vollmacht_requested`: an office's e-mail answer asked,
+ * `callId` is then the answer's case message id. `vollmacht_requested`: asked for in the chat, with
+ * `requestId`, `institution`, `email` and `reason` on the event.
+ */
+export const MAIL_VOLLMACHT = "mail_vollmacht_requested"
+const OTHER_ASKS: readonly string[] = [MAIL_VOLLMACHT, "vollmacht_requested"]
+type AuditEvent = Pick<CaseAuditEvent, "action" | "metadata">
+const idOf = ({ metadata }: AuditEvent) => metadata.callId ?? metadata.requestId
+const asksIn = (callId: string) => (event: AuditEvent) => (event.action === PHONE_FINISHED || OTHER_ASKS.includes(event.action)) && idOf(event) === callId
+
+/** What the office asked for on that call or in that e-mail: kept on the audit event. */
 export function vollmachtRequest(audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[], callId: string): VollmachtRequest | null {
-  const finished = audit.find((event) => event.action === PHONE_FINISHED && event.metadata.callId === callId)
-  const asked = finished?.metadata.vollmacht
+  const finished = audit.find(asksIn(callId))
+  // The chat's own event carries the fields itself; the others nest them under `vollmacht`.
+  const asked = finished?.action === "vollmacht_requested" ? finished.metadata : finished?.metadata.vollmacht
   if (!asked || typeof asked !== "object") return null
   const { email, reason } = asked as { email?: unknown; reason?: unknown }
   return { email: typeof email === "string" ? email.trim() : "", reason: typeof reason === "string" ? reason.trim() : "" }
@@ -47,6 +59,7 @@ export function buildCaseVollmachtInput(material: {
   officeEmail: string
   templateId: string
   calledAt: Date
+  byMail?: boolean
   locale: Locale
   now: Date
 }): { input: VollmachtDraftInput } | { missing: MissingField[] } {
@@ -78,7 +91,7 @@ export function buildCaseVollmachtInput(material: {
       postalCode: profile.postalCode,
       city: profile.city,
       email: material.email,
-      taskDescription: `Auskunft zu meinem laufenden Vorgang, zu dem am ${germanDate(calledAt)} telefonisch angefragt wurde.`,
+      taskDescription: `Auskunft zu meinem laufenden Vorgang, zu dem am ${germanDate(calledAt)} ${material.byMail ? "per E-Mail" : "telefonisch"} angefragt wurde.`,
       expiryDate: validUntil(now),
     },
     authorityScope: ["provider_information"],
@@ -127,19 +140,21 @@ export async function prepareCaseVollmacht(deps: CaseVollmachtDeps, { caseId, ca
   if (existing) {
     const status = effectiveStatus(existing, now)
     // A revoked or expired one is replaced only when the office asked again after it was made.
-    const askedAt = audit.find((event) => event.action === PHONE_FINISHED && event.metadata.callId === callId)!.createdAt
+    const askedAt = audit.find(asksIn(callId))!.createdAt
     const spent = status === "revoked" || status === "expired"
     if (!spent || new Date(askedAt) <= new Date(existing.createdAt)) return { state: "ready", request, documentId: existing.id, status, signatureName }
   }
 
   const asked = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)
+  const other = audit.find((event) => OTHER_ASKS.includes(event.action) && idOf(event) === callId)
   const built = buildCaseVollmachtInput({
     profile,
     email: deps.email,
-    institution: owned.data.institution?.trim() || String(asked?.metadata.callee ?? "").trim(),
+    institution: owned.data.institution?.trim() || String(asked?.metadata.callee ?? other?.metadata.institution ?? other?.metadata.callee ?? "").trim(),
     officeEmail: request.email,
     templateId: template.id,
-    calledAt: asked ? new Date(asked.createdAt) : now,
+    calledAt: asked ? new Date(asked.createdAt) : other ? new Date(other.createdAt) : now,
+    byMail: other?.action === MAIL_VOLLMACHT,
     locale,
     now,
   })

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const state = vi.hoisted(() => ({
   user: { id: "u1" } as null | { id: string },
@@ -89,5 +89,20 @@ describe("POST /api/letters/send", () => {
     state.addMessage.mockRejectedValue(new Error("db"))
     state.send.mockResolvedValue({ status: "SENT", providerMessageId: "m1", acceptedAt: "now", metadata: {} })
     expect((await POST(form({ ...ok, caseId: mine, sourceId }))).status).toBe(200)
+  })
+})
+
+describe("answers by mail", () => {
+  const caseId = "a1111111-2222-4333-8444-555555555555"
+  beforeEach(() => {
+    vi.stubEnv("HORIZON_INBOUND_DOMAIN", "reply.example.de")
+    vi.stubEnv("HORIZON_INBOUND_SECRET", "s".repeat(32))
+    vi.stubEnv("BREVO_API_KEY", "k")
+  })
+  afterEach(() => vi.unstubAllEnvs())
+  it("sends the case's signed address as Reply-To and says the answer comes to the chat", async () => {
+    const response = await POST(form({ ...ok, caseId, sourceId: "b1111111-2222-4333-8444-555555555555" }))
+    expect(await response.json()).toMatchObject({ status: "sent", replyCaseId: caseId })
+    expect(state.send.mock.calls[0][0].replyTo).toMatch(/^a-a1111111222243338444555555555555-[0-9a-f]{16}@reply\.example\.de$/)
   })
 })

@@ -40,6 +40,7 @@ import { useClaimRequest } from "@/components/chat/use-claim-request"
 import { OwnMailButtons } from "@/components/letters/own-mail-buttons"
 import { defaultSubject, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
 import { LetterSendForm } from "@/components/letters/letter-send-form"
+import { FollowUpCard, OfficeReplyCard } from "@/components/chat/office-reply-card"
 import { ReplyDraftSend } from "@/components/letters/reply-draft-send"
 import { requestLetter, type LetterResult, type Recipient } from "@/app/[locale]/email-generator/generate-letter-client"
 import { emailConnectionCopy } from "@/lib/horizon/email/connect-copy"
@@ -870,6 +871,10 @@ function ChatBubble({
       </p>
     )
   }
+
+  if (item.kind === "reply") return <OfficeReplyCard caseId={item.caseId} messageId={item.messageId} reply={item.reply} reading={item.reading} sent={item.sent} gmailConnected={gmailConnected} signerName={signerName} />
+
+  if (item.kind === "followup") return <FollowUpCard caseId={item.caseId} sourceId={item.sourceId} to={item.to} sentOn={item.sentOn} gmailConnected={gmailConnected} signerName={signerName} />
 
   if (item.kind === "phone") return <PhoneCallCard start={item.card} onCaseId={onCaseId} onReport={onReport} className="max-w-[95%] self-start rounded-bl-md" />
 

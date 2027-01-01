@@ -119,6 +119,35 @@ async function explainWithChat(cfg: ChatConfig, text: string, system: string): P
   }
 }
 
+/**
+ * One JSON answer from the explainer's provider, for other text a person received (an
+ * office's e-mail answer). Same provider and fallback rule as a letter; never Groq here.
+ */
+export async function askExplainerJson(system: string, text: string): Promise<unknown> {
+  const provider = letterExplainerProvider()
+  if (!provider || provider === "groq") throw new Error("AI_PROVIDER_NOT_CONFIGURED")
+  const ask = async (cfg: ChatConfig) => {
+    const response = await fetch(cfg.endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env[cfg.keyEnv]}` },
+      body: JSON.stringify({ model: cfg.model, temperature: 0.1, max_tokens: cfg.explainMaxTokens, response_format: { type: "json_object" }, messages: [{ role: "system", content: system }, { role: "user", content: text.slice(0, 20000) }] }),
+      signal: AbortSignal.timeout(cfg.timeoutMs),
+      cache: "no-store",
+    })
+    if (!response.ok) throw new Error(`AI_FAILED_${response.status}`)
+    const data = (await response.json()) as { choices?: Array<{ message?: { content?: unknown } }> }
+    const content = data.choices?.[0]?.message?.content
+    if (typeof content !== "string") throw new Error("AI_INVALID_ANSWER")
+    return JSON.parse(content) as unknown
+  }
+  try {
+    return await ask(CHAT_PROVIDERS[provider])
+  } catch (error) {
+    if (provider === "ovh" && process.env.MISTRAL_API_KEY?.trim()) return ask(CHAT_PROVIDERS.mistral)
+    throw error
+  }
+}
+
 async function explainWithGroq(text: string, system: string): Promise<unknown> {
   const { object } = await generateObject({
     model: groq(GROQ_MODEL),

@@ -8,6 +8,7 @@ import { resolveGoogleProvider } from "@/lib/horizon/send/registry"
 import { sha256 } from "@/lib/horizon/vollmacht/template"
 import { vollmachtSendSchema } from "@/lib/horizon/vollmacht/schema"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { inboundConfig, replyAddress } from "@/lib/horizon/inbound/address"
 import { campaignAttributionFromMetadata } from "@/lib/horizon/vollmacht/campaign-attribution"
 import { writeVollmachtCampaignEvent } from "@/lib/horizon/vollmacht/campaign-events"
 
@@ -99,12 +100,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ status: recorded ? "provider_unavailable" : "result_pending", code: "CUSTOMER_GMAIL_UNAVAILABLE" }, { status: recorded ? 503 : 202 })
   }
 
+  const inbound = inboundConfig()
   let outcome
   try {
     outcome = await provider.send({
       to: parsed.data.recipientEmail,
       subject: parsed.data.subject,
       body: parsed.data.body,
+      // The office's answer comes back into the case's chat.
+      replyTo: document.case_id && inbound ? replyAddress(document.case_id, inbound) : undefined,
       attachments: [{
         storagePath: document.storage_path,
         filename: `${document.document_reference}.pdf`,
