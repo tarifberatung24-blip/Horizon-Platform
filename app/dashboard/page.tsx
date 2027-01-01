@@ -16,6 +16,8 @@ import { suggestLetterRecipient } from "@/lib/letters/reply-draft"
 import { loadEmailConnection } from "@/lib/horizon/email/connection"
 import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { loadWelcomeDeskMemberships } from "@/lib/welcome-desk/server-access"
+import { mayManageMembers } from "@/lib/welcome-desk/members"
+import { liveVoiceScripts } from "@/lib/voice/guide-scripts"
 import { AGENCY_VIEW, agencyViewDecision, resolveAgencyAccess } from "@/lib/welcome-desk/workspace-access"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
@@ -192,7 +194,17 @@ export default async function DashboardPage({
         runs: runs.data ?? [],
       })
     }
+    // The Welcome Desk opens inside the chat for company staff; the API checks the role again.
+    const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
+    const access = resolveAgencyAccess(memberships ?? [])
+    const managedIds = (memberships ?? []).filter((membership) => mayManageMembers(membership.role)).map((membership) => membership.organizationId)
+    const managed = managedIds.length ? (await supabase.from("organizations").select("id, name").in("id", managedIds)).data ?? [] : []
+
     return <ChatDashboard
+      services={{
+        voiceScripts: liveVoiceScripts(),
+        welcomeDesk: { access: access.kind, organizations: managedIds.map((id) => (managed as Array<{ id: string; name: string }>).find((org) => org.id === id) ?? { id, name: id.slice(0, 8) }) },
+      }}
       initialItems={initialItems}
       initialDraft={typeof params.q === "string" && params.q.trim() ? params.q.trim().slice(0, 500) : null}
       startServiceId={typeof params.start === "string" && isOnboardingServiceId(params.start) ? params.start : null}

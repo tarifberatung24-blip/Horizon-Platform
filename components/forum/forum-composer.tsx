@@ -6,9 +6,13 @@ import { createForumPost, type ForumActionState } from "@/lib/forum/actions"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { getForumCopy } from "@/lib/forum/copy"
 
-export function ForumComposer({ locale }: { locale: Locale }) {
+export function ForumComposer({ locale, onPosted }: { locale: Locale; onPosted?: () => void }) {
   const copy = getForumCopy(locale)
-  const [state, action, pending] = useActionState(createForumPost, initialForumActionState)
+  const [state, action, pending] = useActionState(async (previous: ForumActionState, data: FormData) => {
+    const next = await createForumPost(previous, data)
+    if (next.ok) onPosted?.()
+    return next
+  }, initialForumActionState)
   const message = state.message === "POSTED" ? copy.published : state.message ? copy.postFailed : null
 
   return (

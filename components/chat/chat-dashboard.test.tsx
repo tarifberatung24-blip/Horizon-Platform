@@ -135,12 +135,20 @@ describe("ChatDashboard", () => {
     expect(html).not.toContain(de.chat.chips.deadline)
   })
 
-  it("offers three starting points in an empty conversation", () => {
+  it("offers its starting points in an empty conversation, without leaving the chat", () => {
     const html = render()
     expect(html).toContain(de.uploadEntry.label)
-    expect(html).toContain("/de/email-generator")
+    expect(html).toContain(de.chat.chips.send)
+    expect(html).not.toContain("/de/email-generator")
     expect(html).toContain(de.chat.chips.deadline)
     expect(html).toContain(de.chat.chips.contract)
+    for (const label of ["Arbeit finden", "Lebenslauf", "Was steht mir zu", "Kindergeld", "Steuern", "Forum"]) expect(html).toContain(label)
+    // The voice guide is offered where the server passed its texts.
+    expect(html).not.toContain("Hör, was ich kann")
+  })
+
+  it("opens the tax assistant in the chat when onboarding chose tax", () => {
+    expect(render({ startServiceId: "steuer" }, "bg")).toContain('data-service="steuer"')
   })
 
   it("has no stat tiles, next-step card or action grid any more", () => {

@@ -23,7 +23,7 @@ function formatAsOf() {
  * apply, each with the reason, the next step and the official source. The answers
  * stay in this component; nothing is stored or sent anywhere.
  */
-export function RightsView() {
+export function RightsView({ embedded = false }: { embedded?: boolean }) {
   const { locale } = useLanguage()
   const lang: RightsLocale = locale === "de" ? "de" : "bg"
   const copy = rightsCopy(lang)
@@ -65,9 +65,9 @@ export function RightsView() {
   const chatHref = `${localizedPath("/dashboard", locale)}?q=${encodeURIComponent(copy.chatPrompt)}`
 
   return (
-    <div className="px-4 py-6 sm:px-6 lg:px-8">
+    <div className={embedded ? undefined : "px-4 py-6 sm:px-6 lg:px-8"}>
       <div className={cn(deskRail, "space-y-4")}>
-        <DeskPageHeader surface="glass" eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />
+        {embedded ? null : <DeskPageHeader surface="glass" eyebrow={copy.eyebrow} title={copy.title} description={copy.description} />}
 
         {!done ? (
           <GlassCard className="space-y-4">
@@ -136,6 +136,10 @@ export function RightsView() {
               })
             )}
 
+            {embedded ? (
+              // Already in the chat: the message box below is where to ask.
+              <PillButton variant="glass" onClick={restart}>{copy.restart}</PillButton>
+            ) : (
             <GlassCard className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-[color:var(--text)]">{copy.chatHeading}</h3>
@@ -146,6 +150,7 @@ export function RightsView() {
                 <PillButton variant="glass" onClick={restart}>{copy.restart}</PillButton>
               </div>
             </GlassCard>
+            )}
           </div>
         )}
       </div>
