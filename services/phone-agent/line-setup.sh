@@ -144,7 +144,12 @@ for _ in $(seq "${PHONE_LINE_WAIT:-30}"); do
   [ "$state" = Rejected ] && break
   sleep 1
 done
-[ "$state" = Registered ] || { echo "The line did not register (${state:-no answer}). Check the SIP data and run this again. The agent was not changed." >&2; exit 1; }
+if [ "$state" != Registered ]; then
+  # Do not keep knocking with wrong data: a provider may block the account.
+  if [ -z "$test" ]; then systemctl disable -q --now phone-line; else asterisk -C "$etc/asterisk.conf" -rx "core stop now" >/dev/null; fi
+  echo "The line did not register (${state:-no answer}). Check the SIP data and run this again. The agent was not changed." >&2
+  exit 1
+fi
 
 # Only the test number may be dialled, written in any of the usual ways.
 allowed="+$tester,00$tester"
