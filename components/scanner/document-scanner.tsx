@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { cameraSupport, openCamera, stopStream, ScannerCameraError, type CameraErrorCode } from "@/lib/scanner/camera"
 import { createPageProcessor, type PageProcessor } from "@/lib/scanner/worker-client"
-import { ENHANCE_MODES, frameCorners, type Corners, type EnhanceMode } from "@/lib/scanner/vision"
-import { createStabilityTracker, planScanPageSync, sessionReducer, type SavedPageState, type ScanPage } from "@/lib/scanner/session"
+import { ENHANCE_MODES, type Corners, type EnhanceMode } from "@/lib/scanner/vision"
+import { createStabilityTracker, defaultManualFrame, moveFrameCorner, planScanPageSync, sessionReducer, type ManualFrame, type SavedPageState, type ScanPage } from "@/lib/scanner/session"
 import { deleteScanPage, deleteScanSession, imageBlobFromUrl, loadSavedScanSessions, saveScanPage, scannerSessionId, startNewScannerSession, updateScanSession } from "@/lib/scanner/pages"
 import type { ScannerCopy } from "@/lib/horizon/vollmacht/scanner-copy"
 import { dataUrlToBlob } from "@/lib/scanner/data-url"
@@ -22,6 +22,9 @@ const DETECT_WIDTH = 480
 const DETECT_INTERVAL_MS = 220
 
 type Stage = "starting" | "live" | "error"
+
+/** Scanner flow: live camera, or a full-size review of the captured pages. */
+type View = "camera" | "review"
 
 export type DocumentScannerProps = {
   copy: ScannerCopy
@@ -81,6 +84,9 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
   const [videoSize, setVideoSize] = useState({ w: 0, h: 0 })
   const [restoring, setRestoring] = useState(false)
   const [restoredNotice, setRestoredNotice] = useState(false)
+  const [view, setView] = useState<View>("camera")
+  const [reviewIndex, setReviewIndex] = useState(0)
+  const [manualFrame, setManualFrame] = useState<ManualFrame | null>(null)
 
   // The saved pages the server holds for this session, keyed by page key. Kept
   // in refs so the sync effect reads the latest value without re-subscribing.
@@ -240,7 +246,9 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
       try {
         if (!processorRef.current) processorRef.current = createPageProcessor()
         const size = { w: frame.w, h: frame.h }
-        const quad = corners ?? frameCorners(size.w, size.h)
+        // Detection failed and no manual frame is set: crop to a centred 80%
+        // frame instead of the whole photo, so the page is never the full frame.
+        const quad = corners ?? defaultManualFrame(size.w, size.h)
         const result = await processorRef.current.process({ data: frame.data, w: size.w, h: size.h, corners: quad, mode, rot: 0 })
         const canvas = document.createElement("canvas")
         canvas.width = result.w
@@ -262,6 +270,26 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
     },
     [grabFrame, mode],
   )
+
+  /**
+   * Capture using the manual frame the customer dragged onto the sheet. The
+   * frame is in video pixels; it is passed to the processor as the quad, so the
+   * page is cropped and perspective-corrected to exactly that area.
+   */
+  const captureManual = useCallback(async () => {
+    if (busyRef.current || !manualFrame) return
+    const frame = grabFrame()
+    if (!frame) return
+    const quad = manualFrame.map(([x, y]) => [x, y]) as unknown as Corners
+    await capture(quad)
+  }, [capture, grabFrame, manualFrame])
+
+  /** Open the full-size review of the captured pages. */
+  const openReview = useCallback(() => {
+    if (pages.length === 0) return
+    setReviewIndex(0)
+    setView("review")
+  }, [pages.length])
 
   // Detection loop: run only while live and not processing a capture. Detection
   // runs in the worker so the preview keeps moving on low-end phones.
@@ -295,22 +323,42 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
     return stopDetection
   }, [stage, autoCapture, capture, grabFrame, stopDetection])
 
+  // When detection finds no quad, show the draggable manual frame instead of
+  // falling back to the whole frame: the customer drags its corners onto the
+  // sheet and captures with the big button.
+  useEffect(() => {
+    if (stage !== "live" || detected) {
+      setManualFrame(null)
+      return
+    }
+    const { w, h } = videoSize
+    if (!w || !h) return
+    setManualFrame((current) => current ?? defaultManualFrame(w, h))
+  }, [stage, detected, videoSize])
+
   const onVideoPointer = useCallback(
     (event: React.PointerEvent<HTMLVideoElement>) => {
-      if (dragCorner === null || !captureCorners) return
+      if (dragCorner === null) return
       const rect = event.currentTarget.getBoundingClientRect()
       const x = ((event.clientX - rect.left) / rect.width) * (videoRef.current?.videoWidth ?? 0)
       const y = ((event.clientY - rect.top) / rect.height) * (videoRef.current?.videoHeight ?? 0)
-      const next = captureCorners.map((point, index) => (index === dragCorner ? ([x, y] as const) : point)) as unknown as Corners
-      setCaptureCorners(next)
+      if (captureCorners) {
+        const next = captureCorners.map((point, index) => (index === dragCorner ? ([x, y] as const) : point)) as unknown as Corners
+        setCaptureCorners(next)
+        return
+      }
+      if (manualFrame && videoSize.w && videoSize.h) {
+        setManualFrame(moveFrameCorner(manualFrame, dragCorner, x, y, videoSize.w, videoSize.h))
+      }
     },
-    [captureCorners, dragCorner],
+    [captureCorners, dragCorner, manualFrame, videoSize],
   )
 
   const overlayPoints = useMemo(() => {
-    if (!captureCorners || !videoSize.w) return ""
-    return captureCorners.map(([x, y]) => `${(x / videoSize.w) * 100},${(y / videoSize.h) * 100}`).join(" ")
-  }, [captureCorners, videoSize])
+    const shape = captureCorners ?? manualFrame
+    if (!shape || !videoSize.w) return ""
+    return shape.map(([x, y]) => `${(x / videoSize.w) * 100},${(y / videoSize.h) * 100}`).join(" ")
+  }, [captureCorners, manualFrame, videoSize])
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-black text-white">
@@ -338,13 +386,13 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
             {overlayPoints ? (
               <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <polygon points={overlayPoints} className="fill-none stroke-emerald-400" strokeWidth="0.5" />
-                {captureCorners?.map(([x, y], index) => {
+                {(captureCorners ?? manualFrame)?.map(([x, y], index) => {
                   return (
                     <circle
                       key={index}
                       cx={(x / (videoSize.w || 1)) * 100}
                       cy={(y / (videoSize.h || 1)) * 100}
-                      r="1.6"
+                      r="2.2"
                       className="pointer-events-auto fill-emerald-400"
                       onPointerDown={() => setDragCorner(index)}
                     />
@@ -352,8 +400,16 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
                 })}
               </svg>
             ) : null}
-            <p className="absolute left-0 right-0 top-3 text-center text-xs text-white/80">
-              {restoring ? copy.restoring : processing ? copy.processing : detected ? copy.found : copy.searching}
+            <p className="absolute left-0 right-0 top-3 text-center text-sm font-medium text-white/90">
+              {restoring
+                ? copy.restoring
+                : processing
+                  ? copy.processing
+                  : detected
+                    ? copy.found
+                    : manualFrame
+                      ? copy.manualFrameHint
+                      : copy.searching}
             </p>
           </>
         )}
@@ -369,13 +425,13 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
                   src={page.dataUrl}
                   alt={`${copy.pagesTitle} ${index + 1}`}
                   style={{ transform: `rotate(${page.rotation * 90}deg)` }}
-                  className="h-20 w-14 rounded-sm object-cover"
+                  className="h-32 w-24 rounded-sm object-cover"
                 />
                 <button
                   type="button"
                   aria-label={copy.remove}
                   onClick={() => setPages((current) => sessionReducer(current, { type: "remove", id: page.id }))}
-                  className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-black/70 text-xs"
+                  className="absolute -right-1 -top-1 grid size-8 place-items-center rounded-full bg-black/70 text-sm"
                 >
                   ×
                 </button>
@@ -385,7 +441,7 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
                     aria-label={copy.moveLeft}
                     disabled={index === 0}
                     onClick={() => setPages((current) => sessionReducer(current, { type: "move", id: page.id, to: index - 1 }))}
-                    className="px-1 text-xs disabled:opacity-30"
+                    className="px-2 py-1 text-sm disabled:opacity-30"
                   >
                     ‹
                   </button>
@@ -393,7 +449,7 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
                     type="button"
                     aria-label={copy.rotate}
                     onClick={() => setPages((current) => sessionReducer(current, { type: "rotate", id: page.id }))}
-                    className="px-1 text-xs"
+                    className="px-2 py-1 text-sm"
                   >
                     ⟳
                   </button>
@@ -402,7 +458,7 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
                     aria-label={copy.moveRight}
                     disabled={index === pages.length - 1}
                     onClick={() => setPages((current) => sessionReducer(current, { type: "move", id: page.id, to: index + 1 }))}
-                    className="px-1 text-xs disabled:opacity-30"
+                    className="px-2 py-1 text-sm disabled:opacity-30"
                   >
                     ›
                   </button>
@@ -413,8 +469,24 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={() => void capture(captureCorners)} disabled={stage !== "live" || processing}>
-            {copy.capture}
+          <Button
+            type="button"
+            size="lg"
+            className="min-h-12 flex-1 text-base"
+            onClick={() => void (manualFrame ? captureManual() : capture(captureCorners))}
+            disabled={stage !== "live" || processing}
+          >
+            {manualFrame ? copy.manualFrameCapture : copy.capture}
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="secondary"
+            className="min-h-12 flex-1 text-base"
+            onClick={openReview}
+            disabled={pages.length === 0}
+          >
+            {pages.length > 0 ? `${copy.addPage} (${pages.length})` : copy.addPage}
           </Button>
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" checked={autoCapture} onChange={(event) => setAutoCapture(event.target.checked)} />
@@ -445,29 +517,107 @@ export function DocumentScanner({ copy, onComplete, onClose, persist = true }: D
           </label>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            {copy.cancel}
-          </Button>
-          <Button
-            type="button"
-            className="ml-auto"
-            onClick={async () => {
-              // The scan is handed to the wizard, so the saved pages are no
-              // longer needed: clear them now rather than leave them for 7 days.
-              if (persist) {
-                const sessionId = sessionIdRef.current
-                savedRef.current = {}
-                if (sessionId) await deleteScanSession(sessionId)
-                startNewScannerSession()
-              }
-              onComplete(pages)
-            }}
-            disabled={pages.length === 0}
-          >
-            {copy.done}
-          </Button>
-        </div>
+        {view === "review" ? (
+          <div className="space-y-3">
+            <p className="text-center text-sm font-medium text-white/80">
+              {copy.reviewTitle} · {copy.pageOf} {Math.min(reviewIndex + 1, pages.length)}/{pages.length}
+            </p>
+            <div className="flex items-center justify-center">
+              {pages.length > 0 ? (
+                <img
+                  src={pages[Math.min(reviewIndex, pages.length - 1)]?.dataUrl}
+                  alt={`${copy.reviewTitle} ${reviewIndex + 1}`}
+                  style={{ transform: `rotate(${pages[Math.min(reviewIndex, pages.length - 1)]?.rotation ?? 0} * 90deg)` }}
+                  className="max-h-[60vh] w-auto rounded-sm object-contain"
+                />
+              ) : null}
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-12 text-base"
+                disabled={reviewIndex === 0}
+                onClick={() => setReviewIndex((current) => Math.max(0, current - 1))}
+              >
+                ‹
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-12 text-base"
+                disabled={reviewIndex >= pages.length - 1}
+                onClick={() => setReviewIndex((current) => Math.min(pages.length - 1, current + 1))}
+              >
+                ›
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-12 flex-1 text-base"
+                onClick={() => {
+                  const target = pages[Math.min(reviewIndex, pages.length - 1)]
+                  if (!target) return
+                  setPages((current) => sessionReducer(current, { type: "remove", id: target.id }))
+                  setReviewIndex((current) => Math.max(0, current - 1))
+                }}
+              >
+                {copy.remove}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                className="min-h-12 flex-1 text-base"
+                onClick={() => {
+                  const target = pages[Math.min(reviewIndex, pages.length - 1)]
+                  if (!target) return
+                  setPages((current) => sessionReducer(current, { type: "remove", id: target.id }))
+                  setView("camera")
+                }}
+              >
+                {copy.rescanPage}
+              </Button>
+              <Button
+                type="button"
+                size="lg"
+                className="min-h-12 flex-1 text-base"
+                onClick={() => setView("camera")}
+              >
+                {copy.backToCamera}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              {copy.cancel}
+            </Button>
+            <Button
+              type="button"
+              className="ml-auto"
+              onClick={async () => {
+                // The scan is handed to the wizard, so the saved pages are no
+                // longer needed: clear them now rather than leave them for 7 days.
+                if (persist) {
+                  const sessionId = sessionIdRef.current
+                  savedRef.current = {}
+                  if (sessionId) await deleteScanSession(sessionId)
+                  startNewScannerSession()
+                }
+                onComplete(pages)
+              }}
+              disabled={pages.length === 0}
+            >
+              {copy.done}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

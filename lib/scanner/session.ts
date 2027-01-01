@@ -14,6 +14,46 @@ export type ScanPage = {
   rotation: number
 }
 
+/**
+ * The manual frame a customer drags onto the sheet when detection fails: the
+ * four corners in video-pixel coordinates, top-left clockwise. Pure math so the
+ * overlay, the capture crop and the tests share one implementation.
+ */
+export type ManualFrame = readonly [readonly [number, number], readonly [number, number], readonly [number, number], readonly [number, number]]
+
+/**
+ * A default frame covering `frac` of the video, centred, in pixels. Used when
+ * detection finds no quad: the customer still gets a frame they can drag onto
+ * the sheet instead of the whole frame.
+ */
+export function defaultManualFrame(w: number, h: number, frac = 0.8): ManualFrame {
+  const iw = w * frac
+  const ih = h * frac
+  const x0 = (w - iw) / 2
+  const y0 = (h - ih) / 2
+  return [
+    [x0, y0],
+    [x0 + iw, y0],
+    [x0 + iw, y0 + ih],
+    [x0, y0 + ih],
+  ]
+}
+
+/** Move one corner of the frame to (x, y), clamped inside the video. */
+export function moveFrameCorner(frame: ManualFrame, index: number, x: number, y: number, w: number, h: number): ManualFrame {
+  const next = frame.map((point, i) => (i === index ? ([Math.max(0, Math.min(w, x)), Math.max(0, Math.min(h, y))] as [number, number]) : point)) as unknown as ManualFrame
+  // Keep the quad simple: the dragged corner must stay strictly inside the
+  // bounding box of the other three corners, otherwise the quad inverts.
+  const others = frame.filter((_, i) => i !== index)
+  const minX = Math.min(...others.map(([px]) => px))
+  const maxX = Math.max(...others.map(([px]) => px))
+  const minY = Math.min(...others.map(([, py]) => py))
+  const maxY = Math.max(...others.map(([, py]) => py))
+  const [nx, ny] = next[index]
+  if (nx <= minX || nx >= maxX || ny <= minY || ny >= maxY) return frame
+  return next
+}
+
 export type SessionAction =
   | { type: "add"; page: ScanPage }
   | { type: "remove"; id: string }

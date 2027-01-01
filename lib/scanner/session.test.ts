@@ -1,8 +1,47 @@
 import { describe, expect, it } from "vitest"
-import { createStabilityTracker, planScanPageSync, sessionReducer, type ScanPage, type SavedPageState } from "./session"
+import { createStabilityTracker, defaultManualFrame, moveFrameCorner, planScanPageSync, sessionReducer, type ScanPage, type SavedPageState } from "./session"
 import type { Corners } from "./vision"
 
 const page = (id: string): ScanPage => ({ id, dataUrl: `blob:${id}`, rotation: 0 })
+
+describe("manual frame", () => {
+  it("defaults to a centred frame covering 80% of the video", () => {
+    const frame = defaultManualFrame(1000, 500)
+    expect(frame).toEqual([
+      [100, 50],
+      [900, 50],
+      [900, 450],
+      [100, 450],
+    ])
+  })
+
+  it("moves a corner to the dragged point", () => {
+    const frame = defaultManualFrame(1000, 500)
+    // Drag the top-left corner to (150, 150): strictly inside the bounding box
+    // of the other three corners (x in (100, 900), y in (50, 450)).
+    const moved = moveFrameCorner(frame, 0, 150, 150, 1000, 500)
+    expect(moved[0]).toEqual([150, 150])
+    expect(moved[1]).toEqual(frame[1])
+  })
+
+  it("clamps the dragged corner inside the video", () => {
+    const frame = defaultManualFrame(1000, 500)
+    // Drag the bottom-right corner far outside: it is clamped to the video
+    // edge (1000, 500). The other corners' box is x in (100, 900), y in
+    // (50, 450), so (1000, 500) is strictly inside it in x and outside in y —
+    // the move is refused and the frame stays unchanged.
+    const moved = moveFrameCorner(frame, 2, 5000, 900, 1000, 500)
+    expect(moved[2]).toEqual([900, 450])
+  })
+
+  it("refuses a move that would cross the opposite corners", () => {
+    const frame = defaultManualFrame(1000, 500)
+    // Drag the top-left corner past the bottom-right corner: the quad would
+    // invert, so the frame stays unchanged.
+    const moved = moveFrameCorner(frame, 0, 950, 480, 1000, 500)
+    expect(moved).toEqual(frame)
+  })
+})
 
 function corners(x: number): Corners {
   return [

@@ -22,6 +22,13 @@ export type ScannerCopy = {
   found: string
   processing: string
   pagesTitle: string
+  addPage: string
+  manualFrameHint: string
+  manualFrameCapture: string
+  reviewTitle: string
+  rescanPage: string
+  pageOf: string
+  backToCamera: string
   restoring: string
   restored: string
   rotate: string
@@ -89,6 +96,13 @@ export const scannerCopy: Record<Locale, ScannerCopy> = {
     found: "Документът е в рамката",
     processing: "Обработвам страницата",
     pagesTitle: "Сканирани страници",
+    addPage: "Добави страница",
+    manualFrameHint: "Приближи телефона до листа",
+    manualFrameCapture: "Снимай в рамката",
+    reviewTitle: "Преглед на страниците",
+    rescanPage: "Преснимай",
+    pageOf: "Страница",
+    backToCamera: "Назад към камерата",
     restoring: "Възстановявам запазените страници",
     restored: "Възстанових запазените страници",
     rotate: "Завърти",
@@ -154,6 +168,13 @@ export const scannerCopy: Record<Locale, ScannerCopy> = {
     found: "Dokument ist im Rahmen",
     processing: "Seite wird verarbeitet",
     pagesTitle: "Gescannte Seiten",
+    addPage: "Seite hinzufügen",
+    manualFrameHint: "Halte das Telefon nah über das Blatt",
+    manualFrameCapture: "Im Rahmen aufnehmen",
+    reviewTitle: "Seiten prüfen",
+    rescanPage: "Neu scannen",
+    pageOf: "Seite",
+    backToCamera: "Zurück zur Kamera",
     restoring: "Gespeicherte Seiten werden geladen",
     restored: "Gespeicherte Seiten geladen",
     rotate: "Drehen",
