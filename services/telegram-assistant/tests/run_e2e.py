@@ -46,7 +46,8 @@ def turn(tg: FakeTelegram, text: str | tuple, answer: str, later: str = "") -> t
                 print(f"   [{time.time() - start:5.0f}s] CARD -> {answer}: {m['text'][:400]!r}", flush=True)
                 tg.press(m, choice)
         # Hermes also reviews the last turn in the background, and that ends a session too.
-        answered = any(not buttons(m) and m["text"][:1] not in "⏳✅❌⏩" for m in new)
+        # "✅ Approved ..." is the card's own note. The model also starts real answers with ✅.
+        answered = any(not buttons(m) and m["text"][:1] not in "⏳❌⏩" and not m["text"].startswith("✅ Approved") for m in new)
         gave_up = any("provider failed" in m["text"] for m in new)  # Such a turn has no end mark.
         if gave_up or answered and "DONE_MARK" in (WORK / "turns.log").read_text().split(NEXT)[-1]:
             time.sleep(5)  # The last message can arrive just after the turn ends.
