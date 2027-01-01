@@ -106,6 +106,7 @@ function chatTranscript(items: readonly ChatItem[], answer: number): string {
 export function conversationContext(items: readonly ChatItem[]): string | null {
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index]
+    if (item.kind === "reply") return `E-mail answer the user received from: ${item.reply.name}\nSubject: ${item.reply.subject}\n${item.reply.text}`.slice(0, CONTEXT_MAX)
     if (item.kind === "email" && item.letter) return `Previous e-mail draft (German):\n${item.letter.german}`.slice(0, CONTEXT_MAX)
     const stored = item.kind === "letter" ? item.result : item.kind === "document" && item.result?.type === "letter" ? item.result.explanation : null
     if (stored) {

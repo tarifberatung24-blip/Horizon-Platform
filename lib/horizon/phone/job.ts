@@ -8,6 +8,7 @@
 import { z } from "zod"
 import type { Case, CaseAuditEvent, CaseMessage, ExtractedFact } from "@/lib/horizon/case/contract"
 import type { CaseLetterMaterial } from "@/lib/horizon/case/repository/context"
+import { MAIL_REPLY_KEY } from "@/lib/horizon/inbound/message"
 import { berlinTime, offeredTimesSchema, type OfferedTime } from "./report"
 
 export const CALL_LANGUAGES = ["de", "bg", "ru", "pl", "ro", "en"] as const
@@ -263,6 +264,7 @@ export function buildCallContext(material: CaseMaterial): string {
   }
   for (const page of material.pages) if (page.trim()) parts.push(`Dokument:\n${page.trim().slice(0, LETTER_MAX)}`)
   for (const report of material.messages.filter((m) => m.idempotencyKey?.startsWith(PHONE_REPORT_KEY)).slice(-2)) parts.push(`Früherer Anruf:\n${report.content.slice(0, 1200)}`)
+  for (const answer of material.messages.filter((m) => m.idempotencyKey?.startsWith(MAIL_REPLY_KEY)).slice(-2)) parts.push(`E-Mail-Antwort:\n${answer.content.slice(0, 1200)}`)
   for (const message of material.messages.filter((m) => m.role === "user").slice(-3)) parts.push(`Vom Kunden geschrieben: ${message.content.slice(0, 800)}`)
   return withoutBankData(parts.join("\n\n")).slice(0, CONTEXT_MAX)
 }

@@ -8,6 +8,10 @@ import { recordAuditEvent } from "@/lib/office/supabase/record-audit-event"
 import { DocumentValidationError, validateDocument } from "@/lib/documents/validation"
 import { SENT_MESSAGE_KEY } from "@/lib/chat/stored-email"
 import { createCaseEngine } from "@/lib/horizon/case"
+import { createHash } from "node:crypto"
+import { chatCaseTitle } from "@/lib/chat/turn"
+import { inboundConfig, replyAddress } from "@/lib/horizon/inbound/address"
+import { MAIL_SENT_TEXT_KEY } from "@/lib/horizon/inbound/message"
 import { UUID_PATTERN } from "@/lib/letters/explanation"
 import { checkRateLimit } from "@/lib/rate-limit"
 import {
@@ -24,6 +28,36 @@ const json = (body: { code: OutgoingSendCode } | Record<string, unknown>, status
   NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } })
 
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value : "")
+
+/** Whether an answer to a letter sent here comes back into the chat; the form says so before sending. */
+export async function GET() {
+  return json({ replyInChat: Boolean(inboundConfig()) }, 200)
+}
+
+/** The same letter sent again finds the same case. */
+function letterRequestId(...parts: string[]): string {
+  const hex = createHash("sha256").update(parts.join("\n")).digest("hex")
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`
+}
+
+/**
+ * The case an answer belongs to: the conversation the letter was written in, else a new one
+ * named after the subject. Null when it cannot be saved; the letter then goes out as before.
+ */
+async function answerCase(caseId: string, recipient: string, subject: string, body: string) {
+  try {
+    const engine = await createCaseEngine()
+    if (!engine.repository) return null
+    const given = UUID_PATTERN.test(caseId) ? (await engine.repository.getMine(caseId)).data : null
+    if (given) return { repository: engine.repository, case: given, created: false }
+    const serviceRequestId = letterRequestId(recipient, subject, body)
+    const made = await engine.repository.createCase({ title: chatCaseTitle(subject), module: "general", intent: "explanation", uiLocale: "bg", conversationLocale: "bg", serviceRequestId })
+    const own = made.data ?? (await engine.repository.findCaseByServiceRequestId(serviceRequestId)).data
+    return own ? { repository: engine.repository, case: own, created: true } : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * POST /api/letters/send — sends one confirmed letter from the caller's own
@@ -83,12 +117,16 @@ export async function POST(request: Request) {
   }
   if (!provider) return json({ code: "CUSTOMER_GMAIL_UNAVAILABLE" }, 409)
 
+  const inbound = inboundConfig()
+  const answers = inbound ? await answerCase(text(form.get("caseId")), recipient.to, subject, body) : null
+
   let outcome
   try {
     outcome = await provider.send({
       to: recipient.to,
       subject,
       body,
+      replyTo: inbound && answers ? replyAddress(answers.case.id, inbound) : undefined,
       attachments: attachment
         ? [{
             storagePath: "letters-send/inline",
@@ -125,19 +163,21 @@ export async function POST(request: Request) {
   }
 
   // The conversation remembers that this one went out, so reopening it does not offer to send it again.
-  const caseId = text(form.get("caseId"))
-  const sourceId = text(form.get("sourceId"))
-  if (UUID_PATTERN.test(caseId) && UUID_PATTERN.test(sourceId)) {
+  const givenCase = text(form.get("caseId"))
+  const givenSource = text(form.get("sourceId"))
+  const caseId = answers?.case.id ?? givenCase
+  // A letter with no message behind it is noted too when an answer is awaited: that is what a follow-up counts from.
+  const sourceId = UUID_PATTERN.test(givenSource) && caseId === givenCase ? givenSource : answers ? letterRequestId(answers.case.id, recipient.to, subject, body) : ""
+  if (UUID_PATTERN.test(caseId) && sourceId) {
     try {
       const engine = await createCaseEngine()
       const owned = engine.repository ? await engine.repository.getMine(caseId) : null
       if (engine.repository && owned?.data) {
-        const noted = await engine.repository.addMessage(caseId, {
-          role: "assistant",
-          locale: owned.data.conversationLocale,
-          content: `${owned.data.conversationLocale === "de" ? "Gesendet an" : "Изпратено до"} ${recipient.to}`,
-          idempotencyKey: `${SENT_MESSAGE_KEY}${sourceId}`,
-        })
+        const locale = owned.data.conversationLocale
+        const line = `${locale === "de" ? "Gesendet an" : "Изпратено до"} ${recipient.to}`
+        // A conversation opened by this letter would otherwise be empty.
+        if (answers?.created) await engine.repository.addMessage(caseId, { role: "assistant", locale, content: `${line}\n\n${subject}\n\n${body}`.slice(0, 29_000), idempotencyKey: `${MAIL_SENT_TEXT_KEY}${sourceId}` })
+        const noted = await engine.repository.addMessage(caseId, { role: "assistant", locale, content: line, idempotencyKey: `${SENT_MESSAGE_KEY}${sourceId}` })
         if (noted.error) console.error("[letters/send] sent_note_failed")
       }
     } catch {
@@ -145,5 +185,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return json({ status: "sent", providerMessageId: outcome.providerMessageId }, 200)
+  return json({ status: "sent", providerMessageId: outcome.providerMessageId, ...(answers ? { replyCaseId: answers.case.id } : {}) }, 200)
 }
