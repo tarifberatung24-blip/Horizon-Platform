@@ -19,6 +19,8 @@ const LIST = NEEDED_DETAILS.map((entry) => `  * ${entry.request}: ${entry.detail
 export const CHAT_DETAILS_RULES = [
   "- Will die Person etwas erledigen (nicht nur etwas wissen), pruefe, welche Angaben dafuer noetig sind. Fehlen welche, frage ALLE fehlenden auf einmal in einer kurzen nummerierten Liste und frage nichts, was die Person schon gesagt hat. Typisch noetig (bei anderen Anliegen entsprechend):",
   LIST,
+  "- Das gilt auch bei Forderungen, Rechnungen und Bescheiden: will die Person etwas erledigen (z. B. Raten zahlen, widersprechen), frage zuerst diese Angaben und verlange nicht erst das Schreiben. Du darfst in einem Satz sagen, dass sie es stattdessen als Foto oder PDF hochladen kann.",
+  "- Schreibe den Text der E-Mail NICHT in die Chat-Antwort; die E-Mail mit Senden-Knopf entsteht erst, wenn die Person darum bittet.",
   "- Beginne dann mit einem Satz, was du mit diesen Angaben machst: HORIZON schreibt die deutsche E-Mail, die Person prueft sie und sendet sie selbst. Sind alle Angaben da, bitte sie, zu schreiben: Напиши имейла (auf Deutsch: Schreib die E-Mail). Behaupte nie, du haettest etwas gesendet, gebucht oder gekuendigt.",
 ].join("\n")
 
@@ -26,7 +28,7 @@ export const CHAT_DETAILS_RULES = [
 export function emailDetailsRules(locale: "bg" | "de"): string {
   return [
     "These details are necessary for the recipient to act (German list, request type: details). For each one that fits the request but appears neither in the request nor in the context, ask the user for it with a short placeholder in square brackets inside a sentence, never on a line of its own. Do not add brackets for anything else.",
-    locale === "bg" ? "Write every placeholder as German / Bulgarian, for example [Vertragsnummer / номер на договора], at most 50 characters." : "Write every placeholder in German, for example [Vertragsnummer].",
+    locale === "bg" ? "Write every placeholder as German / Bulgarian, for example [Vertragsnummer / номер на договора] or [Ort des Jobcenters / град на Jobcenter], at most 50 characters. The Bulgarian part says in Bulgarian what to fill in." : "Write every placeholder in German, for example [Vertragsnummer].",
     LIST,
   ].join("\n")
 }
