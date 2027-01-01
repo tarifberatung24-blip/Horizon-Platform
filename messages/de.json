@@ -761,7 +761,7 @@
             "Für Hosting, Datenbank, Anmeldung und Dateispeicher setzen wir Fly.io und Supabase ein. Eine Übersicht aller Anbieter finden Sie auf der Seite „Unterauftragsverarbeiter und Empfänger“.",
             "Supabase betreibt das Datenbankprojekt in der ausgewählten Region Frankfurt. Nach den Anbieterinformationen können bestimmte Konto-, Support-, Telemetrie- und globale CDN-Daten dennoch außerhalb dieser Region verarbeitet werden. Fly.io hostet die Anwendung in Frankfurt; Vertragspartei ist Fly.io, Inc. in den USA, sodass eine Verarbeitung außerhalb der EU möglich ist.",
             "Fehlerüberwachung: Zur Erkennung technischer Fehler setzt HORIZON den Dienst Sentry (Functional Software, Inc.) in der EU-Region ein. Übermittelt werden nur Fehlertyp, Code-Stelle, aufgerufene Seite sowie Browser- und Systemtyp. Briefinhalte, Namen, E-Mail-Adressen, Eingaben, Cookies, Anfragetexte und hochgeladene Dateien werden vor dem Versand entfernt; Sitzungsaufzeichnung ist deaktiviert. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (Stabilität und Sicherheit des Dienstes).",
-            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS und ersatzweise Mistral AI SAS, wie in Abschnitt 5 beschrieben."
+            "E-Mails, die HORIZON selbst versendet, zum Beispiel von Ihnen eingeschaltete Erinnerungen, versenden wir über Brevo (Brevo GmbH, Köpenicker Str. 126, 10179 Berlin). Brevo erhält dafür Empfängeradresse, Betreff und Inhalt der Nachricht. KI-Anbieter sind OVH SAS und ersatzweise Mistral AI SAS, wie in Abschnitt 5 beschrieben. Antworten auf Briefe, die Sie über HORIZON versenden, gehen an eine eigene Antwortadresse bei HORIZON: Brevo nimmt sie entgegen, HORIZON speichert sie bei Ihrem Vorgang, lässt sie vom KI-Anbieter erklären und schickt Ihnen eine Kopie an Ihre E-Mail-Adresse. Ihr Postfach liest HORIZON dabei nicht."
           ]
         },
         {
@@ -1816,6 +1816,21 @@
         }
       ]
     }
+  },
+  "officeReply": {
+    "title": "Antwort von {name}",
+    "reading": "Ich lese die Antwort…",
+    "failed": "Die Antwort konnte nicht erklärt werden. Das Original steht unten.",
+    "deadline": "Frist:",
+    "appointment": "Bestätigter Termin:",
+    "offers": "Freie Termine – bitte wählen:",
+    "accepts": "Ich nehme den Termin am {time}.",
+    "attachments": "Anhänge (an deine E-Mail geschickt):",
+    "original": "Originaltext",
+    "silent": "Keine Antwort von {to} auf die E-Mail vom {date}",
+    "silentMeaning": "Ich frage noch einmal nach dem Stand.",
+    "note": "Die Antwort erscheint hier im Chat von Horizon, mit Kopie an deine E-Mail.",
+    "openChat": "Zum Gespräch"
   },
   "caseVollmacht": {
     "title": "Vollmacht",

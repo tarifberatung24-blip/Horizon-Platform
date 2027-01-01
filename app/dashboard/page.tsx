@@ -3,6 +3,8 @@ import { cookies, headers } from "next/headers"
 import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
 import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
+import { inboundConfig } from "@/lib/horizon/inbound/address"
+import { MAIL_READ_KEY, MAIL_REPLY_KEY, parseReply } from "@/lib/horizon/inbound/message"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { CvBuilderView } from "@/components/jobs/cv-builder-view"
@@ -189,11 +191,18 @@ export default async function DashboardPage({
         signerName,
         letters,
         pendingCalls: openPhoneCalls(audit.data ?? []),
+        followUps: Boolean(inboundConfig()),
         openOffers: openOffers(audit.data ?? []),
         messages: messages.data ?? [],
         runs: runs.data ?? [],
       })
     }
+    // Office answers that nobody has opened yet come first among the recent cases.
+    const answered = chatEngine.repository && inboundConfig()
+      ? await Promise.all([chatEngine.repository.listMyMessagesByKey(MAIL_REPLY_KEY, 5), chatEngine.repository.listMyMessagesByKey(MAIL_READ_KEY, 30)])
+      : null
+    const readKeys = new Set((answered?.[1].data ?? []).map((message) => message.idempotencyKey))
+    const unread = [...new Map((answered?.[0].data ?? []).filter((message) => !readKeys.has(`${MAIL_READ_KEY}${message.id}`)).map((message) => [message.caseId, { id: message.caseId, title: `✉️ ${parseReply(message.content).name}` }])).values()]
     // The Welcome Desk opens inside the chat for company staff; the API checks the role again.
     const memberships = await loadWelcomeDeskMemberships(supabase, user.id)
     const access = resolveAgencyAccess(memberships ?? [])
@@ -223,10 +232,9 @@ export default async function DashboardPage({
       }}
       claimRequestId={params.claim ?? null}
       initialCase={continued?.data ? { id: continued.data.id, title: continued.data.title } : null}
-      recentCases={(chatCases.data ?? [])
-        .filter((item) => item.status !== "completed" && item.status !== "cancelled")
-        .slice(0, 3)
-        .map((item) => ({ id: item.id, title: item.title }))}
+      recentCases={[...unread, ...(chatCases.data ?? [])
+        .filter((item) => item.status !== "completed" && item.status !== "cancelled" && !unread.some((answer) => answer.id === item.id))
+        .map((item) => ({ id: item.id, title: item.title }))].slice(0, 3)}
       recentLetters={chatLetters.data ?? []}
     />
   }
