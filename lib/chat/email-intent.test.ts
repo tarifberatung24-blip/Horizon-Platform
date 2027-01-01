@@ -61,4 +61,17 @@ describe("conversationContext", () => {
     expect(conversationContext(items)).toContain("Hallo Neu")
     expect(conversationContext([])).toBeNull()
   })
+
+  it("keeps the details the person gave after HORIZON asked for them", () => {
+    const items: ChatItem[] = [
+      { id: "1", kind: "user", text: "Искам да прекратя договора си с Vodafone" },
+      { id: "2", kind: "assistant", text: "За да напиша имейла, ми трябват:\n1. Клиентски номер\n2. От коя дата" },
+      { id: "3", kind: "user", text: "Номерът е 123456, от 1 март" },
+      { id: "4", kind: "assistant", text: "Имам всичко. Напишете: Напиши имейла" },
+    ]
+    const context = conversationContext(items)
+    expect(context).toContain("Vodafone")
+    expect(context).toContain("123456")
+    expect(detectLetterTurn("Напиши имейла", { hasContext: Boolean(context) })).toEqual({ kind: "email", to: null, complete: true })
+  })
 })
