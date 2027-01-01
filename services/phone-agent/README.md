@@ -76,6 +76,9 @@ services that listen on 127.0.0.1 only. `bash install.sh secrets` then asks for 
 `phone-agent`. `test/on_server.sh scripted` (or `real`, or `horizon` with jobs made from invented Horizon cases) measures the voice and places three calls to invented offices there.
 `sudo bash line-setup.sh` connects an easybell SIP trunk: it asks for the SIP data (kept on the server only) and your test number,
 runs Asterisk as the `phone-line` service and lets the agent call only that number.
+`sudo bash line-setup.sh phone` instead uses a spare Android phone with
+[Voice SIP Agent](https://github.com/sparkcyf/android-voice-sip-agent) as the line: the phone signs in to Asterisk over Tailscale
+(nothing else listens), with a password you choose. Switch off incoming takeover in the app, so the phone's own calls stay on the phone.
 `test/replay.mjs` writes the report and the retelling again for three finished talks, without a call.
 
 German text goes through `german.mjs` before `zonos` speaks it: numbers, dates and amounts are written out as words.
