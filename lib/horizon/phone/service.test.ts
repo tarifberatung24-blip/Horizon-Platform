@@ -33,7 +33,7 @@ function spine() {
       store.cases.push(row)
       return { data: row, error: null }
     },
-    listMyAudit: async () => ({ data: [...store.audit].reverse(), error: null }),
+    listMyAudit: async (actions: string[]) => ({ data: store.audit.filter((event) => actions.includes(String(event.action))).reverse(), error: null }),
     listMyMessagesByKey: async (prefix: string) => ({ data: store.messages.filter((item) => String(item.idempotencyKey).startsWith(prefix)).reverse(), error: null }),
     findCaseByServiceRequestId: async () => ({ data: null, error: null }),
   }
@@ -109,18 +109,34 @@ describe("a call from a case", () => {
     expect(await listCalls(base.repository)).toMatchObject({ pending: [] })
   })
 
-  it("closes a call that stayed open past the cap, once, with the reason in the audit", async () => {
+  const age = (ms: number) => {
+    base.store.audit.find((event) => event.action === "phone_call_requested")!.createdAt = new Date(Date.now() - ms).toISOString()
+  }
+
+  it.each([16 * 60_000, 30 * 60 * 60_000])("files a ready report however late the person looks (%i ms)", async (ms) => {
     await startCall(base.repository, agent(), input)
-    const started = base.store.audit.find((event) => event.action === "phone_call_requested")!
-    started.createdAt = new Date(Date.now() - 16 * 60_000).toISOString()
-    const phone = agent({ state: "calling" })
-    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
-    expect(phone.read).not.toHaveBeenCalled()
-    expect(await checkCall(base.repository, phone, "c1", CALL)).toEqual({ state: "failed" })
+    age(ms)
+    expect(await checkCall(base.repository, agent({ state: "done", report }), "c1", CALL)).toMatchObject({ state: "done", filedNow: true, reminderSaved: true })
+    expect(base.store.audit.some((event) => event.action === "phone_call_gave_up")).toBe(false)
+  })
+
+  it.each(["waiting", "calling", "unreachable"] as const)("keeps a %s call open after 16 minutes", async (state) => {
+    await startCall(base.repository, agent(), input)
+    age(16 * 60_000)
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state })
+    expect(await isOpenCall(base.repository, "c1", CALL)).toBe(true)
+  })
+
+  it.each(["calling", "unreachable"] as const)("closes a %s call past the cap once, and it leaves the pending list", async (state) => {
+    await startCall(base.repository, agent(), input)
+    age(25 * 60 * 60_000)
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state: "failed" })
+    expect(await checkCall(base.repository, agent({ state }), "c1", CALL)).toEqual({ state: "failed" })
     const gaveUp = base.store.audit.filter((event) => event.action === "phone_call_gave_up")
     expect(gaveUp).toHaveLength(1)
-    expect(gaveUp[0]).toMatchObject({ metadata: { callId: CALL, reason: "cap_exceeded", capMs: 15 * 60_000 } })
+    expect(gaveUp[0]).toMatchObject({ metadata: { callId: CALL, reason: "cap_exceeded", capMs: 24 * 60 * 60_000 } })
     expect(await isOpenCall(base.repository, "c1", CALL)).toBe(false)
+    expect(await listCalls(base.repository)).toMatchObject({ pending: [] })
   })
 
   it("finishes a call normally when the agent comes back before the cap", async () => {

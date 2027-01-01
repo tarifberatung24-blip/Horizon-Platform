@@ -124,9 +124,11 @@ export function openPhoneCalls(audit: readonly Pick<CaseAuditEvent, "action" | "
 
 /**
  * When a call was created, from the audit trail alone — nothing lives in memory.
- * A call that stayed open past the cap is closed as failed with the reason in the event.
+ * A call with no result after this long is closed as failed, with the reason in the event. The
+ * consultant itself hangs up after 15 minutes; this is only for a result that never comes, so it
+ * leaves time for a queue and for a consultant that is away for a while.
  */
-export const CALL_CAP_MS = 15 * 60_000
+export const CALL_CAP_MS = 24 * 60 * 60_000
 
 export function callStartedAt(audit: readonly Pick<CaseAuditEvent, "action" | "metadata" | "createdAt">[], callId: string): string | null {
   const started = audit.find((event) => event.action === PHONE_REQUESTED && event.metadata.callId === callId)

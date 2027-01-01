@@ -230,7 +230,7 @@ async function finish(
 }
 
 /**
- * The cap: a call that stayed open past 15 minutes is closed as failed, with the reason in the
+ * The cap: a call that stayed open past it is closed as failed, with the reason in the
  * audit event. The age comes from the trail, so a restart cannot reset it.
  */
 async function giveUp(repository: CaseEngineRepository, caseId: string, callId: string, startedAt: string): Promise<boolean> {
@@ -259,7 +259,7 @@ export type PhoneOverview = { pending: (PendingCall & { caseId: string })[]; rep
 /** The person's calls across all their cases, newest first. */
 export async function listCalls(repository: CaseEngineRepository): Promise<PhoneOverview> {
   const [events, messages] = await Promise.all([
-    repository.listMyAudit([PHONE_REQUESTED, PHONE_FINISHED], 200),
+    repository.listMyAudit([PHONE_REQUESTED, PHONE_FINISHED, PHONE_GAVE_UP], 200),
     repository.listMyMessagesByKey(PHONE_REPORT_KEY, 30),
   ])
   const calleeOf = new Map((events.data ?? []).filter((event) => event.action === PHONE_REQUESTED).map((event) => [event.metadata.callId, String(event.metadata.callee ?? "")]))
@@ -284,20 +284,19 @@ export async function checkCall(repository: CaseEngineRepository, agent: PhoneAg
     return stored ? { state: "done", ...stored, filedNow: false, reminderSaved: null } : { state: "failed" }
   }
 
-  // The cap: past 15 minutes the call is closed as failed. The age comes from the audit trail,
-  // so a restart cannot reset it, and the reason lives in the event.
-  const startedAt = callStartedAt(audit, callId)
-  if (startedAt && callCapExceeded(startedAt)) {
-    await giveUp(repository, caseId, callId, startedAt)
-    return { state: "failed" }
-  }
-
+  // The consultant is always asked first: a report that is ready is filed however late we look.
   const now = await agent.read(callId)
   if (now.state === "failed" || now.state === "unknown") {
     await finish(repository, caseId, callId, now.state)
     return { state: now.state }
   }
-  if (now.state !== "done") return { state: now.state }
+  if (now.state !== "done") {
+    // The cap: the age comes from the audit trail, so a restart cannot reset it.
+    const startedAt = callStartedAt(audit, callId)
+    if (!startedAt || !callCapExceeded(startedAt)) return { state: now.state }
+    await giveUp(repository, caseId, callId, startedAt)
+    return { state: "failed" }
+  }
 
   const { report } = now
   const saved = await repository.addMessage(caseId, {

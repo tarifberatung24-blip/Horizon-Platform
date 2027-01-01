@@ -132,9 +132,9 @@ describe("a call for any case", () => {
     expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "unreachable" })
     expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "unreachable" })
 
-    // Past the cap it is closed as failed, once, with the reason in the audit — no more reads.
+    // Past the cap it is closed as failed, once, with the reason in the audit.
     const started = ((await repo.listAudit(CASES[2].id)).data ?? []).find((event) => event.action === "phone_call_requested")!
-    started.createdAt = new Date(Date.now() - 16 * 60_000).toISOString()
+    started.createdAt = new Date(Date.now() - 25 * 60 * 60_000).toISOString()
     expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "failed" })
     expect(await checkCall(repo, agent, CASES[2].id, callIdOf(2))).toEqual({ state: "failed" })
     const gaveUp = ((await repo.listAudit(CASES[2].id)).data ?? []).filter((event) => event.action === "phone_call_gave_up")
