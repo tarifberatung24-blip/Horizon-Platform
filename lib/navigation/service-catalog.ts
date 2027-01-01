@@ -189,6 +189,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "форум мнение въпрос тема", de: "forum frage meinung thema" },
   },
   {
+    id: "security",
+    href: "/security",
+    title: { bg: "Сигурност и проверка", de: "Sicherheit und Prüfung" },
+    detail: { bg: "Как пазим и проверяваме работата", de: "Wie wir schützen und prüfen" },
+    terms: { bg: "сигурност проверка доверие запис пълномощно изкуствен интелект redhead", de: "sicherheit prüfung vertrauen aufnahme vollmacht künstliche intelligenz redhead" },
+  },
+  {
     id: "profile",
     href: "/profil",
     title: { bg: "Профил", de: "Profil" },

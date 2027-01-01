@@ -10,6 +10,30 @@ import { BrandText } from "@/components/brand/horizon-wordmark"
 
 type PublicLayerPageProps = { locale: Locale }
 
+/** What is true of the checks in the code. Say nothing here that a test or the code does not hold. */
+const checks = {
+  bg: {
+    title: "Сигурност и проверка",
+    items: [
+      "Телефонният помощник казва в началото, че е изкуствен интелект.",
+      "Разговорът се записва само след „да“ от другата страна.",
+      "Пълномощно подписваш само когато службата го поиска. Можеш да го отмениш.",
+      "⛑️ Отделна проверка гледа всеки разговор и сумите и датите в обясненията на писма. Вижда се „проверено“ или „върнато с бележки“.",
+    ],
+    limit: "Проверката хваща познати грешки, но не замества твоя поглед върху важните срокове и суми.",
+  },
+  de: {
+    title: "Sicherheit und Prüfung",
+    items: [
+      "Der Telefonassistent sagt gleich zu Beginn, dass er eine künstliche Intelligenz ist.",
+      "Aufgezeichnet wird nur nach einem „Ja“ der anderen Seite.",
+      "Eine Vollmacht unterschreibst du nur, wenn die Stelle sie verlangt. Du kannst sie widerrufen.",
+      "⛑️ Eine eigene Prüfung schaut auf jedes Gespräch und auf Beträge und Daten in Brieferklärungen. Du siehst „geprüft“ oder „mit Anmerkungen zurück“.",
+    ],
+    limit: "Die Prüfung findet bekannte Fehler, ersetzt aber nicht deinen Blick auf wichtige Fristen und Beträge.",
+  },
+} as const
+
 export function PublicLayerPage({ locale }: PublicLayerPageProps) {
   const isBg = locale === "bg"
   const content = isBg
@@ -53,6 +77,15 @@ export function PublicLayerPage({ locale }: PublicLayerPageProps) {
               </div>
             </article>
           })}
+        </section>
+        <section id="pruefung" className="paper mt-4 p-7 md:p-8" aria-labelledby="pruefung-title">
+          <h2 id="pruefung-title" className="text-xl font-bold">{checks[locale].title}</h2>
+          <ul className="mt-4 space-y-3">
+            {checks[locale].items.map((item) => <li key={item} className="flex items-start gap-3 text-sm leading-7 text-muted-foreground">
+              <CheckCircle2 className="mt-1.5 size-4 shrink-0 text-primary" aria-hidden="true" /><span>{item}</span>
+            </li>)}
+          </ul>
+          <p className="mt-4 text-xs text-muted-foreground">{checks[locale].limit}</p>
         </section>
         <div className="mt-10 flex flex-wrap gap-3">
           <Button asChild size="lg"><Link href={localizedPath("/auth/sign-up", locale)}>{content.cta}<ArrowRight className="ml-1 size-4" /></Link></Button>

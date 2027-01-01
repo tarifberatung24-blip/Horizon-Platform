@@ -1,5 +1,6 @@
 "use client"
 
+import { letterStamp } from "@/lib/letters/redhead"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowLeft, BellRing, Check, HelpCircle, Loader2, TriangleAlert } from "lucide-react"
@@ -258,6 +259,7 @@ export function LetterExplainerView({
         <GlassCard hover={false} className="p-0">
           <DeskSectionHeader surface="glass" title={copy.meaning} />
           <p className="whitespace-pre-line px-4 py-4 text-sm leading-6 text-[color:var(--text)]">{e.meaning}</p>
+          {e.check ? <p className="px-4 pb-4 text-xs text-[color:var(--text-muted)]">{letterStamp(e.check, locale)}</p> : null}
         </GlassCard>
 
         {e.legalBasis ? (

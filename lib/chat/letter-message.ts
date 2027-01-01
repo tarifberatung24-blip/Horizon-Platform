@@ -8,6 +8,7 @@
  * when the user asks a follow-up. Pure: no provider, no database.
  */
 
+import { letterStamp } from "@/lib/letters/redhead"
 import { daysUntil, type LetterExplanation, type LetterLocale } from "@/lib/letters/explanation"
 
 const LABELS: Record<
@@ -94,6 +95,7 @@ export function formatLetterMessage(
   sections.push(`${l.steps}:\n${e.nextSteps.map((step, index) => `${index + 1}. ${step}`).join("\n")}`)
   if (e.replyDraftDe) sections.push(`${l.draft}:\n${e.replyDraftDe}`)
   if (e.confidence < 0.6) sections.push(l.unclear)
+  if (e.check) sections.push(letterStamp(e.check, locale))
   sections.push(l.disclaimer)
   return sections.join("\n\n")
 }
