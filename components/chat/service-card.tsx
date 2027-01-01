@@ -12,6 +12,7 @@ import { localizedPath } from "@/lib/i18n/routing"
 import type { VoiceScript } from "@/lib/voice/guide-scripts"
 import type { Locale } from "@/lib/i18n/dictionaries"
 
+const VollmachtStart = dynamic(() => import("@/components/vollmacht/vollmacht-start").then((module) => module.VollmachtStart), { ssr: false })
 const GuidedWizard = dynamic(() => import("@/components/finance/guided-wizard").then((module) => module.GuidedWizard), { ssr: false })
 const JobSearchView = dynamic(() => import("@/components/jobs/job-search-view").then((module) => module.JobSearchView), { ssr: false })
 const CvBuilderView = dynamic(() => import("@/components/jobs/cv-builder-view").then((module) => module.CvBuilderView), { ssr: false })
@@ -35,6 +36,7 @@ export const SERVICE_LABELS: Record<ChatService, Record<Locale, string>> = {
   forum: { bg: "Форум", de: "Forum" },
   voice: { bg: "Чуй какво мога", de: "Hör, was ich kann" },
   "welcome-desk": { bg: "Welcome Desk", de: "Welcome Desk" },
+  vollmacht: { bg: "Пълномощно", de: "Vollmacht" },
 }
 
 /** Voice guide entries (service-catalog ids) that open as a chat service. */
@@ -132,6 +134,7 @@ export function ServiceCard({
             }}
           />
         ) : null}
+        {service === "vollmacht" ? <VollmachtStart /> : null}
         {service === "welcome-desk" ? <WelcomeDesk context={context?.welcomeDesk} /> : null}
       </GlassCard>
     </div>

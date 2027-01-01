@@ -189,6 +189,13 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     terms: { bg: "форум мнение въпрос тема", de: "forum frage meinung thema" },
   },
   {
+    id: "vollmacht-chat",
+    href: "/dashboard?q=Vollmacht",
+    title: { bg: "Пълномощно", de: "Vollmacht" },
+    detail: { bg: "Подготви и подпиши пълномощно за служба", de: "Vollmacht für eine Stelle vorbereiten und unterschreiben" },
+    terms: { bg: "пълномощно упълномощавам служба джобцентър подпис", de: "vollmacht bevollmächtigen amt stelle unterschreiben" },
+  },
+  {
     id: "security",
     href: "/security",
     title: { bg: "Сигурност и проверка", de: "Sicherheit und Prüfung" },

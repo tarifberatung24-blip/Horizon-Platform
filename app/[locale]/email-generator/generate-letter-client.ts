@@ -1,5 +1,7 @@
 "use client"
 
+import type { LetterCheck } from "@/lib/letters/redhead"
+
 export type Recipient =
   | "Finanzamt"
   | "Jobcenter"
@@ -14,6 +16,8 @@ export type LetterResult =
       bulgarian: string
       /** Proposed from the letter itself; empty when the model gave none that can be used. */
       subject: string
+      /** RedHead's verdict on the dates and amounts of the text. */
+      check?: LetterCheck
       caseId?: string
       messageId?: string
     }
@@ -62,6 +66,7 @@ export async function requestLetter({
     german?: string
     bulgarian?: string
     subject?: string
+    check?: LetterCheck
     caseId?: string
     messageId?: string
   }
@@ -70,6 +75,7 @@ export async function requestLetter({
     german: json.german ?? "",
     bulgarian: json.bulgarian ?? "",
     subject: json.subject ?? "",
+    ...(json.check ? { check: json.check } : {}),
     ...(typeof json.caseId === "string" && json.caseId ? { caseId: json.caseId } : {}),
     ...(typeof json.messageId === "string" && json.messageId ? { messageId: json.messageId } : {}),
   }
