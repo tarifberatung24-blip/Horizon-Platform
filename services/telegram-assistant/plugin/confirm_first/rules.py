@@ -296,7 +296,7 @@ def not_done_note(refused: Iterable[tuple[str, str]]) -> str:
     """The line the owner sees after a refusal, whatever the model says about it."""
     lines = []
     for choice, command in refused:
-        why = "няма отговор навреме" if choice == "timeout" else "ти отказа"
+        why = {"timeout": "няма отговор навреме", "job": "по график няма кой да каже „да“"}.get(choice, "ти отказа")
         # Inline code: outside it Hermes takes a file path as "send this file to the chat".
         shown = " ".join(command.replace("`", "'").split())
         lines.append(f"⛔ НЕ е изпълнено ({why}): `{shown[:200]}`{' …' if len(shown) > 200 else ''}")
@@ -325,6 +325,16 @@ USE_A_FILE = (
 STOP_AFTER_NO = (
     "The owner said no in this turn, so no further commands run until they write again. "
     "Do not look for another way. Say what is done, what is not, and stop."
+)
+JOB_STOP = (
+    "This is a scheduled job, so nobody is here to say yes. The action did not run, and no further tool runs in this job. "
+    "Do not look for another way. Write what is done, what is not, and stop."
+)
+# Hermes' own guard words its refusal this way, and then invites the model to find another way.
+JOB_REFUSAL = "cron jobs run without a user present"
+NO_SCRIPT_JOBS = (
+    "A scheduled job may not carry its own script, because nothing checks what that script does. "
+    "Create the job with a prompt only, and let the prompt start the program in the terminal."
 )
 _SECRET = re.compile(r"\b(?:pin|tan|cvv|пин|тан|password|passwort)\b|парол", re.IGNORECASE)
 _WANTS_SECRET = re.compile(

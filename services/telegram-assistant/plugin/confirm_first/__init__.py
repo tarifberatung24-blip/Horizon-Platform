@@ -16,7 +16,10 @@ from .repeats import MESSAGE, Repeats
 from .rules import (
     DELETE,
     INLINE_PYTHON,
+    JOB_REFUSAL,
+    JOB_STOP,
     LAPTOP_TOOL,
+    NO_SCRIPT_JOBS,
     PART,
     QUESTION,
     STARTUP,
@@ -34,6 +37,7 @@ from .rules import (
     script_paths,
     without_secret_requests,
 )
+from .scheduled import keep_cards_after_jobs
 from .sources import Sources
 
 logger = logging.getLogger(__name__)
@@ -50,8 +54,19 @@ _refs_by_session: dict[str, dict[str, str]] = {}
 _laptop_by_session: dict[str, dict[str, str]] = {}
 _chat_by_session: dict[str, str] = {}
 _refused_by_chat: dict[str, list[tuple[str, str]]] = {}
+_refused_in_job: dict[str, list[tuple[str, str]]] = {}  # Scheduled runs that were refused something.
 _idle_sessions: set[str] = set()  # Conversations whose current answer has used no tool yet.
 _failed_by_session: dict[str, dict[str, str]] = {}  # Per conversation: what was being changed -> the error.
+
+
+def _is_job(session_id: str) -> bool:
+    return session_id.startswith("cron_")  # How Hermes names the conversation of a scheduled run.
+
+
+def _refuse_in_job(session_id: str, action: str) -> None:
+    _refused_in_job.setdefault(session_id, []).append(("job", action))
+    while len(_refused_in_job) > _MAX_SESSIONS:
+        _refused_in_job.pop(next(iter(_refused_in_job)))
 
 
 def _skills_folder() -> Path:
@@ -90,6 +105,7 @@ def _on_approval_response(
 def _on_llm_output(response_text: str = "", session_id: str = "", **_: Any) -> Optional[str]:
     """Small models sometimes claim a refused action happened, so the fact is added by code."""
     refused = _refused_by_chat.pop(_chat_by_session.get(session_id, ""), None)
+    refused = _refused_in_job.get(session_id) or refused  # Kept, so the job stays stopped.
     failed = _failed_by_session.pop(session_id, None)
     # A refused action also comes back as an error, and its own line already says so.
     notes = [not_done_note(refused) if refused else failed_note(failed) if failed else None,
@@ -152,6 +168,8 @@ def _on_post_tool_call(
     tool_name: str = "", args: Optional[dict[str, Any]] = None, result: Any = None, session_id: str = "", **_: Any
 ) -> None:
     _idle_sessions.discard(session_id)
+    if _is_job(session_id) and JOB_REFUSAL in str(result):
+        _refuse_in_job(session_id, str((args or {}).get("command") or tool_name))
     _lessons.saw(session_id, tool_name, args or {}, result)
     action = _action_text(tool_name, args or {})
     _sources.saw(session_id, tool_name, action, result)
@@ -192,6 +210,10 @@ def _on_pre_tool_call(
     refs = (_laptop_by_session if tool_name == LAPTOP_TOOL else _refs_by_session).get(session_id, {})
     try:
         _remember_chat(session_id)
+        if session_id in _refused_in_job:
+            return {"action": "block", "message": JOB_STOP}
+        if tool_name == "cronjob" and (args.get("script") or args.get("no_agent")):
+            return {"action": "block", "message": NO_SCRIPT_JOBS}
         if tool_name == "browser_vision":
             return {"action": "block", "message": "You cannot see pictures. Read the page with browser_snapshot, a PDF with pdftotext, a picture with tesseract."}
         too_long = _lessons.step(session_id, tool_name)
@@ -216,6 +238,10 @@ def _on_pre_tool_call(
             return {"action": "block", "message": MESSAGE}
         if reason is None:
             return None
+        if _is_job(session_id):
+            # An "approve" would be refused by Hermes, which then tells the model to try another way.
+            _refuse_in_job(session_id, describe(tool_name, args, reason, refs).partition("\n\n")[2] or command)
+            return {"action": "block", "message": JOB_STOP}
         if tool_name == "terminal" and reason in {DELETE, STARTUP, UNKNOWN_PROGRAM} and _hermes_asks_itself(command):
             return None
         return {"action": "approve", "message": describe(tool_name, args, reason, refs)}
@@ -230,6 +256,7 @@ def _on_message(gateway: Any = None, **_: Any) -> None:
 
 
 def register(ctx: Any) -> None:
+    keep_cards_after_jobs()
     ctx.register_middleware("llm_request", prepare)
     ctx.register_hook("pre_gateway_dispatch", _on_message)
     ctx.register_hook("pre_llm_call", _on_pre_llm_call)
