@@ -5,6 +5,7 @@
  *
  * The consultant works for every case, so nothing here depends on the case's module.
  */
+import { z } from "zod"
 import type { Case, CaseAuditEvent, CaseMessage, ExtractedFact } from "@/lib/horizon/case/contract"
 import type { CaseLetterMaterial } from "@/lib/horizon/case/repository/context"
 import { berlinTime, offeredTimesSchema, type OfferedTime } from "./report"
@@ -21,7 +22,19 @@ export const PHONE_REPORT_KEY = "phone-report:"
 
 export type PendingCall = { callId: string; callee: string }
 /** `retold`: the whole talk can also be heard in the person's own language. `offers`: times the person can still choose from. */
-export type PhoneReportView = { callId: string; text: string; recording: boolean; retold: boolean; offers: OfferedTime[] }
+export type PhoneReportView = {
+  callId: string
+  text: string
+  recording: boolean
+  retold: boolean
+  offers: OfferedTime[]
+  /** The office needs a power of attorney (Vollmacht) before it will speak about the case. */
+  vollmachtRequired: boolean
+  /** The email the power of attorney goes to. */
+  vollmachtEmail: string
+  /** Why the office needs it. */
+  vollmachtReason: string
+}
 
 export const isAhead = (offer: OfferedTime, now = new Date()) => berlinTime(offer.date, offer.time) > now.toISOString()
 /** After these a second call has said nothing to the office, so the person may choose again. */
@@ -36,6 +49,20 @@ export function openOffers(audit: readonly Pick<CaseAuditEvent, "action" | "meta
       if (action !== PHONE_FINISHED || takenUp.has(metadata.callId)) return []
       const offers = (offeredTimesSchema.safeParse(metadata.offers).data ?? []).filter((offer) => isAhead(offer, now))
       return offers.length ? [[String(metadata.callId), offers] as const] : []
+    }),
+  )
+}
+
+/** For each call the power of attorney (Vollmacht) the office asked for, as the finished call recorded it. */
+export function openVollmacht(
+  audit: readonly Pick<CaseAuditEvent, "action" | "metadata">[],
+): ReadonlyMap<string, { required: boolean; email: string; reason: string }> {
+  const schema = z.object({ required: z.boolean(), email: z.string(), reason: z.string() })
+  return new Map(
+    audit.flatMap(({ action, metadata }) => {
+      if (action !== PHONE_FINISHED) return []
+      const power = schema.safeParse(metadata.vollmacht).data
+      return power?.required ? [[String(metadata.callId), power] as const] : []
     }),
   )
 }
@@ -111,12 +138,26 @@ export const callCapExceeded = (startedAt: string, now = new Date()): boolean =>
 export const phoneReportKey = (callId: string, sound: { recording: boolean; retold: boolean }) =>
   `${PHONE_REPORT_KEY}${callId}${sound.recording ? ":recorded" : ""}${sound.retold ? ":retold" : ""}`
 
-/** The report a case message carries, or null for any other message. */
-export function phoneReportView(message: Pick<CaseMessage, "content"> & { idempotencyKey?: string | null }, open?: ReadonlyMap<string, OfferedTime[]>): PhoneReportView | null {
+/** The report a case message carries, or null for any other message. The Vollmacht words come from the finished call's event. */
+export function phoneReportView(
+  message: Pick<CaseMessage, "content"> & { idempotencyKey?: string | null },
+  open?: ReadonlyMap<string, OfferedTime[]>,
+  vollmacht?: ReadonlyMap<string, { required: boolean; email: string; reason: string }>,
+): PhoneReportView | null {
   const key = message.idempotencyKey ?? ""
   if (!key.startsWith(PHONE_REPORT_KEY)) return null
   const [callId, ...sound] = key.slice(PHONE_REPORT_KEY.length).split(":")
-  return { callId, text: message.content, recording: sound.includes("recorded"), retold: sound.includes("retold"), offers: open?.get(callId) ?? [] }
+  const power = vollmacht?.get(callId)
+  return {
+    callId,
+    text: message.content,
+    recording: sound.includes("recorded"),
+    retold: sound.includes("retold"),
+    offers: open?.get(callId) ?? [],
+    vollmachtRequired: power?.required ?? false,
+    vollmachtEmail: power?.email ?? "",
+    vollmachtReason: power?.reason ?? "",
+  }
 }
 
 const START = "(?:^|[^\\p{L}])"

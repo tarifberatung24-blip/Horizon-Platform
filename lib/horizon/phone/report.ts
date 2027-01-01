@@ -18,6 +18,12 @@ export const phoneReportSchema = z.object({
   open: z.array(text).max(12).default([]),
   appointment: time.nullable().default(null),
   offers: offeredTimesSchema.default([]),
+  /** The office needs a power of attorney (Vollmacht) before it will speak about the case. */
+  vollmacht_required: z.boolean().default(false),
+  /** The email the power of attorney goes to. */
+  vollmacht_email: z.string().max(320).default(""),
+  /** Why the office needs it. */
+  vollmacht_reason: text.default(""),
 })
 export type PhoneReport = z.infer<typeof phoneReportSchema>
 
