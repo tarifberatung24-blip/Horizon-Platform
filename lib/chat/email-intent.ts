@@ -90,6 +90,17 @@ export function detectLetterTurn(message: string, options: { hasContext?: boolea
 }
 
 const CONTEXT_MAX = 6_000
+/** The chat's numbered list of the details it still needs. */
+const ASKS_FOR_DETAILS = /^\s*1[.)]\s[\s\S]*^\s*2[.)]\s/m
+const TURNS_BEFORE = 5
+
+/** The talk around that answer, with everything the person said since: their details are the e-mail's content. */
+function chatTranscript(items: readonly ChatItem[], answer: number): string {
+  const lines = items
+    .slice(Math.max(0, answer - TURNS_BEFORE))
+    .flatMap((item) => (item.kind === "user" ? [`The user wrote: ${item.text}`] : item.kind === "assistant" ? [`HORIZON answered: ${item.text}`] : []))
+  return `Earlier conversation in the chat:\n${lines.join("\n")}`.slice(-CONTEXT_MAX)
+}
 
 /** The letter or text the conversation is about, for "answer it" and "send it to …". Newest first. */
 export function conversationContext(items: readonly ChatItem[]): string | null {
@@ -107,7 +118,7 @@ export function conversationContext(items: readonly ChatItem[]): string | null {
         e.replyDraftDe ? `Suggested reply (German):\n${e.replyDraftDe}` : "",
       ].filter(Boolean).join("\n").slice(0, CONTEXT_MAX)
     }
-    if (item.kind === "assistant" && item.text.length > 200) return `Earlier answer in the chat:\n${item.text}`.slice(0, CONTEXT_MAX)
+    if (item.kind === "assistant" && (item.text.length > 200 || ASKS_FOR_DETAILS.test(item.text))) return chatTranscript(items, index)
   }
   return null
 }

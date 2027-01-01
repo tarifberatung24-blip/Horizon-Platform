@@ -3,6 +3,7 @@ import type { CaseEngineRepository } from "../case/repository"
 import { buildCaseAssistantSystemPrompt } from "../ai/prompt"
 import { provenance } from "../ai/registry"
 import { formatLetterMessage } from "@/lib/chat/letter-message"
+import { CHAT_DETAILS_RULES } from "@/lib/chat/needed-details"
 import { PASTED_LETTER_CHARS } from "@/lib/chat/letter-turn"
 import { ChatModelError, chatCompletionChain, resolveChatProviders, type ChatModelMessage } from "./chat-model"
 import { evaluateHorizonAgentOperation, type HorizonAgentOperation } from "../agent/safety"
@@ -84,7 +85,7 @@ export function chatAnswerRules(locale: "bg" | "de", options: { hasLetter?: bool
     "- Schreibe reinen Text ohne Markdown-Zeichen (keine Sternchen, keine Ueberschriften mit #). Die Stelle, die das Schreiben geschickt hat, ist der Absender (bg: подател), nie der Empfaenger; die Person selbst ist der Empfaenger.",
     "- Gib keine Rechtsberatung und keine Erfolgsgarantie. Bei rechtlichen Fragen verweise auf die Behoerde, eine Beratungsstelle oder eine Anwaltskanzlei.",
     "- Enthaelt deine Antwort einen Brief- oder E-Mail-Entwurf, schreibe keine Platzhalter fuer den Absender (nicht 'Ihr Name', '[Name]', Adresse oder Datum); er endet mit der Grussformel.",
-    "- Wenn Angaben fehlen, nenne in einem Satz, was du noch brauchst.",
+    CHAT_DETAILS_RULES,
     "- Bekannte Fakten (verlaesslich, du darfst sie nennen): Der gesetzliche Mindestlohn betraegt 13,90 EUR brutto pro Stunde seit 01.01.2026 und 14,60 EUR brutto pro Stunde ab 01.01.2027. Wer in eine Wohnung in Deutschland einzieht, muss sich innerhalb von zwei Wochen (14 Tagen) nach dem Einzug beim Einwohnermeldeamt anmelden (Anmeldung).",
     ...(locale === "bg"
       ? [
