@@ -1,4 +1,5 @@
 import { checkedStream } from "@/lib/letters/redhead"
+import { lessons, rememberCatch } from "@/lib/letters/memory"
 import { z } from "zod"
 import { createCaseEngine } from "@/lib/horizon/case"
 import { buildCaseAssistantSystemPrompt } from "@/lib/horizon/ai/prompt"
@@ -105,10 +106,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     ? `${buildCaseAssistantSystemPrompt(context.data)}\n\n${gate.disclosure}\nThema: ${gate.topic}. Erklaere nur das Verwaltungsverfahren. Keine Rechtsberatung, keine Steuerberatung, keine Auswahl und keine Berechnung.`
     : buildCaseAssistantSystemPrompt(context.data)
 
+  // RedHead's earlier catches for this person are part of the instructions.
+  const learned = await lessons(engine.repository)
+
   // Provider selection happens only after authentication, validation and case ownership.
   try {
     const result = await streamHorizonAssistant({
-      system,
+      system: [system, learned].filter(Boolean).join("\n\n"),
       messages: forwarded,
       signal: request.signal,
     })
@@ -124,7 +128,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (gate.apply) headers["x-horizon-disclosure-lang"] = gate.language
     // RedHead: a date or amount that is in neither the case nor the talk gets a note under the answer.
     const known = [system, ...forwarded.map((message) => message.content)].join("\n")
-    return new Response(checkedStream(result.stream, known, context.data.conversationLocale === "de" ? "de" : "bg"), { headers })
+    return new Response(checkedStream(result.stream, known, context.data.conversationLocale === "de" ? "de" : "bg", (check) => rememberCatch(engine.repository, caseId, "chat", check)), { headers })
   } catch (error) {
     const known = error instanceof ProviderCallError
       || (error instanceof Error && /^(AI_PROVIDER_[A-Z0-9_]+|AI_CREDENTIAL_[A-Z0-9_]+)$/.test(error.message))

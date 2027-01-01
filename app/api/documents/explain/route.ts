@@ -1,4 +1,6 @@
 import { secondLook } from "@/lib/letters/redhead"
+import { lessons, rememberCatch } from "@/lib/letters/memory"
+import { createCaseEngine } from "@/lib/horizon/case"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { ensureHousehold } from "@/lib/supabase/household"
@@ -137,9 +139,14 @@ export async function POST(request: Request) {
 
     let explanation
     try {
-      const explain = async (correction?: string) => normalizeLetterExplanation(await explainLetterWithAi(text, locale, new Date(), correction), new Date(), text)
+      // RedHead's earlier catches for this person are part of the instructions.
+      const repository = (await createCaseEngine().catch(() => null))?.repository
+      const learned = await lessons(repository)
+      const explain = async (correction?: string) => normalizeLetterExplanation(await explainLetterWithAi(text, locale, new Date(), [learned, correction].filter(Boolean).join("\n")), new Date(), text)
       // RedHead returned it: one more try that knows what was wrong.
-      explanation = await secondLook(await explain(), explain)
+      const first = await explain()
+      await rememberCatch(repository, null, "letter", first?.check)
+      explanation = await secondLook(first, explain)
     } catch (error) {
       const code = error instanceof Error && error.message === "AI_PROVIDER_NOT_CONFIGURED" ? "AI_PROVIDER_NOT_CONFIGURED" : "AI_FAILED"
       console.error(JSON.stringify({ source: "letter-explain", code }))

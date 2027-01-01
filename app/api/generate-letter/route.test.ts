@@ -5,7 +5,7 @@ const state = vi.hoisted(() => ({
   profile: { first_name: "Test", last_name: "User" } as { first_name: string | null; last_name: string | null },
   update: vi.fn(),
   fetch: vi.fn(),
-  repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn() },
+  repository: { getMine: vi.fn(), createCase: vi.fn(), addMessage: vi.fn(), appendAudit: vi.fn(), listMyAudit: vi.fn() },
 }))
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -75,6 +75,8 @@ beforeEach(() => {
   state.repository.getMine.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.createCase.mockReset().mockResolvedValue({ data: { id: CASE_ID }, error: null })
   state.repository.addMessage.mockReset().mockResolvedValue({ data: { id: "m-1" }, error: null })
+  state.repository.appendAudit.mockReset().mockResolvedValue({ data: null, error: null })
+  state.repository.listMyAudit.mockReset().mockResolvedValue({ data: [], error: null })
 })
 
 const CASE_ID = "22222222-2222-4222-8222-222222222222"
@@ -183,6 +185,43 @@ describe("POST /api/generate-letter", () => {
     expect(state.repository.createCase).not.toHaveBeenCalled()
     expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "user", content: validRequest.description }))
     expect(state.repository.addMessage).toHaveBeenCalledWith(CASE_ID, expect.objectContaining({ role: "assistant", content: expect.stringMatching(/^Sehr geehrte Damen und Herren\n\n---\nПревод:\nУважаеми госпожи и господа$/), idempotencyKey: expect.stringMatching(/^generate-letter:german:/) }))
+  })
+
+  const mail = (german: string) => answer(JSON.stringify({ german, bulgarian: "Здравейте" }))
+  const prompt = (call: number) => JSON.parse(String(state.fetch.mock.calls[call][1]?.body)).messages[0].content as string
+
+  it("asks once more when RedHead finds an invented deadline, keeps the corrected e-mail and remembers the mistake", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(mail("Ich zahle bis zum 31.03.2099.")).mockResolvedValueOnce(mail("Ich zahle bald."))
+    const body = await (await POST(request(validRequest))).json()
+    expect(body.german).toBe("Ich zahle bald.")
+    expect(body.check).toEqual({ status: "passed", notes: [] })
+    expect(prompt(1)).toContain("31.03.2099")
+    expect(state.repository.appendAudit).toHaveBeenCalledWith(CASE_ID, "redhead_caught", { source: "mail", kinds: ["date"] })
+  })
+
+  it("returns the e-mail with RedHead's note when the second try repeats it", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(mail("Ich zahle 70 €.")).mockResolvedValueOnce(mail("Ich zahle 70 €."))
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect((await response.json()).check).toEqual({ status: "returned", notes: [{ kind: "amount", value: "70 €" }] })
+  })
+
+  it("keeps the first e-mail when the second try fails", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.fetch.mockResolvedValueOnce(mail("Ich zahle 70 €.")).mockResolvedValue(new Response("down", { status: 500 }))
+    const response = await POST(request(validRequest))
+    expect(response.status).toBe(200)
+    expect((await response.json()).german).toBe("Ich zahle 70 €.")
+  })
+
+  it("names this person's earlier mistake in the instructions of the next e-mail", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-key")
+    state.repository.listMyAudit.mockResolvedValue({ data: [{ action: "redhead_caught", metadata: { kinds: ["amount"] } }], error: null })
+    state.fetch.mockResolvedValueOnce(mail("Hallo"))
+    await POST(request(validRequest))
+    expect(prompt(0)).toContain("named an amount")
   })
 
   it("reports a foreign case as missing before contacting the provider", async () => {

@@ -190,6 +190,7 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     historyFallback: "Записано действие",
     historyActions: {
       case_created: "Създадено дело",
+      redhead_caught: "RedHead върна бележка",
       case_status_changed: "Променен статус на дело",
       document_attached: "Прикачен документ",
       document_detached: "Премахнат документ",
@@ -357,6 +358,7 @@ export const controlTowerCopy: Record<Locale, ControlTowerCopy> = {
     historyFallback: "Aktion protokolliert",
     historyActions: {
       case_created: "Vorgang angelegt",
+      redhead_caught: "RedHead hat etwas zurückgegeben",
       case_status_changed: "Vorgangsstatus geändert",
       document_attached: "Dokument angehängt",
       document_detached: "Dokument entfernt",
