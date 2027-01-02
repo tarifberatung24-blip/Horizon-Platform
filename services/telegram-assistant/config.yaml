@@ -1,0 +1,70 @@
+# Hermes Agent settings for the owner's Telegram assistant.
+# The model runs on the same server and is reachable only from it.
+model:
+  default: heretic
+  provider: custom
+  base_url: http://127.0.0.1:8080/v1
+  api_key: local
+  context_length: 65536
+
+plugins:
+  enabled:
+    - confirm_first
+    - page_reader
+
+# "manual": a person answers every flagged command, never the model itself.
+approvals:
+  mode: manual
+  timeout: 900
+  cron_mode: deny
+
+# What the owner taught stays until the owner removes it.
+curator:
+  enabled: false
+
+# No second look at a finished task that saves a skill after the answer is out, where the owner cannot see it.
+skills:
+  creation_nudge_interval: 0
+
+stt:
+  provider: local
+  local:
+    model: large-v3-turbo
+    language: ""
+
+web:
+  search_backend: ddgs
+  extract_backend: page_reader
+
+platform_toolsets:
+  telegram:
+    - web
+    - browser
+    - terminal
+    - file
+    - code_execution
+    - memory
+    - session_search
+    - skills
+    - todo
+    - clarify
+    - cronjob
+
+# The owner's laptop. relay.py answers "not connected" while the laptop is off.
+mcp_servers:
+  laptop:
+    command: /opt/telegram-assistant/venv/bin/python
+    args: [/opt/telegram-assistant/laptop/relay.py]
+    timeout: 120
+
+timezone: Europe/Berlin
+
+# No offer to fill in a profile under the first answer.
+onboarding:
+  profile_build: "off"
+
+display:
+  # A message sent during a task joins it. The default would stop the task. busy.py tells the owner and handles "спри".
+  busy_input_mode: steer
+  busy_ack_enabled: false
+  language: en
