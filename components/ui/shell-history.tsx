@@ -7,6 +7,7 @@ import { SquarePen } from "lucide-react"
 
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
+import { useUnreadReplies } from "@/lib/notifications/unread-replies"
 import { cn } from "@/lib/utils"
 
 export type ShellHistory = { items: Array<{ id: string; title: string; at: string }>; activeId: string | null }
@@ -29,6 +30,7 @@ export function ShellHistoryList({ history, onNavigate }: { history: ShellHistor
   const { locale, t } = useLanguage()
   const copy = t.chat.history
   const now = new Date()
+  const unread = useUnreadReplies()
   const groups = (["today", "yesterday", "week", "older"] as const)
     .map((group) => ({ group, items: history.items.filter((item) => historyGroup(item.at, now) === group) }))
     .filter((entry) => entry.items.length > 0)
@@ -44,18 +46,28 @@ export function ShellHistoryList({ history, onNavigate }: { history: ShellHistor
           <section key={group}>
             <h2 className="px-3 pt-3 pb-1 text-xs font-medium text-[color:var(--text-muted)]">{copy[group]}</h2>
             <ul>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    href={`${localizedPath("/dashboard", locale)}?case=${item.id}`}
-                    onClick={onNavigate}
-                    aria-current={item.id === history.activeId ? "page" : undefined}
-                    className={cn(row, item.id === history.activeId && "bg-[var(--chip-hover)] font-medium")}
-                  >
-                    <span className="truncate">{item.title}</span>
-                  </Link>
-                </li>
-              ))}
+              {items.map((item) => {
+                const href = `${localizedPath("/dashboard", locale)}?case=${item.id}`
+                const count = unread.filter((reply) => reply.caseId === item.id).length
+                const props = { onClick: onNavigate, "aria-current": item.id === history.activeId ? ("page" as const) : undefined, className: cn(row, item.id === history.activeId && "bg-[var(--chip-hover)] font-medium") }
+                const label = <span className="truncate">{item.title}</span>
+                return (
+                  <li key={item.id}>
+                    {count ? (
+                      // A full load: the answer arrived after this screen was drawn.
+                      <a href={href} {...props}>
+                        {label}
+                        <span className="ml-auto grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
+                          {count}
+                          <span className="sr-only"> {t.officeReply.unread}</span>
+                        </span>
+                      </a>
+                    ) : (
+                      <Link href={href} {...props}>{label}</Link>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         ))}

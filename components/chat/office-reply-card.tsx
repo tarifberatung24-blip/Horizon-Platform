@@ -8,6 +8,7 @@ import { GlassCard, PillButton } from "@/components/ui/desk"
 import { explainOfficeReply } from "@/lib/horizon/inbound/actions"
 import { acceptTimeText, answerSubject, followUpText, germanDay, type OfficeReply, type ReplyReading } from "@/lib/horizon/inbound/message"
 import { useLanguage } from "@/lib/i18n/language-context"
+import { markReplySeen } from "@/lib/notifications/unread-replies"
 import { finishLetter } from "@/lib/letters/letter-details"
 
 const heading = "text-sm font-semibold text-[color:var(--text)]"
@@ -23,6 +24,8 @@ export function OfficeReplyCard({ caseId, messageId, reply, reading: stored, sen
   const [reading, setReading] = useState(stored)
   const [failed, setFailed] = useState(false)
   const [chosen, setChosen] = useState<{ date: string; time: string } | null>(null)
+
+  useEffect(() => markReplySeen(messageId), [messageId])
 
   useEffect(() => {
     if (stored) return
