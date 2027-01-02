@@ -90,3 +90,11 @@
 - **Stage 2:** debt letters and contracts use the same button. A photo has no text until the letter explainer
   has read it, so test every document type as a photo too, not only as a PDF; `/api/documents/explain` returns
   the recognised kind (`documentKind`) for that case.
+
+## Lesson: 3D scenes on the home page (2027-01-02)
+- `components/marketing/home-3d/`: `stage.ts` owns renderer, theme, size and the loop (it runs only while the
+  scene is on screen); `strip.ts` is the one moving strip for the voice cards and the technology strip.
+- three.js is loaded with `import()` shortly before a scene scrolls into view. Never import it statically in a page.
+- Every scene needs its plain HTML twin: real buttons and links (`sr-only`), shown as a grid when WebGL is missing.
+- next/font gives Inter a hashed name: canvas text takes the family from `getComputedStyle(document.body)`.
+- Adding the phone agent's test call: put `public/audio/guide/agent.mp3` and set `demoCallRecorded` to true.

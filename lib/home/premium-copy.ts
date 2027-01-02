@@ -55,8 +55,6 @@ export type PremiumHomeCopy = {
   allServices: string
   trustTitle: string
   trust: { id: "gdpr" | "hosting" | "encryption" | "preparation"; title: string; line: string }[]
-  stepsTitle: string
-  steps: { title: string; line: string }[]
   ctaTitle: string
   ctaLine: string
   ctaPrimary: string
@@ -140,12 +138,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "encryption", title: "Криптирана връзка", line: "Данните се пренасят през HTTPS и се пазят криптирани." },
       { id: "preparation", title: "Подготовка, не правен съвет", line: "Нищо не се изпраща без твоето одобрение." },
     ],
-    stepsTitle: "Три стъпки.",
-    steps: [
-      { title: "Качи", line: "Снимка или PDF на писмото." },
-      { title: "Разбери", line: "Ясно обяснение на твоя език." },
-      { title: "Реши", line: "Срок, следваща стъпка и чернова." },
-    ],
     ctaTitle: "Започни безплатно",
     ctaLine: "Първото писмо е за минути.",
     ctaPrimary: "Регистрация",
@@ -226,12 +218,6 @@ export const premiumHomeCopy: Record<Locale, PremiumHomeCopy> = {
       { id: "hosting", title: "Server in Frankfurt", line: "Anwendung und Datenbank laufen in Frankfurt." },
       { id: "encryption", title: "Verschlüsselte Verbindung", line: "Daten gehen per HTTPS und liegen verschlüsselt gespeichert." },
       { id: "preparation", title: "Vorbereitung, keine Rechtsberatung", line: "Ohne deine Freigabe wird nichts versendet." },
-    ],
-    stepsTitle: "Drei Schritte.",
-    steps: [
-      { title: "Hochladen", line: "Foto oder PDF vom Brief." },
-      { title: "Verstehen", line: "Klare Erklärung in deiner Sprache." },
-      { title: "Entscheiden", line: "Frist, nächster Schritt und Entwurf." },
     ],
     ctaTitle: "Kostenlos starten",
     ctaLine: "Dein erster Brief in Minuten.",

@@ -3,7 +3,7 @@ import path from "node:path"
 
 import { NextResponse } from "next/server"
 
-import { voiceScripts } from "@/lib/voice/guide-scripts"
+import { demoCall, voiceScripts } from "@/lib/voice/guide-scripts"
 
 export const runtime = "nodejs"
 
@@ -20,11 +20,12 @@ const AUDIO_ROOT = path.join(process.cwd(), "public", "audio", "guide")
  */
 export async function GET(_request: Request, context: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await context.params
-  if (!LOCALES.has(locale) || !voiceScripts.some((script) => script.id === id)) {
+  const isDemoCall = id === demoCall.id
+  if (!LOCALES.has(locale) || (!isDemoCall && !voiceScripts.some((script) => script.id === id))) {
     return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 })
   }
   try {
-    const bytes = await readFile(path.join(AUDIO_ROOT, locale, `${id}.mp3`))
+    const bytes = await readFile(isDemoCall ? path.join(AUDIO_ROOT, "agent.mp3") : path.join(AUDIO_ROOT, locale, `${id}.mp3`))
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": "audio/mpeg",
