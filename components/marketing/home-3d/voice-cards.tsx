@@ -11,7 +11,6 @@ import type { Locale } from "@/lib/i18n/dictionaries"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
 import { demoCall, liveVoiceScripts, type VoiceScript } from "@/lib/voice/guide-scripts"
-import { MotionButton } from "./motion-button"
 import type { StripHandle } from "./strip"
 import { useScene } from "./use-scene"
 
@@ -151,7 +150,7 @@ export function VoiceCards() {
     },
     [cards, copy.pause],
   )
-  const { box, scene, status, running, toggleRunning } = useScene(start)
+  const { box, scene, status } = useScene(start)
 
   useEffect(() => {
     playingRef.current = playing
@@ -213,12 +212,7 @@ export function VoiceCards() {
         </ul>
         {flat ? null : <div ref={box} aria-hidden="true" className="h3d-scene h3d-strip mt-2 h-[400px] sm:h-[clamp(400px,40vw,530px)]" />}
       </div>
-      {flat ? null : (
-        <>
-          <p aria-hidden="true" className="mx-auto min-h-14 max-w-xl px-6 text-center text-base text-balance text-muted-foreground">{cards[centre]?.line}</p>
-          <MotionButton running={running} onClick={toggleRunning} />
-        </>
-      )}
+      {flat ? null : <p aria-hidden="true" className="mx-auto min-h-14 max-w-xl px-6 text-center text-base text-balance text-muted-foreground">{cards[centre]?.line}</p>}
     </section>
   )
 }

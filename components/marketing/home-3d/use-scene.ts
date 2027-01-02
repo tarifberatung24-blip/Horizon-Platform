@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { SceneHandle } from "./stage"
 
 /**
@@ -12,7 +12,6 @@ export function useScene<Handle extends SceneHandle>(start: (box: HTMLElement) =
   const box = useRef<HTMLDivElement>(null)
   const scene = useRef<Handle | null>(null)
   const [status, setStatus] = useState<"waiting" | "ready" | "flat">("waiting")
-  const [running, setRunning] = useState(true)
 
   useEffect(() => {
     const element = box.current
@@ -26,7 +25,6 @@ export function useScene<Handle extends SceneHandle>(start: (box: HTMLElement) =
           .then((handle) => {
             if (gone) return handle.dispose()
             scene.current = handle
-            setRunning(handle.running)
             setStatus("ready")
           })
           .catch(() => {
@@ -44,10 +42,5 @@ export function useScene<Handle extends SceneHandle>(start: (box: HTMLElement) =
     }
   }, [start])
 
-  const toggleRunning = useCallback(() => {
-    scene.current?.setRunning(!running)
-    setRunning(!running)
-  }, [running])
-
-  return { box, scene, status, running, toggleRunning }
+  return { box, scene, status }
 }

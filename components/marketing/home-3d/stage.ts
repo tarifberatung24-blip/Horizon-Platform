@@ -3,8 +3,6 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 
 /** What a React component holds of a running 3D scene. */
 export type SceneHandle = {
-  running: boolean
-  setRunning: (running: boolean) => void
   dispose: () => void
 }
 
@@ -28,8 +26,6 @@ export type Stage = {
 
 /** The site is dark unless next-themes removes the class. */
 const isLight = () => !document.documentElement.classList.contains("dark")
-
-export const prefersCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /** next/font gives Inter a hashed name, so the canvas takes the family the page really uses. */
 export async function pageFont() {

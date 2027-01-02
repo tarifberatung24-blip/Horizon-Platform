@@ -1,15 +1,15 @@
 import { CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-import { createStage, prefersCalm, type SceneHandle } from "./stage"
+import { createStage, type SceneHandle } from "./stage"
 
 const LOOP = 7
 const ease = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x))
 
-/** The red helmet lifts, a padlock comes out from under it and snaps shut. One round takes 7 s. */
+/** A padlock comes out of the red helmet, stands on top of it and snaps shut. One round takes 7 s; a drag turns both. */
 export function createRedheadScene(box: HTMLElement): SceneHandle {
-  let calm = prefersCalm()
-  let running = !calm
   let time = 0
+  let turn = 0
+  let drag: { x: number; turn: number } | null = null
 
   const helmet = new Group()
   const shell = new MeshPhysicalMaterial({ color: 0xc4121f, clearcoat: 1, clearcoatRoughness: 0.05, roughness: 0.28, side: DoubleSide })
@@ -69,35 +69,50 @@ export function createRedheadScene(box: HTMLElement): SceneHandle {
     },
     frame(camera) {
       const k = Math.tan((14 * Math.PI) / 180)
-      camera.position.set(0, 0.5, Math.max(2.3 / k, 1.75 / (k * camera.aspect)) + 0.4)
-      camera.lookAt(0, 0.08, 0)
+      camera.position.set(0, 0.95, Math.max(2.15 / k, 1.7 / (k * camera.aspect)) + 0.4)
+      camera.lookAt(0, 0.33, 0)
     },
     draw(delta) {
-      if (running) time += delta
-      const c = calm ? 4 : time % LOOP // without motion: the closed padlock
+      time += delta
+      const c = time % LOOP
       const out = ease((c - 0.4) / 1.1) * (1 - ease((c - 6) / 0.8))
       const swing = 1 - ease((c - 1.9) / 0.45)
       const lift = 1 - ease((c - 2.4) / 0.16)
-      const snap = c > 2.55 && c < 3.1 ? Math.sin((c - 2.55) * 40) * (3.1 - c) * 0.09 : 0
+      const snap = c > 2.55 && c < 3.1 ? Math.sin((c - 2.55) * 40) * (3.1 - c) * 0.07 : 0
+      if (!drag) turn *= Math.exp(-delta * 1.5) // let go: back to the front
 
-      helmet.position.set(0, -0.15 + out * 1.3 + Math.sin(time * 1.3) * 0.03, 0)
-      helmet.rotation.set(0.2 - out * 0.06, -0.5 + out * 0.2, 0)
-      lock.position.set(0, -0.1 - out * 1.15 + snap, 0)
-      lock.scale.setScalar(0.05 + out * 0.95)
+      group.rotation.y = turn
+      helmet.position.y = -0.95 - Math.abs(snap) * 0.6
+      helmet.rotation.set(0.12, -0.35 + Math.sin(time * 0.8) * 0.08, 0)
+      // It stands on the crown, which is at -0.05; before and after it is small enough to fit inside the helmet.
+      lock.position.y = -0.75 + out * (1.24 + lift * 0.16) + snap
+      lock.scale.setScalar(0.05 + out * 0.75)
       lock.visible = out > 0.02
-      lock.rotation.set(0, -0.35 + Math.sin(time * 0.8) * 0.08, snap * 0.5)
+      lock.rotation.set(0, -0.3 + Math.sin(time * 0.8) * 0.08, 0)
       shackle.position.set(-reach, 0.72 + lift * 0.36, 0)
       shackle.rotation.y = -swing * 0.75
     },
   })
-  stage.scene.add(helmet, lock)
+  const group = new Group()
+  group.add(helmet, lock)
+  stage.scene.add(group)
+
+  const events = new AbortController()
+  const { signal } = events
+  box.addEventListener("pointerdown", (event) => {
+    drag = { x: event.clientX, turn }
+    box.setPointerCapture(event.pointerId)
+  }, { signal })
+  box.addEventListener("pointermove", (event) => {
+    if (drag) turn = drag.turn + (event.clientX - drag.x) * 0.012
+  }, { signal })
+  for (const type of ["pointerup", "pointercancel"] as const) box.addEventListener(type, () => (drag = null), { signal })
+
   stage.start()
   return {
-    running,
-    setRunning(value) {
-      running = value
-      if (value) calm = false // the person asked for the motion
+    dispose() {
+      events.abort()
+      stage.dispose()
     },
-    dispose: stage.dispose,
   }
 }
