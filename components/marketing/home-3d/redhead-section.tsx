@@ -4,7 +4,6 @@ import Image from "next/image"
 import { useCallback } from "react"
 import { homeScenesCopy } from "@/lib/home/home-scenes-copy"
 import { useLanguage } from "@/lib/i18n/language-context"
-import { MotionButton } from "./motion-button"
 import { useScene } from "./use-scene"
 
 /** RED HEAD, HORIZON's own check of dates and amounts, shown instead of explained. */
@@ -18,7 +17,7 @@ export function RedheadSection() {
     },
     [],
   )
-  const { box, status, running, toggleRunning } = useScene(start)
+  const { box, status } = useScene(start)
   return (
     <section aria-labelledby="home-redhead-title" className="h3d-halo relative px-6 py-14 text-center sm:px-10 sm:py-16">
       <h2 id="home-redhead-title" className="font-display text-[clamp(2.8rem,8vw,6rem)] font-bold leading-[0.95] tracking-[-0.05em] text-foreground">RED HEAD</h2>
@@ -27,10 +26,11 @@ export function RedheadSection() {
       {status === "flat" ? (
         <Image src="/brand/home-3d/redhead.webp" alt="" width={336} height={200} unoptimized className="mx-auto mt-8" />
       ) : (
-        <div ref={box} role="img" aria-label={copy.scene} className="h3d-scene -mx-6 h-[400px] sm:mx-0 md:h-[clamp(380px,33vw,480px)]" />
+        <div ref={box} role="img" aria-label={copy.scene} className="h3d-scene h3d-turn -mx-6 h-[400px] sm:mx-0 md:h-[clamp(380px,33vw,480px)]" />
       )}
-      <p className="mx-auto mt-3 max-w-2xl text-base text-balance text-muted-foreground">{copy.help}</p>
-      {status === "flat" ? null : <MotionButton running={running} onClick={toggleRunning} />}
+      <ul className="mx-auto mt-3 max-w-2xl space-y-1.5 text-base leading-6 text-balance text-foreground sm:text-lg">
+        {copy.checks.map((check) => <li key={check}>{check}</li>)}
+      </ul>
     </section>
   )
 }

@@ -97,4 +97,5 @@
 - three.js is loaded with `import()` shortly before a scene scrolls into view. Never import it statically in a page.
 - Every scene needs its plain HTML twin: real buttons and links (`sr-only`), shown as a grid when WebGL is missing.
 - next/font gives Inter a hashed name: canvas text takes the family from `getComputedStyle(document.body)`.
+- The scenes always move, without a pause button and also with reduced motion (owner, 2027-01-02); a drag turns them.
 - The example pictures behind the chat topics live in `lib/home/home-demo-copy.ts`: invented data, and only what the function does today.

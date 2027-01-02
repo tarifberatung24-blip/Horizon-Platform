@@ -4,7 +4,6 @@ import { useCallback, useState } from "react"
 import { homeScenesCopy } from "@/lib/home/home-scenes-copy"
 import { homeTech } from "@/lib/home/home-tech"
 import { useLanguage } from "@/lib/i18n/language-context"
-import { MotionButton } from "./motion-button"
 import { useScene } from "./use-scene"
 
 async function start(box: HTMLElement, onCentre: (index: number) => void) {
@@ -41,7 +40,7 @@ export function TechStrip() {
   const { locale } = useLanguage()
   const copy = homeScenesCopy[locale].tech
   const [centre, setCentre] = useState(0)
-  const { box, status, running, toggleRunning } = useScene(useCallback((element: HTMLElement) => start(element, setCentre), []))
+  const { box, status } = useScene(useCallback((element: HTMLElement) => start(element, setCentre), []))
   const flat = status === "flat"
   const tech = homeTech[centre]
   return (
@@ -60,7 +59,6 @@ export function TechStrip() {
           <p aria-hidden="true" className="mx-auto min-h-14 max-w-xl px-6 text-center text-base text-balance text-muted-foreground">
             {tech ? <><b className="font-semibold text-foreground">{tech.name}</b>: {tech.role[locale]}</> : null}
           </p>
-          <MotionButton running={running} onClick={toggleRunning} />
         </>
       )}
       <p className="mt-6 px-6 text-center text-xs text-muted-foreground">{copy.marks}</p>

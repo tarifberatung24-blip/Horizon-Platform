@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Raycaster, Texture, TubeGeometry, Vector2, Vector3, SRGBColorSpace } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-import { canvasTexture, createStage, prefersCalm, type SceneHandle } from "./stage"
+import { canvasTexture, createStage, type SceneHandle } from "./stage"
 
 export type StripOptions = {
   count: number
@@ -35,7 +35,6 @@ export function createStrip(box: HTMLElement, options: StripOptions): StripHandl
   const { count, width, height, gap } = options
   const total = count * 2
   const length = total * gap
-  const calm = prefersCalm()
   let light = false
 
   const glass = new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 })
@@ -120,7 +119,6 @@ export function createStrip(box: HTMLElement, options: StripOptions): StripHandl
 
   const lift = Array<number>(total).fill(0)
   let shift = length / 2 // plate 0 starts in the middle
-  let running = !calm
   let playing = -1
   let focused = -1
   let hovered = -1
@@ -152,8 +150,8 @@ export function createStrip(box: HTMLElement, options: StripOptions): StripHandl
       if (!drag) {
         if (goal >= 0) {
           const [a, b] = [place(goal), place(goal + count)]
-          shift -= (Math.abs(a) < Math.abs(b) ? a : b) * (calm ? 1 : Math.min(1, delta * 4))
-        } else if (running && hovered < 0) shift -= delta * SPEED
+          shift -= (Math.abs(a) < Math.abs(b) ? a : b) * Math.min(1, delta * 4)
+        } else if (hovered < 0) shift -= delta * SPEED
       }
       let nearest = Infinity
       let middle = 0
@@ -213,8 +211,6 @@ export function createStrip(box: HTMLElement, options: StripOptions): StripHandl
 
   stage.start()
   return {
-    running,
-    setRunning: (value) => (running = value),
     setPlaying(index) {
       playing = index
       paintFaces()
