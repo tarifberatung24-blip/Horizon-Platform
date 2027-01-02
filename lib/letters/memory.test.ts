@@ -52,7 +52,7 @@ describe("RedHead memory", () => {
     ["Bitte bis 15.01. verschieben", "Bitte verschieben Sie auf den 15. Januar 2027."],
     ["Ще дойда на 3-ти февруари 2027 г.", "Ich komme am 03.02.2027."],
   ])("does not return a day the person gave in their own words (%s)", (said, written) => {
-    expect(checkLetter([written], said, today)).toEqual({ status: "passed", notes: [] })
+    expect(checkLetter([written], said, today)).toMatchObject({ status: "passed", notes: [] })
   })
 
   it("stamps an e-mail in the reader's language", () => {

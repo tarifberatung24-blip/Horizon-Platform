@@ -216,7 +216,7 @@ export function normalizeLetterExplanation(raw: unknown, today: Date = new Date(
   }
   if (!letterText) return explanation
   const e = explanation
-  return { ...explanation, check: checkLetter([e.meaning, e.consequences, ...e.options, ...e.nextSteps, e.replyDraftDe ?? "", e.replyMeaning ?? "", e.deadline ?? ""], letterText, today) }
+  return { ...explanation, check: checkLetter([e.meaning, e.consequences, ...e.options, ...e.nextSteps, e.replyDraftDe ?? "", e.replyMeaning ?? "", e.deadline ?? ""], letterText, today, { sender: e.senderName, deadline: e.deadline }) }
 }
 
 /** Read a stored row back; anything that is not a current explanation is ignored. */

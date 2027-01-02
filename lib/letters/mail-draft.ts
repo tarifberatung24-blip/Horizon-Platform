@@ -5,7 +5,9 @@
  * filled-in gaps live only on screen: leaving the page (to connect Gmail) lost them.
  * Client-side only, keyed by the stored message or document the e-mail belongs to.
  */
-export type MailDraft = { to: string; subject: string; body: string; values: Record<string, string> }
+import type { LetterCheck } from "./redhead"
+
+export type MailDraft = { to: string; subject: string; body: string; values: Record<string, string>; check?: LetterCheck }
 
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
@@ -33,10 +35,10 @@ export function readMailDraft(id: string, storage = browserStorage(), now = Date
   try {
     const raw = storage?.getItem(KEY + id)
     if (!raw) return null
-    const { to, subject, body, values, at } = JSON.parse(raw) as MailDraft & { at: number }
+    const { to, subject, body, values, check, at } = JSON.parse(raw) as MailDraft & { at: number }
     const usable = typeof to === "string" && typeof subject === "string" && typeof body === "string" && values && now - at < MAX_AGE_MS
     if (!usable) storage?.removeItem(KEY + id)
-    return usable ? { to, subject, body, values } : null
+    return usable ? { to, subject, body, values, ...(Array.isArray(check?.notes) ? { check } : {}) } : null
   } catch {
     return null
   }

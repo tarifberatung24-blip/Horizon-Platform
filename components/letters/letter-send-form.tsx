@@ -10,6 +10,7 @@ import { localizedPath } from "@/lib/i18n/routing"
 import { unwrapFilledGaps } from "@/lib/letters/letter-details"
 import { clearMailDraft, gmailConnectHref, readMailDraft, saveMailDraft } from "@/lib/letters/mail-draft"
 import { withHorizonSignature } from "@/lib/letters/mail-signature"
+import { doubtList, openDoubts, type LetterCheck } from "@/lib/letters/redhead"
 import { OUTGOING_MAX_BODY, OUTGOING_MAX_SUBJECT, remainingPlaceholders } from "@/lib/letters/outgoing-mail"
 
 export type LetterSendFormProps = {
@@ -26,6 +27,8 @@ export type LetterSendFormProps = {
   source?: { caseId: string | null; id: string } | null
   /** It was sent earlier in this conversation. */
   sent?: boolean
+  /** RedHead's verdict on this text: a doubted value left in it is asked about before it is sent. */
+  check?: LetterCheck
 }
 
 const FIELD = "w-full rounded-lg border border-[color:var(--glass-border)] bg-[var(--chip)] px-3 text-sm text-[color:var(--text)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:outline-none"
@@ -39,7 +42,7 @@ const ADDRESS = /^[^\s@,;:"'<>()[\]]+@[^\s@,;:"'<>()[\]]+\.[A-Za-z]{2,}$/
  * (`/api/letters/send`). That press is the confirmation of both recipient and text. Without
  * a connected Gmail the e-mail opens in the person's own mail app instead.
  */
-export function LetterSendForm({ german, subject: initialSubject, recipient = null, meaning = null, recipientNote = null, gmailConnected = false, source = null, sent = false }: LetterSendFormProps) {
+export function LetterSendForm({ german, subject: initialSubject, recipient = null, meaning = null, recipientNote = null, gmailConnected = false, source = null, sent = false, check }: LetterSendFormProps) {
   const { locale, t } = useLanguage()
   const copy = t.letterExplainer.reply
   const send = t.outgoingLetter
@@ -54,6 +57,12 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
   const [gmailLost, setGmailLost] = useState(false)
   const [copied, setCopied] = useState(false)
 
+  // Kept with the draft: after a reload the message has no verdict of its own any more.
+  const [verdict, setVerdict] = useState(check)
+  /** What the person confirmed as right; a new doubted value asks again. */
+  const [confirmed, setConfirmed] = useState("")
+  const [asking, setAsking] = useState(false)
+
   // What was typed stays in this browser until the e-mail is out: connecting Gmail leaves the page.
   const draftId = source?.id ?? null
   const [restored, setRestored] = useState(false)
@@ -66,6 +75,7 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
         setSubject(draft.subject)
         setBody(draft.body)
         setValues(draft.values)
+        setVerdict((current) => current ?? draft.check)
       }
       setRestored(true)
     }, 0)
@@ -74,8 +84,8 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
   useEffect(() => {
     if (!draftId || !restored) return
     if (phase === "sent") clearMailDraft(draftId)
-    else saveMailDraft(draftId, { to, subject, body, values })
-  }, [draftId, restored, phase, to, subject, body, values])
+    else saveMailDraft(draftId, { to, subject, body, values, check: verdict })
+  }, [draftId, restored, phase, to, subject, body, values, verdict])
   // Google sends the person back to this same conversation, not to the settings page.
   const connectHref = source?.caseId ? gmailConnectHref(locale, source.caseId) : localizedPath("/konto/integrationen/email", locale)
 
@@ -104,6 +114,9 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
     text.trim().length > 0 && text.length <= OUTGOING_MAX_BODY && subject.trim().length > 0 && remainingPlaceholders(text).length === 0
   const addressOk = ADDRESS.test(to.trim())
   const locked = phase !== "edit"
+  const doubts = openDoubts(verdict, `${subject}\n${text}`)
+  const question = doubts.length ? doubtList(doubts, locale) : ""
+  const unconfirmed = Boolean(question) && confirmed !== question
 
   async function copyText() {
     try {
@@ -115,8 +128,13 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
     }
   }
 
-  async function submit() {
+  async function submit(anyway = false) {
     if (phase !== "edit") return
+    if (unconfirmed && !anyway) {
+      setAsking(true)
+      return
+    }
+    setAsking(false)
     setError(null)
     setPhase("sending")
     const form = new FormData()
@@ -231,6 +249,16 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
         </div>
       ) : null}
 
+      {viaGmail && asking && unconfirmed && phase === "edit" ? (
+        <div role="alert" className="space-y-2 rounded-lg border border-[color:var(--glass-border)] p-3">
+          <p className="text-sm break-words text-[color:var(--text)]">⛑️ {send.doubt.replace("{list}", question)}</p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="accent" onClick={() => { setAsking(false); document.getElementById(`${id}-body`)?.focus() }}>{send.doubtFix}</PillButton>
+            <button type="button" disabled={!ready || !addressOk} onClick={() => { setConfirmed(question); void submit(true) }} className={SECONDARY}>{send.doubtSend}</button>
+          </div>
+        </div>
+      ) : null}
+
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
 
       {replyInChat ? <p className="text-xs text-[color:var(--text-muted)]">{t.officeReply.note}</p> : null}
@@ -243,13 +271,19 @@ export function LetterSendForm({ german, subject: initialSubject, recipient = nu
           <Check className="size-4" aria-hidden="true" />
           {send.sent}
         </p>
-      ) : viaGmail ? (
+      ) : viaGmail && asking && unconfirmed ? null : viaGmail ? (
         <PillButton variant="accent" icon={Send} disabled={!ready || !addressOk || locked} onClick={() => void submit()} className="min-h-14 w-full text-base">
           {phase === "sending" ? send.sending : send.send}
         </PillButton>
       ) : (
         <div className="space-y-2">
-          <OwnMailButtons to={to} subject={subject} body={text} disabled={!ready} />
+          {unconfirmed ? (
+            <div role="alert" className="space-y-2 rounded-lg border border-[color:var(--glass-border)] p-3">
+              <p className="text-sm break-words text-[color:var(--text)]">⛑️ {send.doubt.replace("{list}", question)}</p>
+              <button type="button" onClick={() => setConfirmed(question)} className={SECONDARY}>{send.doubtConfirm}</button>
+            </div>
+          ) : null}
+          <OwnMailButtons to={to} subject={subject} body={text} disabled={!ready || unconfirmed} />
           <a href={connectHref} className={SECONDARY}>
             <Mail className="size-3.5" aria-hidden="true" />
             {copy.connectGmail}
