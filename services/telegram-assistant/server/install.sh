@@ -145,6 +145,8 @@ fi
 # Rules, settings and the confirmation plugin belong to root, so the assistant cannot switch them off.
 install -d -o assistant -g assistant "$STATE/hermes" "$STATE/work"
 install -d "$STATE/hermes/plugins/confirm_first" "$STATE/hermes/plugins/page_reader"
+install -d -o root -g root "$STATE/hermes/hooks" "$STATE/hermes/scripts"
+touch "$STATE/hermes/.env" && chown root:assistant "$STATE/hermes/.env" && chmod 640 "$STATE/hermes/.env"
 install -m 644 "$HERE/config.yaml" "$HERE/SOUL.md" "$STATE/hermes/"
 install -m 644 "$HERE"/plugin/confirm_first/{plugin.yaml,*.py} "$STATE/hermes/plugins/confirm_first/"
 install -m 644 "$HERE"/plugin/page_reader/{plugin.yaml,__init__.py} "$STATE/hermes/plugins/page_reader/"

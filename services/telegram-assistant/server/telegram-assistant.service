@@ -22,8 +22,11 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/telegram-assistant
+# The settings folder is a mount of its own, so it cannot be renamed and replaced by one without the rules.
+ReadWritePaths=/var/lib/telegram-assistant /var/lib/telegram-assistant/hermes
 ReadOnlyPaths=/var/lib/telegram-assistant/hermes/config.yaml /var/lib/telegram-assistant/hermes/SOUL.md /var/lib/telegram-assistant/hermes/plugins
+# .env can switch approvals off or let another person in. hooks and scripts run without being checked.
+ReadOnlyPaths=/var/lib/telegram-assistant/hermes/.env /var/lib/telegram-assistant/hermes/hooks /var/lib/telegram-assistant/hermes/scripts
 InaccessiblePaths=/var/lib/colibri
 
 [Install]
