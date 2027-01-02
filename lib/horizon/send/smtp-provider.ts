@@ -88,6 +88,7 @@ export function createSmtpProvider(config: SmtpConfigResult): EmailProvider {
           from: config.config.from,
           // A single, already-confirmed address. No cc/bcc is ever added here.
           to: message.to,
+          ...(message.replyTo ? { replyTo: message.replyTo } : {}),
           subject: message.subject,
           text: message.body,
           attachments: message.attachments.map((attachment) => ({
