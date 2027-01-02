@@ -140,3 +140,21 @@ describe("security headers and worker-language prefixes", () => {
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe(target)
   })
 })
+
+describe("language of a first visit", () => {
+  const open = async (headers: Record<string, string>) => {
+    const response = await proxy(new NextRequest("https://example.test/", { headers }))
+    return new URL(response.headers.get("location")!).pathname
+  }
+
+  it("follows a device set to German, and is Bulgarian for every other one", async () => {
+    expect(await open({ "accept-language": "de-DE,de;q=0.9,en;q=0.8" })).toBe("/de")
+    expect(await open({ "accept-language": "bg-BG,bg;q=0.9,de;q=0.8" })).toBe("/bg")
+    expect(await open({ "accept-language": "den" })).toBe("/bg")
+    expect(await open({})).toBe("/bg")
+  })
+
+  it("keeps the language the person chose", async () => {
+    expect(await open({ "accept-language": "de-DE", cookie: "finanzbg_locale=bg" })).toBe("/bg")
+  })
+})

@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import { useCallback } from "react"
 import { homeScenesCopy } from "@/lib/home/home-scenes-copy"
 import { useLanguage } from "@/lib/i18n/language-context"
@@ -12,10 +13,10 @@ export function RedheadSection() {
   const copy = homeScenesCopy[locale].redhead
   const start = useCallback(
     async (box: HTMLElement) => {
-      const [{ createRedheadScene }, { pageFont }] = await Promise.all([import("./redhead-scene"), import("./stage")])
-      return createRedheadScene(box, { ...copy, rightDate: "22.01.2027", wrongDate: "29.01.2027" }, await pageFont())
+      const { createRedheadScene } = await import("./redhead-scene")
+      return createRedheadScene(box)
     },
-    [copy],
+    [],
   )
   const { box, status, running, toggleRunning } = useScene(start)
   return (
@@ -24,7 +25,7 @@ export function RedheadSection() {
       <p className="mx-auto mt-5 max-w-3xl text-[clamp(1.35rem,2.9vw,2.1rem)] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">{copy.say}</p>
       <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-balance text-muted-foreground sm:text-lg">{copy.line}</p>
       {status === "flat" ? (
-        <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-foreground">{copy.scene}</p>
+        <Image src="/brand/home-3d/redhead.webp" alt="" width={336} height={200} unoptimized className="mx-auto mt-8" />
       ) : (
         <div ref={box} role="img" aria-label={copy.scene} className="h3d-scene -mx-6 h-[400px] sm:mx-0 md:h-[clamp(380px,33vw,480px)]" />
       )}

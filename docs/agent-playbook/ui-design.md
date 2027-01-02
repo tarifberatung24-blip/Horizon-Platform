@@ -97,4 +97,4 @@
 - three.js is loaded with `import()` shortly before a scene scrolls into view. Never import it statically in a page.
 - Every scene needs its plain HTML twin: real buttons and links (`sr-only`), shown as a grid when WebGL is missing.
 - next/font gives Inter a hashed name: canvas text takes the family from `getComputedStyle(document.body)`.
-- Adding the phone agent's test call: put `public/audio/guide/agent.mp3` and set `demoCallRecorded` to true.
+- The example pictures behind the chat topics live in `lib/home/home-demo-copy.ts`: invented data, and only what the function does today.
