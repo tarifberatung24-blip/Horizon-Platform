@@ -17,6 +17,8 @@ on the right) that replaced the first WhatsApp upload, so he fits every crop.
 | tax-benefits-dark / tax-benefits-light | 640, 1024, 1600 (3:2) | home, flip card "Steuererklärung / Jobcenter / Arbeitsamt", dark and light theme (owner's images, master 2496x1664) |
 | document-intelligence-dark / document-intelligence-light | 640, 1024, 1600 (3:2) | home, flip card "HORIZON Document Intelligence", dark and light theme (owner's laptop mockups, master 2496x1664) |
 | scanner-daylight | 640, 1024, 1600 | home, flip card "HORIZON Scanner", light theme only (owner's daylight image, master 2576x1449) |
+| home-3d/`<card>`-dark / -light | 360x320 | home, 3D voice cards (rendered in Blender for HORIZON, transparent, navy and steel / graphite and silver) |
+| home-3d/redhead | 289x171 | home, chat example, the "checked" line |
 
 How the derived files are made:
 

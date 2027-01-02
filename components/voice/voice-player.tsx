@@ -47,7 +47,7 @@ export function VoicePlayerProvider({ locale, children }: { locale: Locale; chil
 
   const speak = useCallback(
     (script: VoiceScript) => {
-      if (!("speechSynthesis" in window)) {
+      if (script.recordingOnly || !("speechSynthesis" in window)) {
         setFailed(true)
         setPlaying(null)
         return
