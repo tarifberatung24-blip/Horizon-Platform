@@ -1527,6 +1527,10 @@
     "attachHint": "Hänge das Dokument in deiner Mail-App selbst an."
   },
   "outgoingLetter": {
+    "doubt": "Vor dem Senden prüfen: {list}. Das kommt weder aus dem Brief noch von dir.",
+    "doubtFix": "Korrigieren",
+    "doubtSend": "Stimmt, senden",
+    "doubtConfirm": "Stimmt",
     "title": "Brief senden",
     "documentTitle": "Dokument",
     "scan": "Scannen",

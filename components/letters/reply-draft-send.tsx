@@ -7,7 +7,7 @@ import type { LetterExplanation } from "@/lib/letters/explanation"
 import { fillKnownDates, replyDraftBody, replyDraftSubject } from "@/lib/letters/reply-draft"
 
 export type ReplyDraftSendProps = {
-  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning"> & Partial<Pick<LetterExplanation, "deadline" | "senderType">>
+  explanation: Pick<LetterExplanation, "senderName" | "subject" | "replyDraftDe" | "replyMeaning"> & Partial<Pick<LetterExplanation, "deadline" | "senderType" | "check">>
   suggestedRecipient?: string | null
   gmailConnected?: boolean
   /** The person's name from the profile; signs the reply. */
@@ -31,6 +31,7 @@ export function ReplyDraftSend({ explanation, suggestedRecipient = null, gmailCo
       gmailConnected={gmailConnected}
       source={source}
       sent={sent}
+      check={explanation.check}
     />
   )
 }

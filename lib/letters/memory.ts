@@ -11,6 +11,10 @@ export const REDHEAD_CAUGHT = "redhead_caught"
 const RULES = {
   date: "An earlier answer to this person named a date that was in none of their documents or words. Write a date only if it is given there, exactly as given.",
   amount: "An earlier answer to this person named an amount that was in none of their documents or words. Write an amount only if it is given there, exactly as given.",
+  iban: "An earlier answer to this person named an IBAN that was in none of their documents or words. Copy an IBAN only character by character from there.",
+  reference: "An earlier answer to this person named a case or customer number that was in none of their documents or words. Copy a number only character by character from there.",
+  sender: "An earlier answer to this person named a sender that their letter does not name. Take the sender's name exactly as the letter writes it.",
+  deadline: "An earlier answer to this person gave another date of the letter as the deadline. The deadline is only the date the letter asks something to be done by.",
 }
 type Kind = keyof typeof RULES
 
