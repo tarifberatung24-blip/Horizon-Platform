@@ -10,6 +10,9 @@ import { CHAT_SERVICES } from "./service-intent"
 
 export const CHAT_CARD_KEY = "chat-card:"
 
+/** A row saying the person removed the conversation from their list. Nothing is deleted; newer activity lists it again. */
+export const CHAT_HIDDEN_KEY = "chat-hidden:"
+
 const id = z.string().regex(/^[\w\p{L} .:-]{1,120}$/u)
 
 export const chatCardSchema = z.discriminatedUnion("kind", [
