@@ -1,5 +1,5 @@
 import type { CaseMessage } from "../contract"
-import { CHAT_CARD_KEY } from "../../../chat/chat-card"
+import { CHAT_CARD_KEY, CHAT_HIDDEN_KEY } from "../../../chat/chat-card"
 import { computeContentHash } from "../approval"
 import { normalizeTextIntake, textIntakeAuditMetadata, type TextIntakeKind } from "../../intake/text"
 import { CaseFactsRepository } from "./facts"
@@ -116,24 +116,33 @@ export class CaseMessagesRepository extends CaseFactsRepository {
       .eq("owner_id", this.userId)
       .order("created_at", { ascending: true })
     if (error) return fail(error.message)
-    const messages = (data ?? []).map(mapMessage)
+    const messages = (data ?? []).map(mapMessage).filter((message) => !message.idempotencyKey?.startsWith(CHAT_HIDDEN_KEY))
     // Chat cards are screen records (JSON), not conversation: only the chat itself asks for them.
     return ok(options.withChatCards ? messages : messages.filter((message) => !message.idempotencyKey?.startsWith(CHAT_CARD_KEY)))
   }
 
-  /** The caller's conversations that hold something, the latest activity first. */
+  /** Takes one of the caller's own conversations off their list. Every row stays stored. */
+  async hideConversation(caseId: string): Promise<RepoResult<true>> {
+    const owned = await this.getMine(caseId)
+    if (owned.error || !owned.data) return fail(owned.error ?? "Case not found")
+    const marked = await this.addMessage(caseId, { role: "user", locale: "bg", content: "hidden", idempotencyKey: `${CHAT_HIDDEN_KEY}${caseId}:${crypto.randomUUID()}` })
+    return marked.error ? fail(marked.error) : ok(true as const)
+  }
+
+  /** The caller's conversations that hold something, the latest activity first; removed ones are left out. */
   async listMyConversations(limit = 100): Promise<RepoResult<Array<{ caseId: string; at: string }>>> {
     const { data, error } = await this.client
       .from("case_messages")
-      .select("case_id,created_at")
+      .select("case_id,created_at,idempotency_key")
       .eq("owner_id", this.userId)
       .order("created_at", { ascending: false })
       .limit(2000)
     if (error) return fail(error.message)
-    const last = new Map<string, string>()
-    for (const row of (data ?? []) as Array<{ case_id: string; created_at: string }>) {
-      if (!last.has(row.case_id)) last.set(row.case_id, row.created_at)
+    // The newest row of each conversation decides: a removal that nothing followed hides it.
+    const last = new Map<string, { at: string; hidden: boolean }>()
+    for (const row of (data ?? []) as Array<{ case_id: string; created_at: string; idempotency_key?: string | null }>) {
+      if (!last.has(row.case_id)) last.set(row.case_id, { at: row.created_at, hidden: Boolean(row.idempotency_key?.startsWith(CHAT_HIDDEN_KEY)) })
     }
-    return ok([...last].slice(0, limit).map(([caseId, at]) => ({ caseId, at })))
+    return ok([...last].filter(([, entry]) => !entry.hidden).slice(0, limit).map(([caseId, { at }]) => ({ caseId, at })))
   }
 }

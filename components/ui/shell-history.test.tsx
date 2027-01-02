@@ -27,4 +27,16 @@ describe("chat history in the sidebar", () => {
     expect(html).toContain("Молба за отпуск")
     expect(html).toContain('aria-current="page"')
   })
+
+  it("offers to remove a conversation only when the chat can do it", () => {
+    const items = [{ id: "c1", title: "Молба за отпуск", at: new Date().toISOString() }]
+    const render = (remove?: (id: string) => Promise<boolean>) =>
+      renderToStaticMarkup(
+        <LanguageProvider initialLocale="bg">
+          <ShellHistoryList history={{ activeId: null, items, remove }} onNavigate={() => {}} />
+        </LanguageProvider>,
+      )
+    expect(render(async () => true)).toContain('aria-label="Изтрий чата: Молба за отпуск"')
+    expect(render()).not.toContain("Изтрий чата")
+  })
 })

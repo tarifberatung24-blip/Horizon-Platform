@@ -8,6 +8,7 @@ import { ArrowRight, Check, FileText, Paperclip, RefreshCw, ScanLine, Send, Send
 import { cn } from "@/lib/utils"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { useShellHistory } from "@/components/ui/shell-history"
+import { hideConversation } from "@/lib/chat/hide-conversation"
 import type { ChatCard } from "@/lib/chat/chat-card"
 import { localizedPath } from "@/lib/i18n/routing"
 import { useRouter } from "next/navigation"
@@ -185,10 +186,17 @@ export function ChatDashboard({
   const saving = useRef<Promise<void>>(Promise.resolve())
   const composerRef = useRef<HTMLTextAreaElement | null>(null)
   const publishHistory = useShellHistory()
+  const removeConversation = useCallback(async (id: string) => {
+    if (!(await hideConversation(id).catch(() => false))) return false
+    // The open conversation was removed: start a new one, with nothing carried over.
+    if (id === caseIdRef.current) window.location.assign(localizedPath("/dashboard", locale))
+    else setConversations((list) => list.filter((entry) => entry.id !== id))
+    return true
+  }, [locale])
   useEffect(() => {
-    publishHistory?.({ items: conversations, activeId: currentCaseId })
+    publishHistory?.({ items: conversations, activeId: currentCaseId, remove: removeConversation })
     return () => publishHistory?.(null)
-  }, [publishHistory, conversations, currentCaseId])
+  }, [publishHistory, conversations, currentCaseId, removeConversation])
   useEffect(() => {
     const box = composerRef.current
     if (!box) return

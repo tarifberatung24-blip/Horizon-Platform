@@ -1350,7 +1350,12 @@
       "yesterday": "Gestern",
       "week": "Letzte 7 Tage",
       "older": "Älter",
-      "menu": "Menü"
+      "menu": "Menü",
+      "remove": "Chat löschen",
+      "removeAsk": "Chat aus der Liste entfernen?",
+      "removeYes": "Löschen",
+      "removeNo": "Nein",
+      "removeFailed": "Nicht geklappt. Bitte erneut."
     },
     "recent": {
       "title": "Zuletzt",
