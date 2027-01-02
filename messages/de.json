@@ -330,6 +330,21 @@
     }
   },
   "profile": {
+    "personal": {
+      "title": "Persönliche Daten",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "birthDate": "Geburtsdatum",
+      "phone": "Telefon",
+      "save": "Speichern",
+      "saved": "Deine Daten sind gespeichert.",
+      "errors": {
+        "name": "Bitte Vor- und Nachnamen eingeben.",
+        "birthDate": "Bitte prüfe das Geburtsdatum.",
+        "phone": "Bitte prüfe die Telefonnummer.",
+        "save": "Die Daten konnten nicht gespeichert werden."
+      }
+    },
     "back": "Zur Übersicht",
     "title": "Dein Finanzprofil",
     "description": "Diese Angaben helfen, deine Prüfungen besser einzuordnen. Du kannst sie jederzeit ändern.",
