@@ -1,8 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
-import { ArrowLeft, Save } from "lucide-react"
+import { Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { GlassCard } from "@/components/ui/desk"
 import { Input } from "@/components/ui/input"
@@ -14,7 +13,7 @@ import { PREFER_NOT_TO_SAY, profileCompleteness, type ProfileDeclined, type Prof
 type Profile = { employment_status: string | null; household_size: number | null; monthly_income: number | null; monthly_fixed_costs: number | null; completeness: number } | null
 
 export function ProfileForm({ userId, initialProfile }: { userId: string; initialProfile: Profile }) {
-  const { locale, t } = useLanguage()
+  const { t } = useLanguage()
   const copy = t.profile
   const [form, setForm] = useState<ProfileFormValues>({
     employment_status: initialProfile?.employment_status === PREFER_NOT_TO_SAY ? "" : initialProfile?.employment_status ?? "",
@@ -80,10 +79,7 @@ export function ProfileForm({ userId, initialProfile }: { userId: string; initia
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href={`/${locale}/dashboard`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[color:var(--text)] underline-offset-4 hover:underline">
-        <ArrowLeft className="h-4 w-4" /> {copy.back}
-      </Link>
-      <h1 className="mt-6 text-3xl font-semibold tracking-tight">{copy.title}</h1>
+      <h2 className="mt-10 text-2xl font-semibold tracking-tight">{copy.title}</h2>
       <p className="mt-3 leading-7 text-[color:var(--text-muted)]">{copy.description}</p>
       <GlassCard hover={false} className="mt-8">
         <form onSubmit={save} className="space-y-6">

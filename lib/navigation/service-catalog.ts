@@ -207,7 +207,7 @@ export const fullServiceCatalog: readonly ServiceCatalogEntry[] = [
     href: "/profil",
     title: { bg: "Профил", de: "Profil" },
     detail: { bg: "Данни и настройки", de: "Angaben und Einstellungen" },
-    terms: { bg: "акаунт настройки поверителност", de: "konto einstellungen datenschutz" },
+    terms: { bg: "акаунт настройки поверителност лични данни име фамилия дата на раждане телефон", de: "konto einstellungen datenschutz persönliche daten name geburtsdatum telefon" },
   },
 ]
 
