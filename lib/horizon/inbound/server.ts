@@ -36,6 +36,13 @@ async function download(files: InboundAttachment[], apiKey: string): Promise<{ g
   return { got, missing }
 }
 
+/** The first lines of the copy: where to answer, and what "Reply" in the mailbox does. */
+export function copyIntro(locale: string, { name, email }: { name: string; email: string }): string {
+  return locale === "de"
+    ? `Antwort von ${name} <${email}>.\nBitte antworten Sie in Horizon. Wenn Sie hier auf „Antworten“ klicken, geht Ihre E-Mail direkt an ${email} und Horizon sieht sie nicht.\nIn Horizon öffnen:`
+    : `Отговор от ${name} <${email}>.\nОтговорете от Horizon. Ако натиснете „Отговор“ тук, писмото ви отива направо до ${email} и Horizon не го вижда.\nОтворете в Horizon:`
+}
+
 export function createInboundDeps(config: InboundConfig): InboundDeps | null {
   // Untyped: user_email_connections is not in the generated office types.
   const admin = createAdminClient() as unknown as SupabaseClient | null
@@ -59,10 +66,12 @@ export function createInboundDeps(config: InboundConfig): InboundDeps | null {
       if (!to) return
       const { got, missing } = await download(attachments, config.apiKey)
       const link = `${SITE}/${locale}/dashboard?case=${caseId}`
-      const intro = locale === "de" ? `Antwort von ${reply.name} <${reply.email}>. In Horizon erklärt und beantwortet:` : `Отговор от ${reply.name} <${reply.email}>. Обяснение и отговор в Horizon:`
+      const intro = copyIntro(locale, reply)
       const note = !missing.length ? "" : locale === "de" ? `\n\nNicht angehängt (zu groß): ${missing.join(", ")}` : `\n\nНе са прикачени (твърде големи): ${missing.join(", ")}`
       const sent = await createSmtpProvider(smtp.config).send({
         to,
+        // The copy comes from a mailbox nobody reads: "Reply" has to reach the office.
+        replyTo: reply.email,
         subject: `${locale === "de" ? "Antwort von" : "Отговор от"} ${reply.name}: ${reply.subject}`.slice(0, 200),
         body: `${intro}\n${link}${note}\n\n----------\n\n${reply.text}`,
         attachments: got,
