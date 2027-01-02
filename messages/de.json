@@ -1828,6 +1828,7 @@
     }
   },
   "officeReply": {
+    "unread": "neue Antwort",
     "title": "Antwort von {name}",
     "reading": "Ich lese die Antwort…",
     "failed": "Die Antwort konnte nicht erklärt werden. Das Original steht unten.",

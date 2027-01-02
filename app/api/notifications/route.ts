@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { createCaseEngine } from "@/lib/horizon/case"
+import { inboundConfig } from "@/lib/horizon/inbound/address"
+import { listUnreadReplies } from "@/lib/horizon/inbound/unread"
 import { createClient } from "@/lib/supabase/server"
 import { DEADLINE_KINDS } from "@/lib/notifications/rules"
 import { createNotificationsServiceClient, syncNotifications } from "@/lib/notifications/service"
@@ -14,12 +17,14 @@ const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("email"), enabled: z.boolean() }).strict(),
 ])
 
-export async function GET() {
+export async function GET(request?: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ code: "UNAUTHENTICATED" }, { status: 401 })
 
-  const service = createNotificationsServiceClient()
+  // The repeated check of an open page only reads; the due reminders are written on load.
+  const poll = request ? new URL(request.url).searchParams.has("poll") : false
+  const service = poll ? null : createNotificationsServiceClient()
   if (service) {
     try {
       await Promise.race([
@@ -46,7 +51,11 @@ export async function GET() {
       .maybeSingle(),
   ])
 
+  const engine = inboundConfig() ? await createCaseEngine() : null
+  const replies = engine?.repository ? await listUnreadReplies(engine.repository) : []
+
   return NextResponse.json({
+    replies,
     items: notifications.error ? [] : notifications.data ?? [],
     emailEnabled: preference.data?.email_enabled === true,
   })

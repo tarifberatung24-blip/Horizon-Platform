@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 
 import { historyGroup, ShellHistoryList } from "./shell-history"
+import { setUnreadReplies } from "@/lib/notifications/unread-replies"
 import { LanguageProvider } from "@/lib/i18n/language-context"
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/bg/dashboard", useRouter: () => ({}) }))

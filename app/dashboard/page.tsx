@@ -4,7 +4,7 @@ import { VzgDashboard } from "@/components/dashboard/vzg-dashboard"
 import { consumerDashboardViewRedirect } from "@/lib/navigation/chat-first"
 import { ChatDashboard } from "@/components/chat/chat-dashboard"
 import { inboundConfig } from "@/lib/horizon/inbound/address"
-import { MAIL_READ_KEY, MAIL_REPLY_KEY, parseReply } from "@/lib/horizon/inbound/message"
+import { listUnreadReplies } from "@/lib/horizon/inbound/unread"
 import { DashboardMore } from "@/components/dashboard/dashboard-more"
 import { WorkerAgencyView } from "@/components/agency/worker-agency-view"
 import { CvBuilderView } from "@/components/jobs/cv-builder-view"
@@ -198,12 +198,8 @@ export default async function DashboardPage({
       })
     }
     // Office answers that nobody has opened yet come first among the recent cases.
-    const answered = chatEngine.repository && inboundConfig()
-      ? await Promise.all([chatEngine.repository.listMyMessagesByKey(MAIL_REPLY_KEY, 5), chatEngine.repository.listMyMessagesByKey(MAIL_READ_KEY, 30)])
-      : null
-    const readKeys = new Set((answered?.[1].data ?? []).map((message) => message.idempotencyKey))
-    const unreadIds = new Set((answered?.[0].data ?? []).filter((message) => !readKeys.has(`${MAIL_READ_KEY}${message.id}`)).map((message) => message.caseId))
-    const unreadTitles = new Map((answered?.[0].data ?? []).filter((message) => unreadIds.has(message.caseId)).map((message) => [message.caseId, `✉️ ${parseReply(message.content).name}`]))
+    const unread = chatEngine.repository && inboundConfig() ? await listUnreadReplies(chatEngine.repository) : []
+    const unreadTitles = new Map(unread.map((reply) => [reply.caseId, `✉️ ${reply.name}`]))
     // The history beside the chat: every conversation that holds something, latest first.
     const titles = new Map((chatCases.data ?? []).map((item) => [item.id, item.title]))
     const history = (conversations.data ?? []).flatMap(({ caseId, at }) => {

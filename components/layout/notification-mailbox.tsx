@@ -15,6 +15,9 @@ import { useLanguage } from "@/lib/i18n/language-context"
 import { inboxCopy, renderNotification } from "@/lib/notifications/copy"
 import type { NotificationKind } from "@/lib/notifications/rules"
 import { announceEmailReminders, onEmailReminders } from "@/lib/notifications/email-preference"
+import type { UnreadReply } from "@/lib/horizon/inbound/unread"
+import { setUnreadReplies, useUnreadReplies } from "@/lib/notifications/unread-replies"
+import { localizedPath } from "@/lib/i18n/routing"
 
 export type InboxNotification = {
   id: string
@@ -48,14 +51,19 @@ const icons: Record<NotificationKind, typeof Bell> = {
   letter_deadline_missed: CalendarClock,
 }
 
+/** How often an open page looks for a new office answer. */
+const POLL_MS = 60_000
+
 type InboxResponse = {
+  replies?: UnreadReply[]
   items?: InboxNotification[]
   emailEnabled?: boolean
 }
 
 /** Compact workspace mailbox. Messages stay collapsed until the user asks to read one. */
 export function NotificationMailbox({ label, variant = "menu", triggerClassName }: NotificationMailboxProps = {}) {
-  const { locale } = useLanguage()
+  const { locale, t } = useLanguage()
+  const replies = useUnreadReplies()
   const copy = inboxCopy[locale]
   const de = locale === "de"
   const buttonLabel = label ?? copy.title
@@ -74,6 +82,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
       const data = (await response.json()) as InboxResponse
       setItems(Array.isArray(data.items) ? data.items : [])
       setEmailEnabled(data.emailEnabled === true)
+      setUnreadReplies(Array.isArray(data.replies) ? data.replies : [])
     } catch {
       setFailed(true)
     } finally {
@@ -84,6 +93,23 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState !== "visible") return
+      const response = await fetch("/api/notifications?poll=1", { cache: "no-store" }).catch(() => null)
+      if (!response?.ok) return
+      const data = (await response.json().catch(() => null)) as InboxResponse | null
+      if (Array.isArray(data?.replies)) setUnreadReplies(data.replies)
+    }
+    const timer = setInterval(() => void check(), POLL_MS)
+    const onVisible = () => void check()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [])
 
   // The switch next to a deadline changes the same setting.
   useEffect(() => onEmailReminders(setEmailEnabled), [])
@@ -111,7 +137,8 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
     setBusy(false)
   }
 
-  const unread = items.filter((item) => !item.read_at).length
+  const unreadItems = items.filter((item) => !item.read_at).length
+  const unread = unreadItems + replies.length
   const dateFormat = new Intl.DateTimeFormat(locale === "bg" ? "bg-BG" : "de-DE", {
     day: "2-digit",
     month: "2-digit",
@@ -133,7 +160,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
             <Bell className="size-4" aria-hidden="true" />
             {buttonLabel}
           </span>
-          {unread > 0 ? <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span> : null}
+          {unread > 0 ? <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread > 99 ? "99+" : unread}</span> : null}
         </button>
       ) : variant === "icon" ? (
         <button
@@ -146,7 +173,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
         >
           <Bell className="size-5" aria-hidden="true" />
           {unread > 0 ? (
-            <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 text-[10px] font-bold text-white">
+            <span className="absolute -top-0.5 -right-0.5 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
               {unread > 99 ? "99+" : unread}
             </span>
           ) : null}
@@ -164,7 +191,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
             <span>{buttonLabel}</span>
           </SidebarMenuButton>
           {unread > 0 ? (
-            <SidebarMenuBadge className="rounded-full bg-destructive text-destructive-foreground group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]">
+            <SidebarMenuBadge className="rounded-full bg-red-600 text-white group-data-[collapsible=icon]:right-0 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:flex! group-data-[collapsible=icon]:size-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:text-[9px]">
               {unread > 99 ? "99+" : unread}
             </SidebarMenuBadge>
           ) : null}
@@ -177,15 +204,35 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
             <SheetTitle className="flex items-center gap-2 text-lg font-semibold">
               <Bell className="size-5 text-primary" aria-hidden="true" />
               {copy.title}
-              {unread > 0 ? <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-bold text-destructive-foreground">{unread}</span> : null}
+              {unread > 0 ? <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">{unread}</span> : null}
             </SheetTitle>
           </SheetHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-            {unread > 0 ? (
+            {unreadItems > 0 ? (
               <button type="button" onClick={() => void markRead()} className="mb-2 min-h-10 text-sm font-medium text-primary underline-offset-4 hover:underline">
                 {copy.markAll}
               </button>
+            ) : null}
+
+            {replies.length ? (
+              <ul className="divide-y divide-border">
+                {replies.map((reply) => (
+                  <li key={reply.messageId}>
+                    {/* A full load, so the chat shows the answer that has just arrived. */}
+                    <a href={`${localizedPath("/dashboard", locale)}?case=${reply.caseId}`} className="flex min-h-16 items-center gap-3 rounded-lg px-2 py-3 hover:bg-muted/50">
+                      <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                        <Mail className="size-4" aria-hidden="true" />
+                        <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-red-600 ring-2 ring-popover" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold">{t.officeReply.title.replace("{name}", reply.name)}</span>
+                        <time className="mt-0.5 block text-xs text-muted-foreground" dateTime={reply.at}>{dateFormat.format(new Date(reply.at))}</time>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             ) : null}
 
             {loading ? <p className="py-8 text-sm text-muted-foreground">{de ? "Nachrichten werden geladen…" : "Съобщенията се зареждат…"}</p> : null}
@@ -197,7 +244,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
                 </button>
               </div>
             ) : null}
-            {!loading && !failed && items.length === 0 ? <p className="py-8 text-sm text-muted-foreground"><BrandText text={copy.empty} /></p> : null}
+            {!loading && !failed && items.length === 0 && !replies.length ? <p className="py-8 text-sm text-muted-foreground"><BrandText text={copy.empty} /></p> : null}
 
             {!loading && !failed && items.length > 0 ? (
               <ul className="divide-y divide-border">
@@ -213,7 +260,7 @@ export function NotificationMailbox({ label, variant = "menu", triggerClassName 
                         <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-3 marker:hidden hover:bg-muted/50">
                           <span className={`relative grid size-9 shrink-0 place-items-center rounded-full ${isUnread ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
                             <Icon className="size-4" aria-hidden="true" />
-                            {isUnread ? <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-popover" aria-hidden="true" /> : null}
+                            {isUnread ? <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-red-600 ring-2 ring-popover" aria-hidden="true" /> : null}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className={`block truncate text-sm ${isUnread ? "font-bold" : "font-medium"}`}><BrandText text={rendered.title} /></span>
