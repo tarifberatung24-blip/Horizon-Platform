@@ -46,3 +46,11 @@ it("keeps both languages in step", () => {
   })
   expect(shape(de.legal)).toEqual(shape(bg.legal))
 })
+
+it.each(["de", "bg"] as const)("has an English Gmail summary with the Limited Use statement (%s)", (locale) => {
+  const english = JSON.stringify(published[locale].datenschutz.english)
+  expect(english).toContain("gmail.send")
+  expect(english).toContain("Limited Use")
+  expect(english).toContain("https://developers.google.com/terms/api-services-user-data-policy")
+  expect(english).not.toMatch(/Groq|Cerebras|OpenAI|Anthropic|Gemini|DeepSeek|NVIDIA|Render/)
+})

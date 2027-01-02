@@ -698,6 +698,17 @@
       "title": "Декларация за защита на личните данни",
       "metaDescription": "Информация за обработването на лични данни в HORIZON by VZG.",
       "description": "Тази декларация описва какви лични данни обработва HORIZON, за какво ги използва и кои доставчици участват. Актуална към 27 декември 2026 г.",
+      "english": {
+        "title": "Gmail connection (English summary of section 11)",
+        "paragraphs": [
+          "This summary repeats section 11 in English. The German and Bulgarian text is the binding version.",
+          "Connecting Gmail is optional. If you connect your Gmail account, HORIZON receives your email address from Google and the permission to send email on your behalf (scope gmail.send). HORIZON cannot read your emails, your mailbox or your contacts. An email is only sent after you have reviewed the recipient and the text and explicitly confirmed sending.",
+          "For the connection we store your Gmail address, the granted scope and the access keys issued by Google. The access keys are stored encrypted. When you send, we pass the recipient, subject, text and any attachment to Google. For proof we may log the shortened recipient, the time, the attachment size and the message ID from Google.",
+          "You can disconnect at any time in HORIZON under \"E-Mail\". We then delete the stored Gmail address and access keys of that connection. You can also remove the permission in your Google account under third-party connections. If your HORIZON account is deleted, the connection is deleted too.",
+          "Data that HORIZON receives from Google is used only for the sending you trigger. We do not sell it, do not use it for advertising and do not pass it to AI providers. HORIZON's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements: https://developers.google.com/terms/api-services-user-data-policy",
+          "Legal basis is Art. 6(1)(b) GDPR, because you request the sending. The recipient of the data is Google Ireland Limited, Ireland."
+        ]
+      },
       "sections": [
         {
           "title": "1. Администратор и контакт",
