@@ -1,6 +1,6 @@
 import { updateSession } from "./lib/supabase/proxy"
 import { NextRequest, NextResponse } from "next/server"
-import { defaultLocale, isLocale, LOCALE_COOKIE_KEY, stripLocale } from "./lib/i18n/routing"
+import { deviceLocale, isLocale, LOCALE_COOKIE_KEY, stripLocale } from "./lib/i18n/routing"
 import { legacyRedirectTarget } from "./lib/navigation/legacy-redirects"
 import { isAffiliateOfferId } from "./lib/affiliate-offers"
 import { pathAliasTarget } from "./lib/navigation/path-aliases"
@@ -150,7 +150,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const locale = request.cookies.get(LOCALE_COOKIE_KEY)?.value
-  const resolvedLocale = isLocale(locale) ? locale : defaultLocale
+  const resolvedLocale = isLocale(locale) ? locale : deviceLocale(request.headers.get("accept-language"))
   const url = request.nextUrl.clone()
   // A worker-language prefix (`/ro/welcome-desk`) is not a site locale. Prefixing it
   // again produced `/bg/ro/welcome-desk`, a 404 (audit L10); drop it instead.

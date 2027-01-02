@@ -1,88 +1,15 @@
-import { CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3 } from "three"
+import { CircleGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry, TorusGeometry } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-import { canvasTexture, createStage, prefersCalm, type SceneHandle } from "./stage"
+import { createStage, prefersCalm, type SceneHandle } from "./stage"
 
-export type RedheadLabels = { letter: string; explanation: string; wrong: string; fixed: string; rightDate: string; wrongDate: string }
-
-const WIDTH = 2.75
-const HEIGHT = 1.95
-const LOOP = 10
+const LOOP = 7
 const ease = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x))
 
-type Verdict = { ok: boolean; text: string }
-
-/**
- * A red helmet with a headlamp compares the date in the letter with the date in the explanation,
- * catches the wrong one, and the plate turns over with the corrected date. One round takes 10 s.
- */
-export function createRedheadScene(box: HTMLElement, labels: RedheadLabels, font: string): SceneHandle {
-  const calm = prefersCalm()
+/** The red helmet lifts, a padlock comes out from under it and snaps shut. One round takes 7 s. */
+export function createRedheadScene(box: HTMLElement): SceneHandle {
+  let calm = prefersCalm()
   let running = !calm
   let time = 0
-  let light = false
-  let look = ""
-
-  const face = (label: string, value: string, verdict: Verdict | null, color: string) =>
-    canvasTexture(1100, 780, (g) => {
-      g.fillStyle = g.strokeStyle = color
-      g.textAlign = "center"
-      g.globalAlpha = 0.78
-      g.font = `600 82px ${font}`
-      g.fillText(label, 550, 170)
-      g.globalAlpha = 1
-      g.font = `700 178px ${font}`
-      g.fillText(value, 550, 430)
-      if (!verdict) return
-      g.font = `600 92px ${font}`
-      const x = 550 - (g.measureText(verdict.text).width + 110) / 2
-      g.textAlign = "left"
-      g.fillText(verdict.text, x + 110, 650)
-      g.lineWidth = 17
-      g.lineCap = g.lineJoin = "round"
-      g.beginPath()
-      const lines = verdict.ok ? [[4, 620, 30, 648, 76, 588]] : [[10, 590, 66, 646], [66, 590, 10, 646]]
-      for (const [startX, startY, ...rest] of lines) {
-        g.moveTo(x + startX!, startY!)
-        for (let i = 0; i < rest.length; i += 2) g.lineTo(x + rest[i]!, rest[i + 1]!)
-      }
-      g.stroke()
-    }).texture
-  const facesFor = (isLight: boolean) => {
-    const ink = isLight ? "#111111" : "#ffffff"
-    return {
-      letter: face(labels.letter, labels.rightDate, null, ink),
-      ask: face(labels.explanation, labels.wrongDate, null, ink),
-      bad: face(labels.explanation, labels.wrongDate, { ok: false, text: labels.wrong }, isLight ? "#ffffff" : "#1a1200"),
-      ok: face(labels.explanation, labels.rightDate, { ok: true, text: labels.fixed }, ink),
-    }
-  }
-  const textures = { light: facesFor(true), dark: facesFor(false) }
-  type Look = keyof typeof textures.light
-
-  const slab = new RoundedBoxGeometry(WIDTH, HEIGHT, 0.3, 6, 0.14)
-  const frame = new RoundedBoxGeometry(WIDTH + 0.11, HEIGHT + 0.11, 0.2, 6, 0.1)
-  const plane = new PlaneGeometry(WIDTH * 0.94, HEIGHT * 0.94)
-  const plate = (x: number) => {
-    const body = new Group()
-    const glass = new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06, roughness: 0.18 })
-    const edge = new MeshStandardMaterial({ metalness: 1, roughness: 0.2 })
-    const front = new MeshBasicMaterial({ transparent: true, toneMapped: false })
-    const shown = new Mesh(plane, front)
-    shown.position.z = 0.156
-    body.add(new Mesh(slab, glass), new Mesh(frame, edge), shown)
-    body.position.set(x, -0.95, 0)
-    return { body, glass, edge, front }
-  }
-  const letter = plate(-1.62)
-  const answer = plate(1.62)
-  const dress = ({ glass, edge, front }: typeof letter, state: Look) => {
-    const bad = state === "bad"
-    front.map = textures[light ? "light" : "dark"][state]
-    front.needsUpdate = true
-    glass.color.set(bad ? (light ? 0x17181d : 0xffb52e) : light ? 0xffffff : 0x10173f)
-    glass.metalness = light || bad ? 0 : 0.35
-    edge.color.set(bad ? (light ? 0x3a3b42 : 0xffd27a) : light ? 0xc9c9cf : 0x9fb0ff)
-  }
 
   const helmet = new Group()
   const shell = new MeshPhysicalMaterial({ color: 0xc4121f, clearcoat: 1, clearcoatRoughness: 0.05, roughness: 0.28, side: DoubleSide })
@@ -109,70 +36,68 @@ export function createRedheadScene(box: HTMLElement, labels: RedheadLabels, font
     ridge.position.x = x
     helmet.add(ridge)
   }
-  helmet.scale.setScalar(0.92)
 
-  const fade = canvasTexture(8, 256, (g) => {
-    const gradient = g.createLinearGradient(0, 0, 0, 256)
-    gradient.addColorStop(0, "rgba(255,255,255,.95)")
-    gradient.addColorStop(1, "rgba(255,255,255,0)")
-    g.fillStyle = gradient
-    g.fillRect(0, 0, 8, 256)
-  }).texture
-  const beamLight = new MeshBasicMaterial({ map: fade, transparent: true, depthWrite: false, side: DoubleSide, toneMapped: false })
-  const beam = new Mesh(new CylinderGeometry(0.2, 1.15, 1, 48, 1, true), beamLight)
-  const from = new Vector3()
-  const to = new Vector3()
-  const down = new Vector3(0, -1, 0)
+  const brass = new MeshPhysicalMaterial({ color: 0xd9a032, metalness: 0.9, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.1 })
+  const steel = new MeshStandardMaterial({ color: 0xdfe3ee, metalness: 1, roughness: 0.16 })
+  const lock = new Group()
+  const body = new Mesh(new RoundedBoxGeometry(1.8, 1.42, 0.62, 8, 0.2), brass)
+  const plate = new Mesh(new CylinderGeometry(0.36, 0.36, 0.05, 48), steel)
+  plate.rotation.x = Math.PI / 2
+  plate.position.z = 0.32
+  const hole = new Mesh(new CircleGeometry(0.12, 32), dark)
+  hole.position.set(0, 0.07, 0.352)
+  const slot = new Mesh(new CylinderGeometry(0.05, 0.09, 0.26, 24), dark)
+  slot.scale.z = 0.1
+  slot.position.set(0, -0.09, 0.35)
+  // The shackle turns around its left leg, as on a real padlock.
+  const shackle = new Group()
+  const reach = 0.52
+  const bow = new Mesh(new TorusGeometry(reach, 0.125, 20, 64, Math.PI), steel)
+  bow.position.set(reach, 0.3, 0)
+  const longLeg = new Mesh(new CylinderGeometry(0.125, 0.125, 1.1, 32), steel)
+  longLeg.position.y = -0.25
+  const shortLeg = new Mesh(new CylinderGeometry(0.125, 0.125, 0.5, 32), steel)
+  shortLeg.position.set(reach * 2, 0.05, 0)
+  shackle.add(bow, longLeg, shortLeg)
+  lock.add(body, plate, hole, slot, shackle)
 
   const stage = createStage(box, {
     fov: 28,
-    paint({ scene, renderer }, isLight) {
-      light = isLight
-      look = ""
-      beamLight.color.set(light ? 0xa8a292 : 0xffe9b0)
+    paint({ scene, renderer }, light) {
       renderer.toneMappingExposure = 1.05
-      scene.environmentIntensity = light ? 0.5 : 0.42
+      scene.environmentIntensity = light ? 0.6 : 0.5
     },
     frame(camera) {
       const k = Math.tan((14 * Math.PI) / 180)
-      camera.position.set(0, 0.35, Math.max(2.35 / k, 3.3 / (k * camera.aspect)) + 0.3)
-      camera.lookAt(0, 0.1, 0)
+      camera.position.set(0, 0.5, Math.max(2.3 / k, 1.75 / (k * camera.aspect)) + 0.4)
+      camera.lookAt(0, 0.08, 0)
     },
     draw(delta) {
       if (running) time += delta
-      const c = calm ? 9 : time % LOOP // without motion: the corrected end state
-      const state: Look = c < 3 ? "ask" : c < 5.9 ? "bad" : "ok"
-      if (look !== state) {
-        look = state
-        dress(letter, "letter")
-        dress(answer, state)
-      }
-      const turn = ease(c - 5.4)
-      letter.body.rotation.y = 0.1
-      answer.body.rotation.set(0, -0.1 + (turn < 0.5 ? turn : turn - 1) * Math.PI, c > 3 && c < 3.6 ? Math.sin(c * 42) * 0.035 : 0)
-      answer.body.position.z = Math.sin(turn * Math.PI) * 0.9 + (c > 3 && c < 5.4 ? 0.25 * ease((c - 3) * 3) : 0)
+      const c = calm ? 4 : time % LOOP // without motion: the closed padlock
+      const out = ease((c - 0.4) / 1.1) * (1 - ease((c - 6) / 0.8))
+      const swing = 1 - ease((c - 1.9) / 0.45)
+      const lift = 1 - ease((c - 2.4) / 0.16)
+      const snap = c > 2.55 && c < 3.1 ? Math.sin((c - 2.55) * 40) * (3.1 - c) * 0.09 : 0
 
-      const side = -1 + 2 * ease((c - 1.6) / 0.7)
-      const lit = c < 0.3 ? 0 : c < 5.3 ? Math.min(1, (c - 0.3) * 3) : Math.max(0, 1 - (c - 5.3) * 3)
-      helmet.position.set(0, 1.05 + Math.sin(time * 1.3) * 0.04, 0.2)
-      helmet.rotation.set(0.22, side * 0.55 * (c > 8 ? 1 - ease(c - 8) : 1), 0)
-      helmet.updateMatrixWorld()
-      helmet.localToWorld(from.set(0, 0.36, 1.34))
-      to.set(side * 1.62, -0.75, 0.3)
-      beam.position.copy(from).lerp(to, 0.5)
-      beam.scale.set(1, from.distanceTo(to), 1)
-      beam.quaternion.setFromUnitVectors(down, to.sub(from).normalize())
-      beamLight.opacity = calm ? 0 : lit * (light ? 0.42 : 0.5)
+      helmet.position.set(0, -0.15 + out * 1.3 + Math.sin(time * 1.3) * 0.03, 0)
+      helmet.rotation.set(0.2 - out * 0.06, -0.5 + out * 0.2, 0)
+      lock.position.set(0, -0.1 - out * 1.15 + snap, 0)
+      lock.scale.setScalar(0.05 + out * 0.95)
+      lock.visible = out > 0.02
+      lock.rotation.set(0, -0.35 + Math.sin(time * 0.8) * 0.08, snap * 0.5)
+      shackle.position.set(-reach, 0.72 + lift * 0.36, 0)
+      shackle.rotation.y = -swing * 0.75
     },
   })
-  stage.scene.add(letter.body, answer.body, helmet, beam)
+  stage.scene.add(helmet, lock)
   stage.start()
   return {
     running,
-    setRunning: (value) => (running = value),
-    dispose() {
-      for (const set of Object.values(textures)) for (const texture of Object.values(set)) texture.dispose()
-      stage.dispose()
+    setRunning(value) {
+      running = value
+      if (value) calm = false // the person asked for the motion
     },
+    dispose: stage.dispose,
   }
 }
