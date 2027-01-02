@@ -104,23 +104,20 @@ export const voiceScripts: readonly VoiceScript[] = [
 ]
 
 /**
- * A test call of the phone agent with invented data, in German for both languages
+ * A test call of the phone agent with invented data and artificial voices, in German for both languages
  * (`public/audio/guide/agent.mp3`). It is not one of the spoken explanations above, so `/hoeren`
- * does not list it. The home page offers it only while `demoCallRecorded` is true.
+ * does not list it.
  */
 export const demoCall: VoiceScript = {
   id: "agent",
   href: null,
   title: { bg: "Пробен разговор на агента", de: "Testanruf des Agenten" },
   text: {
-    bg: "Пробен разговор с измислени данни, на немски.",
-    de: "Testanruf mit erfundenen Daten.",
+    bg: "Пробен разговор на немски, с измислени данни и изкуствени гласове.",
+    de: "Testanruf auf Deutsch, mit erfundenen Daten und künstlichen Stimmen.",
   },
   recordingOnly: true,
 }
-
-/** Set to true together with adding `public/audio/guide/agent.mp3`; a test keeps the two in step. */
-export const demoCallRecorded = false as boolean
 
 /** The scripts whose function is live: a frozen function (see lib/navigation/mvp-freeze.ts) is not offered. */
 export function liveVoiceScripts(): VoiceScript[] {

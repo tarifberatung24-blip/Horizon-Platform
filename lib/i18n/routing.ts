@@ -8,6 +8,11 @@ export function isLocale(value: string | undefined | null): value is Locale {
   return value === "bg" || value === "de"
 }
 
+/** First visit without a saved choice: a device set to German gets German, every other one Bulgarian (owner, 2027-01-02). */
+export function deviceLocale(acceptLanguage: string | null | undefined): Locale {
+  return /^\s*de\b/i.test(acceptLanguage ?? "") ? "de" : defaultLocale
+}
+
 export function localizedPath(pathname: string, locale: Locale) {
   const cleanPath = pathname === "/" ? "" : pathname.startsWith("/") ? pathname : `/${pathname}`
   return `/${locale}${cleanPath}`

@@ -10,14 +10,13 @@ import { homeVoiceCopy } from "@/lib/home/home-voice-copy"
 import type { Locale } from "@/lib/i18n/dictionaries"
 import { useLanguage } from "@/lib/i18n/language-context"
 import { localizedPath } from "@/lib/i18n/routing"
-import { demoCall, demoCallRecorded, liveVoiceScripts, type VoiceScript } from "@/lib/voice/guide-scripts"
+import { demoCall, liveVoiceScripts, type VoiceScript } from "@/lib/voice/guide-scripts"
 import { MotionButton } from "./motion-button"
 import type { StripHandle } from "./strip"
 import { useScene } from "./use-scene"
 
-type Card = { id: string; title: string; line: string; href: string; open: string; listen: string; script: VoiceScript | null }
+type Card = { id: string; title: string; line: string; /** Null: the function is not switched on yet, so the second pill only says "soon". */ href: string | null; open: string; listen: string; script: VoiceScript }
 
-const AGENT_SECTION = "home-agent"
 const picture = (id: string, light: boolean) => `/brand/home-3d/${id}-${light ? "light" : "dark"}.webp`
 
 function cardsFor(locale: Locale): Card[] {
@@ -32,18 +31,18 @@ function cardsFor(locale: Locale): Card[] {
     {
       id: demoCall.id,
       title: agent.card,
-      line: demoCallRecorded ? demoCall.text[locale] : agent.cardLine,
-      href: `#${AGENT_SECTION}`,
+      line: demoCall.text[locale],
+      href: null,
       open: agent.soon,
       listen: agent.listen,
-      script: demoCallRecorded ? demoCall : null,
+      script: demoCall,
     },
   ]
 }
 
 /** Where the two buttons stand on a plate, in canvas pixels (840 x 823). */
 const BUTTON = { top: 636, height: 124, left: 52, gap: 20, right: 788 }
-const splitOf = (card: Card) => (card.script ? (card.script.recordingOnly ? 560 : 440) : BUTTON.left - BUTTON.gap)
+const splitOf = (card: Card) => (card.script.recordingOnly ? 560 : 440)
 
 function drawCard(g: CanvasRenderingContext2D, card: Card, light: boolean, playing: boolean, pauseLabel: string, font: string) {
   const ink = light ? "#111111" : "#ffffff"
@@ -64,33 +63,31 @@ function drawCard(g: CanvasRenderingContext2D, card: Card, light: boolean, playi
 
   g.textBaseline = "middle"
   const split = splitOf(card)
-  if (card.script) {
-    g.beginPath()
-    g.roundRect(BUTTON.left, BUTTON.top, split - BUTTON.left, BUTTON.height, 62)
-    g.fillStyle = playing ? "#ffffff" : fill
-    g.fill()
-    if (playing) {
-      g.lineWidth = 5
-      g.strokeStyle = fill
-      g.stroke()
-    }
-    g.fillStyle = playing ? "#111111" : "#ffffff"
-    g.font = `600 52px ${font}`
-    const label = playing ? pauseLabel : card.listen
-    const x = (BUTTON.left + split) / 2 - (g.measureText(label).width + 66) / 2
-    g.beginPath()
-    if (playing) {
-      g.rect(x + 4, middle - 24, 15, 48)
-      g.rect(x + 30, middle - 24, 15, 48)
-    } else {
-      g.moveTo(x + 4, middle - 27)
-      g.lineTo(x + 4, middle + 27)
-      g.lineTo(x + 47, middle)
-    }
-    g.fill()
-    g.textAlign = "left"
-    g.fillText(label, x + 66, middle + 4)
+  g.beginPath()
+  g.roundRect(BUTTON.left, BUTTON.top, split - BUTTON.left, BUTTON.height, 62)
+  g.fillStyle = playing ? "#ffffff" : fill
+  g.fill()
+  if (playing) {
+    g.lineWidth = 5
+    g.strokeStyle = fill
+    g.stroke()
   }
+  g.fillStyle = playing ? "#111111" : "#ffffff"
+  g.font = `600 52px ${font}`
+  const label = playing ? pauseLabel : card.listen
+  const x = (BUTTON.left + split) / 2 - (g.measureText(label).width + 66) / 2
+  g.beginPath()
+  if (playing) {
+    g.rect(x + 4, middle - 24, 15, 48)
+    g.rect(x + 30, middle - 24, 15, 48)
+  } else {
+    g.moveTo(x + 4, middle - 27)
+    g.lineTo(x + 4, middle + 27)
+    g.lineTo(x + 47, middle)
+  }
+  g.fill()
+  g.textAlign = "left"
+  g.fillText(label, x + 66, middle + 4)
 
   const left = split + BUTTON.gap
   g.beginPath()
@@ -103,18 +100,18 @@ function drawCard(g: CanvasRenderingContext2D, card: Card, light: boolean, playi
   g.fillStyle = g.strokeStyle = ink
   g.font = `600 50px ${font}`
   g.textAlign = "center"
-  const arrow = card.id !== demoCall.id
+  const arrow = card.href !== null
   g.fillText(card.open, (left + BUTTON.right) / 2 - (arrow ? 26 : 0), middle + 4)
   if (!arrow) return
-  const x = (left + BUTTON.right) / 2 - 26 + g.measureText(card.open).width / 2 + 20
+  const tip = (left + BUTTON.right) / 2 - 26 + g.measureText(card.open).width / 2 + 20
   g.lineWidth = 6
   g.lineCap = g.lineJoin = "round"
   g.beginPath()
-  g.moveTo(x, middle)
-  g.lineTo(x + 34, middle)
-  g.moveTo(x + 20, middle - 14)
-  g.lineTo(x + 34, middle)
-  g.lineTo(x + 20, middle + 14)
+  g.moveTo(tip, middle)
+  g.lineTo(tip + 34, middle)
+  g.moveTo(tip + 20, middle - 14)
+  g.lineTo(tip + 34, middle)
+  g.lineTo(tip + 20, middle + 14)
   g.stroke()
 }
 
@@ -147,7 +144,7 @@ export function VoiceCards() {
         onCentre: setCentre,
         onTap(index, x, y) {
           const card = cards[index]!
-          const open = !card.script || (y > 0.72 && x * 840 > splitOf(card) + BUTTON.gap / 2)
+          const open = card.href !== null && y > 0.72 && x * 840 > splitOf(card) + BUTTON.gap / 2
           list.current?.querySelector<HTMLElement>(`[data-card="${card.id}"] ${open ? "a" : "button"}`)?.click()
         },
       })
@@ -191,22 +188,24 @@ export function VoiceCards() {
                 <h3 className="text-lg font-semibold tracking-tight text-foreground">{card.title}</h3>
                 <p className="text-sm leading-6 text-muted-foreground">{card.line}</p>
                 <div className="mt-auto flex flex-wrap items-center justify-center gap-3 pt-3">
-                  {card.script ? (
-                    <button
-                      type="button"
-                      onClick={() => card.script && toggle(card.script)}
-                      aria-pressed={active}
-                      aria-label={`${active ? copy.pause : card.listen}: ${card.title}`}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--h3d-edge)] bg-[color:var(--h3d-chip)] px-4 text-sm font-semibold text-foreground transition hover:bg-[color:var(--h3d-chip-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ring)]"
-                    >
-                      <Icon className="size-4" aria-hidden="true" fill="currentColor" />
-                      {active ? copy.pause : card.listen}
-                    </button>
-                  ) : null}
-                  <Link href={card.href} prefetch={false} aria-label={`${card.open}: ${card.title}`} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-[color:var(--primary-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--ring)]">
-                    {card.open}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => toggle(card.script)}
+                    aria-pressed={active}
+                    aria-label={`${active ? copy.pause : card.listen}: ${card.title}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[color:var(--h3d-edge)] bg-[color:var(--h3d-chip)] px-4 text-sm font-semibold text-foreground transition hover:bg-[color:var(--h3d-chip-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ring)]"
+                  >
+                    <Icon className="size-4" aria-hidden="true" fill="currentColor" />
+                    {active ? copy.pause : card.listen}
+                  </button>
+                  {card.href ? (
+                    <Link href={card.href} prefetch={false} aria-label={`${card.open}: ${card.title}`} className="inline-flex min-h-11 items-center gap-1 px-2 text-sm font-semibold text-[color:var(--primary-text)] focus-visible:outline-2 focus-visible:outline-[color:var(--ring)]">
+                      {card.open}
+                      <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <span className="px-2 text-sm font-semibold text-muted-foreground">{card.open}</span>
+                  )}
                 </div>
               </li>
             )

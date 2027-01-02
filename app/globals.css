@@ -2858,11 +2858,16 @@ html:not(.dark) .h3d-glow--c { background: rgb(255 255 255 / 1); }
 }
 .h3d-bubble { background: #111111; }
 .dark .h3d-bubble { background: linear-gradient(110deg, #3b5bff, #5a4cf2 55%, #7048e8); }
+.h3d-photo { transform: rotate(-2deg); box-shadow: 0 10px 22px -10px rgb(0 0 0 / 0.7); }
 .h3d-wave { display: flex; align-items: center; gap: 3px; height: 30px; overflow: hidden; }
 .h3d-wave i { flex: none; width: 4px; border-radius: 2px; background: var(--primary-text); opacity: 0.7; }
 @media (prefers-reduced-motion: no-preference) {
+  .h3d-demo > * { animation: h3d-demo 0.45s ease-out backwards; }
+  .h3d-demo > :nth-child(2) { animation-delay: 0.25s; }
+  .h3d-demo > :nth-child(n + 3) { animation-delay: 0.5s; }
   .h3d-wave[data-playing="true"] i { animation: h3d-wave 0.9s ease-in-out infinite alternate; }
 }
+@keyframes h3d-demo { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @keyframes h3d-wave { from { transform: scaleY(0.45); } to { transform: scaleY(1.15); } }
 /* Light theme hero: the benefit line sits over a bright photo, so it uses dark ink (was white). */
 html:not(.dark) .premium-hero p { color: #0a0a0a; text-shadow: 0 0 14px rgb(255 255 255 / 0.85); }
